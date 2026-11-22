@@ -118,6 +118,8 @@ class Controller:
             sm = st.materials[material]
             sm.stock = stock
             self.forecaster.update(station, material, now, stock)
+            if self.dispatcher.carkaroo:
+                self.dispatcher.carkaroo.observe(station, material, now, stock)
             base = self.ctx.settings.stations[station].materials[material].rate_per_min
             sm.rate_per_min = self.forecaster.rate_per_min(station, material, base)
             if self.log:
@@ -381,6 +383,7 @@ class Controller:
                         "edge": edge, "edge_progress": round(progress, 3),
                         "blocked": a.blocked_since is not None, "waiting_action": a.waiting_action,
                         "age_s": round(now - a.sent_s, 1)}
+            ai = self.dispatcher.carkaroo.view(self.state, now) if self.dispatcher.carkaroo else {}
             stations = {}
             for sid, st in self.state.stations.items():
                 mats = {}
@@ -391,6 +394,8 @@ class Controller:
                                  "stockout_s": round(sm.stock / rate, 1) if rate > 0 else None,
                                  "stopped_s": round(self.stopped_s.get((sid, mid), 0.0), 1),
                                  "requested": self._is_open(sid, mid)}
+                    if (sid, mid) in ai:
+                        mats[mid]["ai"] = ai[(sid, mid)]
                 stations[sid] = {"name": st.name, "criticality": st.criticality, "materials": mats}
             return {
                 "ts": round(now, 1), "scale": self.clock.scale, "policy": self.dispatcher.policy,

@@ -26,7 +26,7 @@ from agv_brain.ranker import DEFAULT_MODEL_PATH, PairwiseRanker
 from agv_brain.safety import filter_jobs, needs_charge
 from agv_brain.simulator import Context, fit_start_heading, simulate
 
-POLICIES = ["ml", "optimal", *BASELINES]
+POLICIES = ["ml", "carkaroo", "optimal", *BASELINES]
 
 
 class Dispatcher:
@@ -37,6 +37,15 @@ class Dispatcher:
         self.policy = policy
         self.ranker = ranker
         self.notes: list[str] = []
+        self.carkaroo = None
+        self._ai_reasons: list[str] = []
+        if policy == "carkaroo":
+            try:
+                from agv_brain.carkaroo_ai import CarkarooAI
+                self.carkaroo = CarkarooAI(ctx)
+            except (FileNotFoundError, ImportError) as exc:
+                self.policy = "weighted_rules"
+                self.notes.append(f"Carkaroo model not available ({exc}); using the weighted rules instead.")
         if policy == "ml" and ranker is None:
             try:
                 self.ranker = PairwiseRanker.load(DEFAULT_MODEL_PATH)
@@ -76,6 +85,9 @@ class Dispatcher:
         return jobs, alerts
 
     def order(self, jobs: list[Job], state: FactoryState) -> list[Job]:
+        if self.policy == "carkaroo":
+            ordered, self._ai_reasons = self.carkaroo.order(jobs, state)
+            return ordered
         car = state.car
         if self.policy == "optimal" and len(jobs) <= MAX_EXACT:
             return best_order(self.ctx, jobs, car)[0]
@@ -113,4 +125,6 @@ class Dispatcher:
                                                         state.car.heading)
             decision.alerts.append(why)
         decision.reasons = explain(self.ctx, jobs, state.car, plan)
+        if self.policy == "carkaroo":
+            decision.reasons = self._ai_reasons + decision.reasons
         return decision

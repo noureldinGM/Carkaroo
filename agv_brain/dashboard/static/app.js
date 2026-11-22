@@ -667,6 +667,15 @@ function renderKpis(state) {
 // ---------- Stations ----------
 const PRIORITY = { 3: "high priority", 2: "medium priority", 1: "low priority" };
 
+// Carkaroo AI: shortage risk and the likely time-to-empty range (only when the Carkaroo model decides)
+function aiTag(a) {
+  if (!a) return "";
+  const risk = Math.round(100 * a.risk);
+  const cls = a.alarm || a.risk >= 0.5 ? "out" : a.risk >= 0.2 ? "way" : "done";
+  const range = `${(a.empty_p20_s / 60).toFixed(1)}–${(a.empty_p80_s / 60).toFixed(1)} min`;
+  return `<span class="tag ${cls}" title="Carkaroo forecast: median empty in ${fmtS(a.empty_p50_s)}">risk ${risk}% · likely ${range}</span>`;
+}
+
 function renderStations(state) {
   const t = state.car.task;
   const onTheWay = t && t.kind === "delivery" ? `${t.station}:${t.material}` : null;
@@ -682,7 +691,7 @@ function renderStations(state) {
             <div class="fill ${cls}" style="width:${(100 * frac).toFixed(1)}%"></div>
             <div class="safety" style="left:${(100 * Math.min(1, v.safety_stock / v.capacity)).toFixed(1)}%"></div></div>
           <span class="qty">${Math.round(v.stock)}</span>
-          <div class="meta"><span class="${urgent ? "urgent" : ""}">${v.stock <= 0 ? "empty" : `runs out in ${fmtS(v.stockout_s)}`}</span>${tag}</div></div>`;
+          <div class="meta"><span class="${urgent ? "urgent" : ""}">${v.stock <= 0 ? "empty" : `runs out in ${fmtS(v.stockout_s)}`}</span>${tag}${aiTag(v.ai)}</div></div>`;
     }).join("");
     return `<article class="station${stationLevel(st) === "out" ? " stopped" : ""}">
       <header><h3>${esc(st.name)}</h3><span class="sid">${esc(sid)}</span><span class="prio">${PRIORITY[st.criticality] || ""}</span></header>
@@ -709,7 +718,7 @@ function renderAI(dec, state) {
     <div class="big">${pct === null ? "–" : `${pct}%`}</div>
     <p>Best possible choice in <b>${s.optimizer_agrees} of ${s.decisions}</b> decisions so far,
       checked live by the examiner (the exact optimizer).</p>
-    <div class="policy">${dec && dec.policy !== "ml" ? `Rule in use: ${esc(dec.policy)}` : "Model: ML ranker (gradient-boosted trees)"}</div>`;
+    <div class="policy">${dec && dec.policy === "carkaroo" ? "Model: Carkaroo (forecast, risk and expected-loss planner)" : dec && dec.policy !== "ml" ? `Rule in use: ${esc(dec.policy)}` : "Model: ML ranker (gradient-boosted trees)"}</div>`;
 
   const q = ordered(dec);
   if (!q.length) {

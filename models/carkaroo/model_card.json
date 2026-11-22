@@ -1,0 +1,60 @@
+{
+  "name": "Carkaroo brain",
+  "version": "1.0",
+  "created": "2026-11-22 10:54",
+  "sklearn": "1.9.1",
+  "purpose": "Predict when each station bin runs empty (P20/P50/P80), the shortage risk before a requested box arrives, and choose which delivery the AGV does first so that expected factory loss is minimal.",
+  "data": "100 % simulated (demand with shifts, orders, surges, maintenance, drift; noisy load cells; random trip delays). No real factory data.",
+  "training": {
+    "rows": 9256,
+    "histories": 1157,
+    "split": "70/15/15 by bin history",
+    "scale": "prototype, shift lengths randomised"
+  },
+  "test": {
+    "risk": {
+      "accuracy": 0.909,
+      "precision": 0.893,
+      "recall": 0.904,
+      "f1": 0.898,
+      "roc_auc": 0.969,
+      "pr_auc": 0.956,
+      "brier": 0.069
+    },
+    "forecast_coverage": {
+      "P20": 0.192,
+      "P50": 0.473,
+      "P80": 0.765
+    }
+  },
+  "dispatch_results": {
+    "loss_reduction_vs_classic": {
+      "prototype": {
+        "Classic (reorder point, first come first served)": 0.0,
+        "Nearest station": 0.48,
+        "Least time-to-empty first": 0.802,
+        "Planner + naive forecast": 0.765,
+        "Carkaroo (ML forecast + planner)": 0.966,
+        "Planner with perfect demand foresight": 0.91
+      },
+      "factory_scale": {
+        "Classic (reorder point, first come first served)": 0.0,
+        "Nearest station": 0.518,
+        "Least time-to-empty first": 0.696,
+        "Planner + naive forecast": 0.777,
+        "Carkaroo (ML forecast + planner)": 0.875,
+        "Planner with perfect demand foresight": 0.847
+      }
+    }
+  },
+  "inputs": {
+    "per_bin": "recent measured stock, nominal rate, plan path, time to shift change, damage per minute, distance",
+    "fleet": "speed, handling time, box quantity"
+  },
+  "limits": [
+    "simulated data only",
+    "needs the production plan",
+    "one car, one box per trip",
+    "damage rates must be supplied by the factory"
+  ]
+}
