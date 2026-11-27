@@ -13,8 +13,8 @@ car_id: AGV-1
 # Public read-only URL & publishable key below; the laptop's write key is kept
 # in git-ignored config/supabase.local.yaml (or $env:SUPABASE_BRIDGE_KEY).
 supabase:
-  url: "https://uovssbmxwwowzurblrik.supabase.co"
-  publishable_key: "sb_publishable_OJrFUM26Lzv9eWUPMT4r3A_5tO2tFTM"
+  url: "https://jsvlrizkxscebyrjsegj.supabase.co"
+  publishable_key: "sb_publishable_-ngqj0OwkRnmTtFxI5B5Zw_Gh6fpNHW"
 
 # Optional MQTT cloud bridge (TLS :8883):
 cloud:
