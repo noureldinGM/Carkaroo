@@ -17,6 +17,24 @@ module.exports = function handler(req, res) {
     return;
   }
 
+  const supabaseUrl = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const supabaseKey = String(
+    process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || ""
+  ).trim();
+  if (supabaseUrl && supabaseKey) {
+    res.statusCode = 200;
+    res.end(
+      JSON.stringify({
+        cloud_only: true,
+        configured: true,
+        provider: "supabase",
+        supabase_url: supabaseUrl,
+        supabase_key: supabaseKey,
+      })
+    );
+    return;
+  }
+
   const host = cleanHost(process.env.HIVEMQ_HOST);
   const defaultPort = host.endsWith(".emqxsl.com") ? 8084 : 8884;
   const rawPort = String(process.env.HIVEMQ_WS_PORT || "").trim();
@@ -31,6 +49,7 @@ module.exports = function handler(req, res) {
     JSON.stringify({
       cloud_only: true,
       configured,
+      provider: "mqtt",
       host: configured ? host : "",
       ws_port: wsPort,
       username: configured ? username : "",

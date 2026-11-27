@@ -38,17 +38,22 @@ for (const rootFile of ["index.html", "manifest.json", "sw.js"]) {
 copyFiltered(STATIC_SRC, path.join(OUT, "static"));
 copyFiltered(DESIGN_SRC, path.join(OUT, "design"));
 
-// Ensure vendor/mqtt.min.js is present with pinned SHA-256 integrity (local copy first; verified fetch fallback for API uploads)
-const MQTT_OUT = path.join(OUT, "static", "vendor", "mqtt.min.js");
-const MQTT_SHA256 = "0d5d035815d2a462e6edf0f86ab91f7a5d563a36b40e9760e4ee452618f7c45e";
-if (!fs.existsSync(MQTT_OUT)) {
-  fs.mkdirSync(path.dirname(MQTT_OUT), { recursive: true });
-  const res = await fetch("https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js");
-  if (!res.ok) throw new Error(`Failed to fetch mqtt.min.js: HTTP ${res.status}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  const actual = crypto.createHash("sha256").update(buf).digest("hex");
-  if (actual !== MQTT_SHA256) throw new Error(`mqtt.min.js SHA-256 mismatch: ${actual}`);
-  fs.writeFileSync(MQTT_OUT, buf);
+// Ensure vendor bundles are present with pinned SHA-256 integrity
+const VENDORS = [
+  ["mqtt.min.js", "https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js", "0d5d035815d2a462e6edf0f86ab91f7a5d563a36b40e9760e4ee452618f7c45e"],
+  ["supabase.min.js", "https://unpkg.com/@supabase/supabase-js@2.49.1/dist/umd/supabase.js", "fcbf015d9a51eb5f481bcbf4248fdf9d61401d6317d08a9fb09af7d71896a395"],
+];
+for (const [fileName, cdnUrl, expectedSha] of VENDORS) {
+  const outPath = path.join(OUT, "static", "vendor", fileName);
+  if (!fs.existsSync(outPath)) {
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    const res = await fetch(cdnUrl);
+    if (!res.ok) throw new Error(`Failed to fetch ${fileName}: HTTP ${res.status}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    const actual = crypto.createHash("sha256").update(buf).digest("hex");
+    if (actual !== expectedSha) throw new Error(`${fileName} SHA-256 mismatch: ${actual}`);
+    fs.writeFileSync(outPath, buf);
+  }
 }
 
 // Verify inline <script> hashes match vercel.json Content-Security-Policy

@@ -78,7 +78,7 @@ def csp(html: bytes = b"") -> str:
     hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m).digest()).decode()
                       for m in re.findall(rb"<script>(.*?)</script>", html, re.S))
     ws_port = (os.environ.get("HIVEMQ_WS_PORT") or "").strip()
-    wss = "wss://*.hivemq.cloud:8884 wss://*.emqxsl.com:8084 wss://*.emqxsl.com:8884"
+    wss = "https://*.supabase.co wss://*.supabase.co wss://*.hivemq.cloud:8884 wss://*.emqxsl.com:8084 wss://*.emqxsl.com:8884"
     if ws_port.isdigit() and ws_port not in ("8884", "8084"):
         wss += f" wss://*.hivemq.cloud:{ws_port} wss://*.emqxsl.com:{ws_port}"
     return ("default-src 'self'; script-src 'self' " + hashes + "; "
@@ -96,23 +96,53 @@ def _clean_mqtt_host(raw: str) -> str:
 
 def cloud_config_json() -> dict:
     """Read-only viewer settings for testing ?cloud=1 on localhost (never exposes bridge write keys)."""
-    host = _clean_mqtt_host(os.environ.get("HIVEMQ_HOST") or "")
-    if not host and (CONFIG_DIR / "mqtt.yaml").exists():
+    cfg = {}
+    if (CONFIG_DIR / "mqtt.yaml").exists():
         cfg = yaml.safe_load((CONFIG_DIR / "mqtt.yaml").read_text(encoding="utf-8")) or {}
-        host = _clean_mqtt_host(str((cfg.get("cloud") or {}).get("host") or ""))
-    raw_port = (os.environ.get("HIVEMQ_WS_PORT") or "").strip()
-    default_port = 8084 if host.endswith(".emqxsl.com") else 8884
-    ws_port = int(raw_port) if raw_port.isdigit() else default_port
+
     user = (os.environ.get("HIVEMQ_VIEWER_USERNAME") or "").strip()
     password = os.environ.get("HIVEMQ_VIEWER_PASSWORD") or ""
-    configured = bool(host and user and password)
+    host = _clean_mqtt_host(os.environ.get("HIVEMQ_HOST") or str((cfg.get("cloud") or {}).get("host") or ""))
+    if host and user and password:
+        raw_port = (os.environ.get("HIVEMQ_WS_PORT") or "").strip()
+        default_port = 8084 if host.endswith(".emqxsl.com") else 8884
+        ws_port = int(raw_port) if raw_port.isdigit() else default_port
+        return {
+            "cloud_only": False,
+            "configured": True,
+            "provider": "mqtt",
+            "host": host,
+            "ws_port": ws_port,
+            "username": user,
+            "password": password,
+        }
+
+    sb_cfg = cfg.get("supabase") or {}
+    sb_url = (os.environ.get("SUPABASE_URL") if "SUPABASE_URL" in os.environ else (sb_cfg.get("url") or "")).strip().rstrip("/")
+    sb_key = (
+        os.environ.get("SUPABASE_PUBLISHABLE_KEY")
+        if "SUPABASE_PUBLISHABLE_KEY" in os.environ
+        else (os.environ.get("SUPABASE_ANON_KEY") if "SUPABASE_ANON_KEY" in os.environ else (sb_cfg.get("publishable_key") or ""))
+    ).strip()
+    if sb_url and sb_key:
+        return {
+            "cloud_only": False,
+            "configured": True,
+            "provider": "supabase",
+            "supabase_url": sb_url,
+            "supabase_key": sb_key,
+        }
+
+    raw_port = (os.environ.get("HIVEMQ_WS_PORT") or "").strip()
+    ws_port = int(raw_port) if raw_port.isdigit() else 8884
     return {
         "cloud_only": False,
-        "configured": configured,
-        "host": host if configured else "",
+        "configured": False,
+        "provider": "mqtt",
+        "host": "",
         "ws_port": ws_port,
-        "username": user if configured else "",
-        "password": password if configured else "",
+        "username": "",
+        "password": "",
     }
 
 

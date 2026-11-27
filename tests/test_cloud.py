@@ -194,9 +194,12 @@ def test_cloud_check_authenticates_with_real_secure_mosquitto(tmp_path):
         broker.stop()
 
 
-def test_dashboard_serves_mqtt_bundle_and_safe_cloud_config(monkeypatch):
+def test_dashboard_serves_vendor_bundles_and_safe_cloud_config(monkeypatch):
     monkeypatch.setenv("HIVEMQ_USERNAME", "bridge-write-user")
     monkeypatch.setenv("HIVEMQ_PASSWORD", "bridge-write-secret")
+    monkeypatch.setenv("SUPABASE_BRIDGE_KEY", "secret-supabase-bridge-key")
+    monkeypatch.setenv("SUPABASE_URL", "")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "")
     monkeypatch.delenv("HIVEMQ_VIEWER_USERNAME", raising=False)
     monkeypatch.delenv("HIVEMQ_VIEWER_PASSWORD", raising=False)
 
@@ -205,15 +208,15 @@ def test_dashboard_serves_mqtt_bundle_and_safe_cloud_config(monkeypatch):
     dash = DashboardServer(bus, load_context(), port=port)
     base = f"http://127.0.0.1:{port}"
     try:
-        # Local mqtt.min.js bundle is served from /static/vendor/mqtt.min.js
-        mqtt_resp = urllib.request.urlopen(f"{base}/static/vendor/mqtt.min.js")
-        assert mqtt_resp.status == 200
-        assert b"mqtt" in mqtt_resp.read(4096)
+        # Local mqtt.min.js & supabase.min.js bundles are served from /static/vendor/
+        for name, token in [("mqtt.min.js", b"mqtt"), ("supabase.min.js", b"supabase")]:
+            resp = urllib.request.urlopen(f"{base}/static/vendor/{name}")
+            assert resp.status == 200 and token in resp.read(4096)
 
-        # CSP allows self + HiveMQ WSS without unsafe-eval
+        # CSP allows self + Supabase + HiveMQ WSS without unsafe-eval
         html_resp = urllib.request.urlopen(base)
         csp_hdr = html_resp.headers["Content-Security-Policy"]
-        assert "wss://*.hivemq.cloud:8884" in csp_hdr
+        assert "wss://*.supabase.co" in csp_hdr and "wss://*.hivemq.cloud:8884" in csp_hdr
         assert "'unsafe-eval'" not in csp_hdr
 
         # Bridge write credentials are NEVER exposed through /api/cloud-config
@@ -222,9 +225,21 @@ def test_dashboard_serves_mqtt_bundle_and_safe_cloud_config(monkeypatch):
         unconfigured = json.loads(cfg_resp.read())
         assert unconfigured["cloud_only"] is False
         assert unconfigured["configured"] is False
-        assert unconfigured["username"] == "" and unconfigured["password"] == ""
+        assert "secret-supabase-bridge-key" not in json.dumps(unconfigured)
 
-        # Read-only viewer credentials ARE returned when explicitly set
+        # Supabase publishable config is returned cleanly when configured
+        monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co/")
+        monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_demo")
+        sb_cfg = json.loads(urllib.request.urlopen(f"{base}/api/cloud-config").read())
+        assert sb_cfg == {
+            "cloud_only": False,
+            "configured": True,
+            "provider": "supabase",
+            "supabase_url": "https://example.supabase.co",
+            "supabase_key": "sb_publishable_demo",
+        }
+
+        # Read-only MQTT viewer credentials ARE returned when explicitly set
         monkeypatch.setenv("HIVEMQ_HOST", "wss://demo.s1.eu.hivemq.cloud:8884/mqtt")
         monkeypatch.setenv("HIVEMQ_VIEWER_USERNAME", "vercel-viewer")
         monkeypatch.setenv("HIVEMQ_VIEWER_PASSWORD", "viewer-readonly")
@@ -232,6 +247,7 @@ def test_dashboard_serves_mqtt_bundle_and_safe_cloud_config(monkeypatch):
         assert configured == {
             "cloud_only": False,
             "configured": True,
+            "provider": "mqtt",
             "host": "demo.s1.eu.hivemq.cloud",
             "ws_port": 8884,
             "username": "vercel-viewer",
@@ -240,3 +256,31 @@ def test_dashboard_serves_mqtt_bundle_and_safe_cloud_config(monkeypatch):
     finally:
         dash.stop()
         bus.close()
+
+
+def test_supabase_bridge_mirrors_layout_state_pings_and_stop():
+    from agv_brain.supabase_bridge import PING_TOPIC, SupabaseBridge
+
+    bus = MemoryBus()
+    sent: list[dict] = []
+    bridge_events: list = []
+    bus.subscribe(P.AI_BRIDGE, lambda t, p: bridge_events.append(p))
+
+    def fake_send(patch: dict, timeout: float = 4.0) -> bool:
+        sent.append(copy.deepcopy(patch))
+        return True
+
+    sb = SupabaseBridge(bus, "https://example.supabase.co", "test-key", send_fn=fake_send)
+    bus.publish(P.AI_LAYOUT, {"layout": {"nodes": [], "edges": []}, "layout_version": 2, "running": True,
+                              "factory": {"id": "f1", "name": "F1"}, "mode": {"id": "real", "name": "Real"}}, retain=True)
+    bus.publish(P.AI_STATE, {"ts": 5.0, "car": {"online": True}}, retain=True)
+    bus.publish(PING_TOPIC, {"i": 1, "t": 100.0})
+    deadline = time.monotonic() + 3.0
+    while not any("ping" in p for p in sent) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert sb.connected is True
+    assert any(p.get("ping") == {"i": 1, "t": 100.0} for p in sent)
+    assert any("layout" in p for p in sent)
+    sb.stop()
+    assert sent[-1]["bridge_online"] is False and sent[-1]["running"] is False
+    bus.close()

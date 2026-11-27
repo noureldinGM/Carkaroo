@@ -42,7 +42,8 @@ def main() -> None:
         where = ", ".join(f"{a}:{b.port}" for a in app.setup(True)["broker"]["addresses"]) or f"port {b.port}"
         if b.cleared:
             print("Stopped a broker left over from an earlier run (an app that was closed without Ctrl+C).")
-        print(f"MQTT broker with device keys on {where}" + (" (cloud bridge on)" if b.bridged else ""))
+        bridged = bool(b.bridged or app.cloud_bridge)
+        print(f"MQTT broker with device keys on {where}" + (" (cloud bridge on)" if bridged else ""))
     else:
         print(f"No MQTT broker, so only the simulation can run:\n  {app.broker_error}")
     print(f"Factory: {app.factory['name'] if app.factory else 'none yet (log in on the website)'}; nothing runs until Start")

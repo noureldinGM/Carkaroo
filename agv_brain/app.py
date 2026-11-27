@@ -33,6 +33,7 @@ from agv_brain.dashboard.server import DashboardServer, layout_json
 from agv_brain.factory_sim import FactorySim
 from agv_brain.models import CONFIG_DIR, load_settings
 from agv_brain.simulator import load_context
+from agv_brain.supabase_bridge import SupabaseBridge, load_supabase_config
 
 STATE_FILE = CONFIG_DIR / "app.local.yaml"
 MODES = {   # mode -> (simulated car, simulated stations)
@@ -47,8 +48,10 @@ ONLINE_S = {"car": 5.0, "station": 15.0}   # no message for this long = offline
 class App:
     def __init__(self, bus, broker: Broker | None = None, car_id: str = "AGV-1", policy: str = "ml",
                  host: str = "127.0.0.1", port: int = 8050, state_file: Path | None = STATE_FILE,
-                 broker_error: str | None = None, log: bool = True):
+                 broker_error: str | None = None, log: bool = True,
+                 cloud_bridge: SupabaseBridge | None = None):
         self.bus, self.broker, self.car_id, self.policy = bus, broker, car_id, policy
+        self.cloud_bridge = cloud_bridge
         self.broker_error = broker_error
         self.state_file, self.log = state_file, log
         self.settings = load_settings()
@@ -82,12 +85,16 @@ class App:
         car_id = cfg.get("car_id", "AGV-1")
         settings = load_settings()
         broker = Broker(mqtt_port or int(cfg["local"]["port"]), cfg.get("cloud") or {}, [car_id], list(settings.stations))
+        sb = load_supabase_config(cfg)
         if broker.start():
             bus = MqttBus("localhost", broker.port, client_id="capstone-brain",
                           username=BRAIN, password=broker.keys[BRAIN])
-            return cls(bus, broker, car_id=car_id, policy=policy, host=host, port=port)
-        return cls(MemoryBus(), None, car_id=car_id, policy=policy, host=host, port=port,
-                   broker_error=broker.error)
+            cloud_bridge = SupabaseBridge(bus, sb["url"], sb["bridge_key"]) if (sb["url"] and sb["bridge_key"]) else None
+            return cls(bus, broker, car_id=car_id, policy=policy, host=host, port=port, cloud_bridge=cloud_bridge)
+        mem_bus = MemoryBus()
+        cloud_bridge = SupabaseBridge(mem_bus, sb["url"], sb["bridge_key"]) if (sb["url"] and sb["bridge_key"]) else None
+        return cls(mem_bus, None, car_id=car_id, policy=policy, host=host, port=port,
+                   broker_error=broker.error, cloud_bridge=cloud_bridge)
 
     # -- the factory (login page) ---------------------------------------------------
 
@@ -362,7 +369,8 @@ class App:
                 "local": local, "broker": {"ok": b is not None, "error": self.broker_error,
                                            "port": b.port if b else None, "addresses": addrs,
                                            "secure": b is not None,
-                                           "bridged": bool(b and b.bridged and self._bridge_up is not False)},
+                                           "bridged": bool((b and b.bridged and self._bridge_up is not False)
+                                                           or (self.cloud_bridge and self.cloud_bridge.connected))},
                 "devices": devices}
 
     def new_key(self, device: str) -> str:
@@ -378,6 +386,8 @@ class App:
                 self.session = None
             self._publish_layout(running=False)
             self.bus.publish(P.AI_BRIDGE, 0, qos=1, retain=True)
+        if self.cloud_bridge:
+            self.cloud_bridge.stop()
         self.bus.flush(1.0)
         self.bus.close()
         if self.broker:

@@ -793,18 +793,18 @@ function renderCloudBanner(d) {
   if (!c.configured) {
     offline = true;
     title = "Cloud Viewer Not Configured";
-    sub = "Set HIVEMQ_HOST, HIVEMQ_VIEWER_USERNAME, and HIVEMQ_VIEWER_PASSWORD in environment variables.";
+    sub = "Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY (or MQTT viewer credentials) in environment variables.";
   } else if (!c.connected) {
     offline = Boolean(c.error);
-    title = c.error ? "HiveMQ Cloud Connection Issue" : "Connecting to HiveMQ Cloud…";
-    sub = c.error ? esc(c.error) : "Opening secure MQTT over WebSockets stream (wss://:8884/mqtt).";
+    title = c.error ? "Cloud Stream Connection Issue" : "Connecting to Live Cloud Stream…";
+    sub = c.error ? esc(c.error) : "Opening secure real-time WebSocket stream.";
   } else if (!c.bridge) {
     offline = true;
     title = "Edge Laptop Offline";
-    sub = "localhost:8050 is closed or disconnected from HiveMQ Cloud. Showing last synced floor layout.";
+    sub = "localhost:8050 is closed or disconnected from the cloud stream. Showing last synced floor layout.";
   } else {
     title = "Edge Laptop Online · Dispatcher Stopped";
-    sub = "Connected to localhost:8050 via HiveMQ Cloud. Press Start on the laptop to stream live telemetry.";
+    sub = "Connected to localhost:8050 live. Press Start on the laptop to stream live telemetry.";
   }
   bar.hidden = false;
   bar.className = `cloud-banner${offline ? " offline" : ""}`;
@@ -1809,10 +1809,105 @@ function scheduleCloudRender() {
   });
 }
 
+let supabaseClient = null;
+let lastSupabaseRow = null;
+
+function applySupabaseRow(row) {
+  if (!row || typeof row !== "object") return;
+  lastSupabaseRow = row;
+  const ageMs = row.updated_at ? Date.now() - Date.parse(row.updated_at) : Infinity;
+  const fresh = Number.isFinite(ageMs) && ageMs < 11000;
+  cloudState.bridgeState = Boolean(row.bridge_online && fresh);
+  if (row.layout && Array.isArray(row.layout.nodes) && Array.isArray(row.layout.edges)) {
+    cloudState.layout = row.layout;
+    cloudState.layoutVersion = Number.isFinite(row.layout_version) ? row.layout_version : (cloudState.layoutVersion + 1);
+  }
+  cloudState.running = Boolean(row.running && cloudState.bridgeState);
+  cloudState.factory = row.factory || null;
+  if (row.mode) cloudState.mode = row.mode;
+  if (cloudState.running) {
+    cloudState.state = row.state || null;
+    cloudState.decision = row.decision || null;
+  } else {
+    cloudState.state = null;
+    cloudState.decision = null;
+  }
+  scheduleCloudRender();
+}
+
+async function fetchSupabaseInitial(sb) {
+  try {
+    const { data, error } = await sb
+      .from("carkaroo_live")
+      .select("*")
+      .eq("id", "default")
+      .maybeSingle();
+    if (!error && data) {
+      cloudState.mqttConnected = true;
+      cloudState.error = "";
+      applySupabaseRow(data);
+    }
+  } catch (e) {}
+}
+
+function startSupabaseViewer(cfg) {
+  if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    cloudState.configured = true;
+    cloudState.error = "Supabase Realtime client failed to load.";
+    scheduleCloudRender();
+    return;
+  }
+  cloudState.configured = true;
+  scheduleCloudRender();
+
+  supabaseClient = window.supabase.createClient(cfg.supabase_url, cfg.supabase_key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+
+  fetchSupabaseInitial(supabaseClient);
+
+  supabaseClient
+    .channel("carkaroo-live-feed")
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "carkaroo_live", filter: "id=eq.default" },
+      (payload) => {
+        if (payload && payload.new) {
+          cloudState.mqttConnected = true;
+          cloudState.error = "";
+          applySupabaseRow(payload.new);
+        }
+      }
+    )
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        cloudState.mqttConnected = true;
+        cloudState.error = "";
+        fetchSupabaseInitial(supabaseClient);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        cloudState.error = "Realtime WebSocket reconnecting…";
+      }
+      scheduleCloudRender();
+    });
+
+  // Watch heartbeat freshness so sudden laptop Wi-Fi drops show Edge Offline within ~10s
+  setInterval(() => {
+    if (lastSupabaseRow) applySupabaseRow(lastSupabaseRow);
+  }, 2500);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && supabaseClient) fetchSupabaseInitial(supabaseClient);
+  });
+}
+
 function startCloudViewer(cfg) {
   cloudMode = true;
   local = false;
   document.body.classList.add("cloud-viewer");
+
+  if (cfg && cfg.configured && cfg.provider === "supabase" && cfg.supabase_url && cfg.supabase_key) {
+    startSupabaseViewer(cfg);
+    return;
+  }
 
   if (!cfg || !cfg.configured || !cfg.host || !cfg.username || !cfg.password) {
     cloudState.configured = false;
