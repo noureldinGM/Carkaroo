@@ -77,10 +77,10 @@ def csp(html: bytes = b"") -> str:
     html = html.replace(b"\r\n", b"\n").replace(b"\r", b"\n")   # browsers hash the text with \n line ends
     hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m).digest()).decode()
                       for m in re.findall(rb"<script>(.*?)</script>", html, re.S))
-    ws_port = (os.environ.get("HIVEMQ_WS_PORT") or "8884").strip()
-    wss = "wss://*.hivemq.cloud:8884"
-    if ws_port.isdigit() and ws_port != "8884":
-        wss += f" wss://*.hivemq.cloud:{ws_port}"
+    ws_port = (os.environ.get("HIVEMQ_WS_PORT") or "").strip()
+    wss = "wss://*.hivemq.cloud:8884 wss://*.emqxsl.com:8084 wss://*.emqxsl.com:8884"
+    if ws_port.isdigit() and ws_port not in ("8884", "8084"):
+        wss += f" wss://*.hivemq.cloud:{ws_port} wss://*.emqxsl.com:{ws_port}"
     return ("default-src 'self'; script-src 'self' " + hashes + "; "
             f"style-src 'self' 'unsafe-inline' {FONTS_CSS}; font-src 'self' {FONTS_FILES}; "
             f"img-src 'self' data:; connect-src 'self' {wss}; object-src 'none'; base-uri 'none'; "
@@ -100,8 +100,9 @@ def cloud_config_json() -> dict:
     if not host and (CONFIG_DIR / "mqtt.yaml").exists():
         cfg = yaml.safe_load((CONFIG_DIR / "mqtt.yaml").read_text(encoding="utf-8")) or {}
         host = _clean_mqtt_host(str((cfg.get("cloud") or {}).get("host") or ""))
-    raw_port = (os.environ.get("HIVEMQ_WS_PORT") or "8884").strip()
-    ws_port = int(raw_port) if raw_port.isdigit() else 8884
+    raw_port = (os.environ.get("HIVEMQ_WS_PORT") or "").strip()
+    default_port = 8084 if host.endswith(".emqxsl.com") else 8884
+    ws_port = int(raw_port) if raw_port.isdigit() else default_port
     user = (os.environ.get("HIVEMQ_VIEWER_USERNAME") or "").strip()
     password = os.environ.get("HIVEMQ_VIEWER_PASSWORD") or ""
     configured = bool(host and user and password)

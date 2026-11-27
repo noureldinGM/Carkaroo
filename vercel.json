@@ -22,7 +22,7 @@
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-fo9WoMMJWyXx/hBcDgboAsstYtOItsicOQ1EbuXGd0s=' 'sha256-5dTNf+nrXwsc9Yrh/FjuSggA91YHPHGWBhcmGFgvKZc=' 'sha256-9uHY1tonT58pwes2K/vxgtDalEvJyJQyf0EG+/6MtmY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' wss://*.hivemq.cloud:8884; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-fo9WoMMJWyXx/hBcDgboAsstYtOItsicOQ1EbuXGd0s=' 'sha256-5dTNf+nrXwsc9Yrh/FjuSggA91YHPHGWBhcmGFgvKZc=' 'sha256-9uHY1tonT58pwes2K/vxgtDalEvJyJQyf0EG+/6MtmY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' wss://*.hivemq.cloud:8884 wss://*.emqxsl.com:8084 wss://*.emqxsl.com:8884; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     },

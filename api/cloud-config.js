@@ -18,9 +18,10 @@ module.exports = function handler(req, res) {
   }
 
   const host = cleanHost(process.env.HIVEMQ_HOST);
-  const rawPort = String(process.env.HIVEMQ_WS_PORT || "8884").trim();
+  const defaultPort = host.endsWith(".emqxsl.com") ? 8084 : 8884;
+  const rawPort = String(process.env.HIVEMQ_WS_PORT || "").trim();
   const parsedPort = Number.parseInt(rawPort, 10);
-  const wsPort = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 8884;
+  const wsPort = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : defaultPort;
   const username = String(process.env.HIVEMQ_VIEWER_USERNAME || "").trim();
   const password = String(process.env.HIVEMQ_VIEWER_PASSWORD || "");
   const configured = Boolean(host && username && password);
