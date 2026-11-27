@@ -272,7 +272,7 @@ const TrackEditor = (() => {
     const r = await postJson("/api/track/validate", { track });
     problems = r.data.errors ? r.data : { errors: [r.data.error || "Could not check the track."], warnings: [] };
     const ok = !problems.errors.length;
-    el.problems.innerHTML = (ok ? `<li class="ok">✓ Ready: the car can drive every trip on this track.</li>` : "")
+    el.problems.innerHTML = (ok ? `<li class="ok">Ready: the car can drive every trip on this track.</li>` : "")
       + problems.errors.map((p) => `<li class="err">${esc(p)}</li>`).join("")
       + problems.warnings.map((p) => `<li class="warn">${esc(p)}</li>`).join("");
     el.save.disabled = el.use.disabled = !ok;

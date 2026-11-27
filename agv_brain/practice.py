@@ -160,6 +160,33 @@ class Practice:
         for device in list(self.devices):
             self.disconnect(device)
 
+    def auto_connect(self) -> None:
+        """One-click laptop shortcut: pick the open factory (if needed) and connect all pretend
+        devices using the local broker keys in config/devices.local.yaml."""
+        from agv_brain.broker import KEYS_FILE
+        with self._lock:
+            if not self.factory:
+                saved_app = CONFIG_DIR / "app.local.yaml"
+                fid = None
+                if saved_app.exists():
+                    fid = (yaml.safe_load(saved_app.read_text(encoding="utf-8")) or {}).get("factory")
+                if not fid or not factories.exists(fid):
+                    all_f = factories.list_factories()
+                    fid = all_f[0]["id"] if all_f else None
+                if not fid:
+                    raise ValueError("Open a factory on the Carkaroo website (:8050) first.")
+                self.choose(fid)
+            if not KEYS_FILE.exists():
+                raise ValueError("No local device keys yet — start the Carkaroo website (:8050) first.")
+            keys = yaml.safe_load(KEYS_FILE.read_text(encoding="utf-8")) or {}
+            mqtt_cfg = yaml.safe_load((CONFIG_DIR / "mqtt.yaml").read_text(encoding="utf-8")) or {}
+            port = int((mqtt_cfg.get("local") or {}).get("port", 1883))
+            matched = [d for d in self.devices if isinstance(keys.get(d), str) and keys[d].strip()]
+            if not matched:
+                raise ValueError("Keys for this factory are not ready yet — press Start on :8050 first.")
+            for d in matched:
+                self.connect(d, keys[d], "localhost", port)
+
     # -- the play controls ---------------------------------------------------------------
 
     def control(self, msg: dict) -> None:

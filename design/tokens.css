@@ -1,108 +1,116 @@
-/* Carkaroo design tokens: the "Night Race" theme.
-   One look for the poster, the portfolio, the website, slides and the 3D simulation:
-   monochrome racing (asphalt, chrome, fog, checkered flags, slanted banners, thick outlines)
-   with ONE signal color, the yellow of Roo's motors.
-   Mirrored in design/tokens.json (slides, Canva, charts) and design/carkaroo.js (3D).
-   Change a value here first, then in those two files. */
+/* Carkaroo design tokens: "Night Race" — bespoke motorsport telemetry system.
+   Monochrome asphalt & fog surfaces, machined corners, and ONE signature accent: Roo's motor yellow (#f6c21c).
+   Mirrored in design/tokens.json and design/carkaroo.js. */
 
 :root {
-  /* ---- surfaces and text (light = the fog of the poster) ---- */
-  --paper: #eceeee;        /* page / slide background: fog */
-  --card: #ffffff;         /* cards, panels, tables */
-  --ink: #121314;          /* text and thick outlines: asphalt */
-  --ink-2: #4a4e53;        /* secondary text */
-  --muted: #63686e;        /* hints, timestamps (4.8:1 on paper) */
-  --line: #d9dcde;         /* dividers, empty bars */
-  --line-2: #7f848a;       /* input and ghost-button borders (3:1) */
-  --outline: #121314;      /* the thick racing outline on panels */
+  /* ---- surfaces and text (light = crisp track fog) ---- */
+  --paper: #eff1f4;
+  --card: #ffffff;
+  --surface-2: #f6f7f9;
+  --ink: #101216;
+  --ink-2: #3f4550;
+  --muted: #646b78;
+  --line: #dfe3ea;
+  --line-2: #bcc3cf;
+  --outline: #cfd5df;
 
   /* ---- the race ---- */
-  --primary: #121314;      /* buttons, active tab, banners: asphalt */
-  --primary-ink: #ffffff;  /* text on primary */
-  --primary-soft: #e2e4e6; /* selected rows, soft fills */
-  --signal: #f6c21c;       /* Roo's motor yellow: the ONE accent. Route, highlights, key numbers on dark, focus */
-  --signal-ink: #121314;   /* text on signal */
-  --chrome: #8b9096;       /* metal: banner caps, sonar, dividers on dark */
-  --chrome-light: #c9cdd1; /* light metal */
-  --tire: #121314;         /* tires, checker squares */
-  --roo: #2a2d31;          /* Roo's body in drawings and 3D: graphite */
+  --primary: #12151b;
+  --primary-ink: #ffffff;
+  --primary-soft: #e7ebf0;
+  --signal: #f6c21c;
+  --signal-ink: #101216;
+  --signal-kerb: #c59608;
+  --chrome: #8b9096;
+  --chrome-light: #c9cdd1;
+  --tire: #12151b;
+  --roo: #2a2d31;
 
-  /* ---- status (the only other colors, small and meaningful) ---- */
-  --good: #1d6b3f;  --good-bg: #e2efe6;
-  --warn: #946006;  --warn-bg: #fbefcf;
-  --crit: #b7372a;  --crit-bg: #f8e0db;
-  --stop: #d9483b;         /* obstacle / blocked line on the map */
-  --charge: #7fd39f;       /* charging */
-  --offline: #9a9c94;      /* offline car */
-  --stock-ok: #3f9a62;     /* stock dot OK */
-  --stock-low: #f0a417;    /* stock dot / bar low */
+  /* ---- status ---- */
+  --good: #157548;  --good-bg: #e2f5ec;
+  --warn: #945e03;  --warn-bg: #fef2d4;
+  --crit: #c43022;  --crit-bg: #fde6e4;
+  --stop: #d9483b;
+  --charge: #5dc287;
+  --offline: #9a9c94;
+  --stock-ok: #209c66;
+  --stock-low: #eba014;
 
-  /* ---- materials: one color each, always with its letter ---- */
-  --material-a: #3566a8;   /* A, steel blue */
-  --material-b: #1d7a6c;   /* B, plastic teal */
-  --material-c: #b35a1f;   /* C, copper */
+  /* ---- materials: always paired with their letter ---- */
+  --material-a: #3566a8;
+  --material-b: #1d7a6c;
+  --material-c: #b35a1f;
   --material-x: #6b665c;
 
-  /* ---- the track: a lit white board with black tape (stays light at night) ---- */
-  --mat-bg: #f4f5f5;  --mat-edge: #c9cdd1;  --mat-tape: #121314;
-  --mat-text: #121314;  --mat-sub: #5d6268;  --mat-dots: rgb(0 0 0 / .08);
+  /* ---- the track board (always bright & readable) ---- */
+  --mat-bg: #f8f9fb;  --mat-edge: #cfd5df;  --mat-tape: #14171d;
+  --mat-text: #14171d;  --mat-sub: #585e68;  --mat-dots: rgb(0 0 0 / .075);
 
-  /* ---- type: condensed italic for speed, Plex for reading ---- */
-  --display: "Barlow Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;  /* headings, banners, numbers */
-  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;                         /* body text */
-  --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;                        /* times, IDs, code */
-  --text-display: italic 700 48px/1.02 var(--display);
-  --text-h1: italic 700 38px/1.05 var(--display);
-  --text-h2: italic 700 24px/1.1 var(--display);
-  --text-h3: italic 700 20px/1.15 var(--display);
-  --text-banner: italic 700 17px/1 var(--display);   /* uppercase, on slanted banners only */
-  --text-body: 400 15px/1.55 var(--sans);
-  --text-small: 400 13px/1.45 var(--sans);
-  --text-num: italic 700 34px/1 var(--display);
-  --text-code: 400 13px/1.5 var(--mono);
+  /* ---- type: geometric display + readable sans + telemetry mono ---- */
+  --display: "Space Grotesk", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "IBM Plex Mono", Consolas, monospace;
 
-  /* ---- spacing: 4 px steps ---- */
+  --text-display: 700 34px/1.08 var(--display);
+  --text-h1: 700 26px/1.14 var(--display);
+  --text-h2: 700 19px/1.2 var(--display);
+  --text-h3: 700 16px/1.25 var(--display);
+  --text-banner: 700 13px/1 var(--display);
+  --text-body: 400 14.5px/1.5 var(--sans);
+  --text-small: 400 13px/1.42 var(--sans);
+  --text-num: 700 30px/1.05 var(--display);
+  --text-code: 500 13px/1.48 var(--mono);
+
+  /* ---- spacing ---- */
   --space-1: 4px;  --space-2: 8px;  --space-3: 12px;  --space-4: 16px;
   --space-5: 20px; --space-6: 24px; --space-7: 28px;  --space-8: 36px;
 
-  /* ---- shape ---- */
-  --radius-xs: 4px;    /* code, chips */
-  --radius-sm: 8px;    /* buttons, inputs */
-  --radius-md: 14px;   /* tiles */
-  --radius-lg: 20px;   /* panels (the poster's rounded boxes) */
+  /* ---- machined Night-Race shape (sharp architectural, never generic bubble) ---- */
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 13px;
   --radius-pill: 999px;
-  --stroke: 2.5px;     /* the racing outline */
-  --skew: -12deg;      /* slanted banners and tags */
-  --checker: 6px;      /* one checker square */
+  --stroke: 1.5px;
+  --skew: -10deg;
+  --checker: 5px;
 
-  /* ---- depth: a yellow kerb under things, not floating shadows ---- */
-  --shadow-press: inset 0 -3px 0 rgb(0 0 0 / .35);
-  --kerb: 0 5px 0 var(--signal);       /* the yellow bottom edge of panels and KPI tiles */
-  --ring: 0 0 0 3px var(--signal);
+  /* ---- depth ---- */
+  --shadow-sm: 0 1px 2px rgb(12 16 24 / .06), 0 3px 10px rgb(12 16 24 / .04);
+  --shadow-md: 0 10px 28px rgb(12 16 24 / .12), 0 2px 6px rgb(12 16 24 / .06);
+  --shadow-press: 0 2px 0 rgb(0 0 0 / .18);
+  --kerb: 0 3px 0 var(--signal);
+  --ring: 0 0 0 2.5px rgb(246 194 28 / .5);
 
   /* ---- motion ---- */
-  --ease: cubic-bezier(.3, .7, .4, 1);
-  --fast: .15s;  --move: .3s;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --fast: .15s;  --move: .26s;
 
   color-scheme: light;
 }
 
-/* Dark = the night race. Same family, lights off. */
+/* Dark = Night Race Asphalt */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #111214; --card: #1b1d20; --ink: #eef0f0; --ink-2: #b9bec4; --muted: #8f959b;
-    --line: #2a2d31; --line-2: #6a6f75; --outline: #4a4e53;
-    --primary: #eef0f0; --primary-ink: #121314; --primary-soft: #26292d;
-    --good: #5dc287; --good-bg: #16261c; --warn: #e7b04c; --warn-bg: #33280f; --crit: #ec7b6d; --crit-bg: #3a1d19;
-    --mat-bg: #e3e5e6; --mat-edge: #2a2d31;
+    --paper: #0c0e12; --card: #141820; --surface-2: #0f1218;
+    --ink: #f4f6f9; --ink-2: #b8c0cc; --muted: #848e9e;
+    --line: #232935; --line-2: #363f50; --outline: #28303e;
+    --primary: #f4f6f9; --primary-ink: #101216; --primary-soft: #1d232e;
+    --good: #4ade80; --good-bg: #10291c; --warn: #fbbf24; --warn-bg: #2c210b; --crit: #f87171; --crit-bg: #311718;
+    --mat-bg: #eff1f5; --mat-edge: #262c38;
+    --shadow-sm: 0 2px 8px rgb(0 0 0 / .32);
+    --shadow-md: 0 14px 36px rgb(0 0 0 / .52);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #111214; --card: #1b1d20; --ink: #eef0f0; --ink-2: #b9bec4; --muted: #8f959b;
-  --line: #2a2d31; --line-2: #6a6f75; --outline: #4a4e53;
-  --primary: #eef0f0; --primary-ink: #121314; --primary-soft: #26292d;
-  --good: #5dc287; --good-bg: #16261c; --warn: #e7b04c; --warn-bg: #33280f; --crit: #ec7b6d; --crit-bg: #3a1d19;
-  --mat-bg: #e3e5e6; --mat-edge: #2a2d31;
+  --paper: #0c0e12; --card: #141820; --surface-2: #0f1218;
+  --ink: #f4f6f9; --ink-2: #b8c0cc; --muted: #848e9e;
+  --line: #232935; --line-2: #363f50; --outline: #28303e;
+  --primary: #f4f6f9; --primary-ink: #101216; --primary-soft: #1d232e;
+  --good: #4ade80; --good-bg: #10291c; --warn: #fbbf24; --warn-bg: #2c210b; --crit: #f87171; --crit-bg: #311718;
+  --mat-bg: #eff1f5; --mat-edge: #262c38;
+  --shadow-sm: 0 2px 8px rgb(0 0 0 / .32);
+  --shadow-md: 0 14px 36px rgb(0 0 0 / .52);
   color-scheme: dark;
 }

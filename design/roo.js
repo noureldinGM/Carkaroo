@@ -14,7 +14,7 @@
 
   let uid = 0;
   const NS = "http://www.w3.org/2000/svg";
-  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = false; // Keep Roo's animations consistent across laptop and mobile browsers
 
   // ---------- the eye: white, pupil with a shine, an eyelid, a closed-happy arc, a closed-flat line ----------
   // u = 1/10 of the eye radius, so pupil offsets look the same at every size

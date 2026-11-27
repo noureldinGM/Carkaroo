@@ -261,11 +261,8 @@
 @keyframes say-pop { 0% { transform: translateY(4px) scale(.92); opacity: .4; } 100% { transform: none; opacity: 1; } }
 @keyframes cargo-on { 0% { transform: translateY(-40px) scale(.4); opacity: 0; } 60% { transform: translateY(4px) scale(1.05); opacity: 1; } 100% { transform: none; } }
 @media (max-width: 600px) {
-  .roo-pet .roo-buddy { --roo-w: 72px; }
-  .roo-pet .roo-say { font-size: 12px; max-width: min(24ch, calc(100vw - 24px)); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pet-rider, .roo-pet .roo-say { transition: none !important; animation: none !important; }
+  .roo-pet .roo-buddy { --roo-w: 52px; }
+  .roo-pet .roo-say { font-size: 11.5px; padding: 6px 10px; max-width: min(22ch, calc(100vw - 24px)); }
 }
 
 /* ---------- motion ---------- */
@@ -299,7 +296,3 @@
 @keyframes blinkdot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @keyframes confetti { 0% { transform: translateY(10px) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-4px) rotate(30deg); opacity: 0; } }
 .fx-confetti, .fx-bolt { transform-box: fill-box; transform-origin: center; }
-
-@media (prefers-reduced-motion: reduce) {
-  .roo-face *, .roo-face { animation: none !important; transition: none !important; }
-}

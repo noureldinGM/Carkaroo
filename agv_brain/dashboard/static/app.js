@@ -1,55 +1,179 @@
-// Carkaroo website: polls /api/snapshot and draws what the AI sees and decides.
-// Login (the factory's name) -> Start (try a simulation, or set up my factory) -> Setup (home),
-// Map, Stations (with the play controls), History, and the AI page under Extra.
-// Nothing runs until Start; only the open page is redrawn.
+// Carkaroo App: Night-Race Scroll-Track Landing Page + 3-Tab Zero-Scroll Control Room + Real PWA.
 "use strict";
+
+// Load web fonts asynchronously after first paint so local LAN/offline sessions render immediately
+requestAnimationFrame(() => {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap";
+  document.head.appendChild(link);
+});
+
+// Register PWA Service Worker whenever running in a Secure Context (localhost / HTTPS / trusted LAN flag)
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  });
+}
 
 const $ = (s) => document.querySelector(s);
 const SVGNS = "http://www.w3.org/2000/svg";
 const OUT = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const ANGLE = { N: -90, E: 0, S: 90, W: 180 };
-const SPUR = 26;              // gap between a line end and its box, in map units
-const PAGES = ["login", "start", "setup", "map", "stations", "history", "ai"];
-const LIVE = new Set(["map", "stations", "history", "ai"]);   // pages that need a running factory
+const SPUR = 26;
+const PAGES = ["login", "map", "stations", "setup"];
+const LIVE = new Set(["stations"]);
 
 let layout = null;
-// the website never simulates: these are only true on the standalone dev dashboard of
-// scripts/run_factory_sim.py, which shows its obstacle, battery and stock controls
 let simCar = false;
 let simStations = false;
 let layoutVersion = -1;
 let page = "";
-let factory = null;            // {id, name} of the open factory, null before login
-let running = false;           // a factory session is running (after Start)
-let local = true;              // this browser is on the laptop itself (it may change the setup)
+let factory = null;
+let running = false;
+let local = true;
 let nodes = {};
-let map = {};                 // svg layers and per-node box elements
-const obstacles = new Map();  // "A|B" -> sim time it disappears (obstacles this page placed)
+let map = {};
+const obstacles = new Map();
 let lastTs = 0;
 let lastSnap = null;
+let bootDone = false;
 
-// ---------- Roo: the logo's eyes and Roo the pet react to the live data (design/roo.js) ----------
-// Roo lives in a lane along the bottom of every page, wanders, and says one line that fits the open page.
-// The secret: click the checkered finish strip under the header 3 times and Roo takes a lap with a box.
+let stTab = "stock";
+let stPage = 0;
+let stationDomKey = "";
+let devPage = 0;
+let activeSheetKind = null;
+let aiSheetTab = "queue";
+let logSheetTab = "deliveries";
+let logPage = 0;
+
+// Detect standalone PWA mode
+const isStandalonePwa = () =>
+  location.search.includes("pwa=1")
+  || matchMedia("(display-mode: standalone)").matches
+  || window.navigator.standalone === true;
+
+let enteredApp = isStandalonePwa();
+try {
+  if (sessionStorage.getItem("carkaroo-entered") === "1") enteredApp = true;
+} catch (e) {}
+
+// ---------- Universal Modal / Slide-Up Sheet ----------
+function openSheet(titleHtml, bodyHtml, wireFn, kind = "custom") {
+  activeSheetKind = kind;
+  const host = $("#sheet-host");
+  host.innerHTML = `
+    <div class="sheet-backdrop" id="sheet-bg">
+      <div class="sheet-box" role="dialog" aria-modal="true">
+        <div class="sheet-head">
+          <h3>${titleHtml}</h3>
+          <button type="button" class="ghost small" id="sheet-close">Close</button>
+        </div>
+        <div id="sheet-body">${bodyHtml}</div>
+      </div>
+    </div>`;
+  $("#sheet-close").addEventListener("click", closeSheet);
+  $("#sheet-bg").addEventListener("click", (ev) => { if (ev.target.id === "sheet-bg") closeSheet(); });
+  if (wireFn) wireFn(host.querySelector(".sheet-box"));
+}
+function closeSheet() {
+  activeSheetKind = null;
+  $("#sheet-host").innerHTML = "";
+}
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && activeSheetKind) closeSheet(); });
+
+// ---------- Real Standalone PWA Installer ----------
+let deferredPwaPrompt = null;
+window.addEventListener("beforeinstallprompt", (ev) => {
+  ev.preventDefault();
+  deferredPwaPrompt = ev;
+});
+window.addEventListener("appinstalled", () => {
+  deferredPwaPrompt = null;
+  toast("Carkaroo installed as a standalone app.");
+});
+
+$("#pwa-btn").addEventListener("click", async () => {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    await deferredPwaPrompt.userChoice.catch(() => {});
+    deferredPwaPrompt = null;
+    return;
+  }
+  const ua = navigator.userAgent || "";
+  const isIOS = /iphone|ipad|ipod/i.test(ua);
+  const isAndroid = /android/i.test(ua);
+  const origin = location.origin;
+  const flagScheme = /brave/i.test(ua) ? "brave" : /edg/i.test(ua) ? "edge" : "chrome";
+  const flagUrl = `${flagScheme}://flags/#unsafely-treat-insecure-origin-as-secure`;
+
+  if (!window.isSecureContext && isAndroid) {
+    openSheet("Install Real Standalone PWA", `
+      <p class="quiet" style="margin:0">Android browsers turn plain local Wi-Fi HTTP links into shortcuts unless you mark your laptop's IP as trusted once:</p>
+      <div class="sh-rows">
+        <div class="sh-mrow">
+          <div class="sh-mrow-top"><b>1. Open Browser Security Flag</b><button type="button" class="ghost small" id="cp-flag">Copy Flag</button></div>
+          <code>${esc(flagUrl)}</code>
+        </div>
+        <div class="sh-mrow">
+          <div class="sh-mrow-top"><b>2. Paste This Server Origin &amp; Enable</b><button type="button" class="go small" id="cp-orig">Copy Origin</button></div>
+          <code>${esc(origin)}</code>
+          <span class="quiet" style="font-size:12px">Set to <b>Enabled</b>, tap <b>Relaunch</b>, then tap <b>Install</b> here to install the full-screen app (not a shortcut).</span>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="ghost small" id="pwa-ok">Done</button></div>`,
+      (box) => {
+        const copyTxt = async (txt, msg) => {
+          try { await navigator.clipboard.writeText(txt); toast(msg); }
+          catch (e) {
+            const ta = document.createElement("textarea");
+            ta.value = txt; document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); toast(msg); } catch (_) {}
+            ta.remove();
+          }
+        };
+        box.querySelector("#cp-flag").addEventListener("click", () => copyTxt(flagUrl, "Flag address copied. Paste in browser bar."));
+        box.querySelector("#cp-orig").addEventListener("click", () => copyTxt(origin, "Origin copied."));
+        box.querySelector("#pwa-ok").addEventListener("click", closeSheet);
+      }, "pwa");
+    return;
+  }
+
+  openSheet("Install Carkaroo App", `
+    <p class="quiet" style="margin:0">Install Carkaroo as a full-screen standalone app with zero browser bars:</p>
+    <div class="sh-rows">
+      ${isIOS ? `
+        <div class="sh-mrow"><b>1. Tap Share in Safari</b><span class="quiet">Bottom toolbar of Safari.</span></div>
+        <div class="sh-mrow"><b>2. Tap Add to Home Screen</b><span class="quiet">Launches full-screen standalone with no Safari bar.</span></div>
+      ` : `
+        <div class="sh-mrow"><b>1. Open Browser Menu</b><span class="quiet">Top-right menu in Chrome, Edge, or Brave.</span></div>
+        <div class="sh-mrow"><b>2. Select Install Carkaroo / Install App</b><span class="quiet">Creates a standalone Control Room window.</span></div>
+      `}
+    </div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="go small" id="pwa-ok">Close</button></div>`,
+    (box) => box.querySelector("#pwa-ok").addEventListener("click", closeSheet), "pwa");
+});
+
+// ---------- Roo: Live Brand Logos + Drift Character + Pet ----------
 const rooLogo = Roo.logo($("#logo"));
+const landLogo = Roo.logo($("#land-logo"));
+const driftRoo = Roo.buddy($("#lp-roo-char"), { mood: "happy", say: "Ready at the grid!" });
 const rooLogin = Roo.buddy($("#roo-login"));
 const rooMem = {};
-function lapCargo() {                      // the box Roo carries on its lap: one of this factory's materials
+function lapCargo() {
   const mats = layout ? Object.keys(layout.materials) : ["A", "B", "C"];
   const m = mats[Math.floor(Math.random() * mats.length)];
   return { letter: m, name: layout && layout.materials[m] ? layout.materials[m].name : m };
 }
 const rooPet = Roo.pet($("#roo-pet"), { secret: ".top .finish", cargo: lapCargo });
-let loginAt = 0;                         // a snapshot from before the login must not send Roo away again
+let loginAt = 0;
 
-// Roo's job on each page, in one short line (the Map page uses the live line from Roo.read)
 function pageLine(d, r) {
   const st = d.state;
   if (page === "setup") {
     const off = setup && setup.devices ? setup.devices.filter((x) => !x.online) : [];
-    if (!off.length) return "Everyone is online. I'm on the job!";
-    const first = off[0].kind === "car" ? "me" : off[0].id;
-    return off.length === 1 ? `Waiting for ${first} to log in.` : `Waiting for ${first} and ${off.length - 1} more to log in.`;
+    return !off.length ? "All hardware online." : `Waiting for ${off.length} device${off.length === 1 ? "" : "s"}.`;
   }
   if (!st) return r.say;
   if (page === "stations") {
@@ -57,66 +181,399 @@ function pageLine(d, r) {
     for (const [sid, s] of Object.entries(st.stations))
       for (const [m, v] of Object.entries(s.materials))
         if (v.stock > 0 && Number.isFinite(v.stockout_s) && (!low || v.stockout_s < low.t)) low = { t: v.stockout_s, name: s.name || sid, m };
-    return low ? `${low.name} runs out of ${low.m} first, in ${fmtS(low.t)}.` : r.say;
+    return low ? `${low.name} needs ${low.m} first (${fmtS(low.t)}).` : r.say;
   }
-  if (page === "history") {
-    const stop = Object.values(st.stations).reduce((acc, s) =>
-      acc + Object.values(s.materials).reduce((x, v) => x + v.stopped_s, 0), 0);
-    const n = st.stats ? st.stats.deliveries : 0;
-    return `${n} ${n === 1 ? "delivery" : "deliveries"} so far, lines stopped ${fmtS(stop)}.`;
-  }
-  if (page === "ai") return "The examiner checks every choice I make, live.";
   return r.say;
 }
 
 function renderRoo(d) {
-  if (!d.factory && d.setup) {               // the login page has the big Roo; the pet waits off-screen
-    rooLogo.set("happy"); rooLogin.set("happy", "Hi! I'm Roo. What's your factory called?");
+  if (page === "overview") {
+    landLogo.set("happy");
+    rooPet.hide();
+    return;
+  }
+  if (!d.factory && d.setup) {
+    rooLogo.set("happy"); rooLogin.set("happy", "Hi! Name your factory to begin.");
     if (Date.now() - loginAt > 3000) rooPet.hide();
     return;
   }
   rooPet.show();
-  if (!d.running) { rooLogo.set("asleep"); rooPet.set("asleep", "Nothing is running. Press Start and I'll get going."); return; }
+  if (!d.running) { rooLogo.set("asleep"); rooPet.set("asleep", "Press Start in the top bar when ready."); return; }
   const r = Roo.read(d, rooMem);
   rooLogo.set(r.mood);
-  // in the serious moods Roo says what is wrong, on every page
   rooPet.set(r.mood, ["asleep", "shocked", "sad"].includes(r.mood) ? r.say : pageLine(d, r));
 }
-// changing page: Roo drives under the open tab
 function rooVisit() {
+  if (page === "overview") return;
   rooPet.fresh();
   if (lastSnap) renderRoo(lastSnap);
-  const a = document.querySelector(".tabs a[aria-current='page']");
+  const sel = innerWidth <= 768 ? ".mobile-nav a[aria-current='page']" : ".tabs a[aria-current='page']";
+  const a = document.querySelector(sel);
   if (a) rooPet.visit(a);
 }
 
-// the play controls: Roo gets curious when you change something
-for (const id of ["#controls", "#map-controls"]) {
-  $(id).addEventListener("click", (ev) => { if (ev.target.closest("button")) Roo.poke(rooMem); });
+// ---------- Light / Dark / System Theme (Synced Across Control Room & Footer Capsule) ----------
+function savedThemePref() {
+  try { return localStorage.getItem("carkaroo-theme") || "system"; } catch (e) { return "system"; }
 }
-
-// ---------- light / dark ----------
-// starts with the computer's setting; the choice is remembered (the page reads it before drawing)
 function darkNow() {
   const t = document.documentElement.dataset.theme;
   return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
 }
-function themeLabel() {
-  const dark = darkNow(), b = $("#theme");
-  b.innerHTML = `<span aria-hidden="true">${dark ? "&#9728;" : "&#9790;"}</span>`;
-  b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-  b.title = dark ? "Light mode" : "Dark mode";
-}
-$("#theme").addEventListener("click", () => {
-  const next = darkNow() ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("carkaroo-theme", next); } catch (e) { /* private mode: not remembered */ }
+function applyThemePref(pref) {
+  if (pref === "light" || pref === "dark") {
+    document.documentElement.dataset.theme = pref;
+    try { localStorage.setItem("carkaroo-theme", pref); } catch (e) {}
+  } else {
+    delete document.documentElement.dataset.theme;
+    try { localStorage.removeItem("carkaroo-theme"); } catch (e) {}
+  }
   themeLabel();
-});
+}
+function themeLabel() {
+  const dark = darkNow();
+  const txt = dark ? "Light" : "Dark";
+  if ($("#theme")) $("#theme").textContent = txt;
+  if ($("#land-theme")) $("#land-theme").textContent = txt;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", dark ? "#0b0e14" : "#f6f3ec");
+}
+function toggleTheme() {
+  applyThemePref(darkNow() ? "light" : "dark");
+}
+$("#theme").addEventListener("click", toggleTheme);
+if ($("#land-theme")) $("#land-theme").addEventListener("click", toggleTheme);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", themeLabel);
 themeLabel();
 
-// ---------- helpers ----------
+// ---------- 60/120Hz LUT Spline Drift Physics, Pooled Smoke & Strict Post-Pass Reveals ----------
+const LandingTrack = (() => {
+  const LUT_N = 500;
+  let xs = null, ys = null, vxs = null, curves = null, totalLen = 1;
+  let puffPool = [];
+  let puffIdx = 0;
+  let raf = 0;
+  let lastNow = null;
+  let curP = 0.012;
+  let targetP = 0.012;
+  let wantDir = 1;
+  let smoothDir = 1;
+  let smoothTilt = 0;
+  let spinDeg = 0;
+  let lastPuffAt = 0;
+  let active = false;
+  let stageBand = -1;
+
+  function buildLut() {
+    const basePath = $("#lp-road-base");
+    const activePath = $("#lp-road-active");
+    if (!basePath || !activePath) return false;
+    totalLen = basePath.getTotalLength() || 1;
+    if (totalLen < 10) return false;
+    xs = new Float32Array(LUT_N);
+    ys = new Float32Array(LUT_N);
+    vxs = new Float32Array(LUT_N);
+    curves = new Float32Array(LUT_N);
+    for (let i = 0; i < LUT_N; i++) {
+      const d = (i / (LUT_N - 1)) * totalLen;
+      const p = basePath.getPointAtLength(d);
+      xs[i] = p.x;
+      ys[i] = p.y;
+    }
+    for (let i = 0; i < LUT_N; i++) {
+      const i0 = Math.max(0, i - 4), i1 = Math.min(LUT_N - 1, i + 4);
+      vxs[i] = xs[i1] - xs[i0];
+      curves[i] = (xs[i1] - xs[i]) - (xs[i] - xs[i0]);
+    }
+    activePath.style.strokeDasharray = `${totalLen.toFixed(1)}`;
+    return true;
+  }
+
+  function ensurePuffPool() {
+    const host = $("#lp-puffs");
+    if (!host || puffPool.length) return;
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement("span");
+      s.className = "lp-puff";
+      host.appendChild(s);
+      puffPool.push(s);
+    }
+  }
+
+  function firePuff(x, y, facing) {
+    if (!puffPool.length) return;
+    const p = puffPool[puffIdx % puffPool.length];
+    puffIdx++;
+    p.classList.remove("fire");
+    p.style.setProperty("--sx", `${(x - facing * 34).toFixed(1)}px`);
+    p.style.setProperty("--sy", `${(y + 12).toFixed(1)}px`);
+    p.style.setProperty("--dx", `${(-facing * (18 + Math.random() * 22)).toFixed(1)}px`);
+    p.style.setProperty("--dy", `${(-6 - Math.random() * 14).toFixed(1)}px`);
+    void p.offsetWidth;
+    p.classList.add("fire");
+  }
+
+  function sampleLut(p) {
+    const f = Math.max(0, Math.min(LUT_N - 1.0001, p * (LUT_N - 1)));
+    const i = Math.floor(f), t = f - i;
+    return {
+      x: xs[i] + (xs[i + 1] - xs[i]) * t,
+      y: ys[i] + (ys[i + 1] - ys[i]) * t,
+      vx: vxs[i] + (vxs[i + 1] - vxs[i]) * t,
+      curve: curves[i] + (curves[i + 1] - curves[i]) * t,
+    };
+  }
+
+  function computeTarget() {
+    const circuit = $("#lp-story");
+    if (!circuit) return 0.012;
+    const rect = circuit.getBoundingClientRect();
+    const vh = window.innerHeight || 800;
+    const anchor = vh * 0.54;
+    const raw = (anchor - rect.top) / Math.max(1, rect.height - vh * 0.14);
+    return Math.max(0.012, Math.min(0.995, raw));
+  }
+
+  function updateMood(ptY) {
+    const band = ptY < 240 ? 0 : ptY < 780 ? 1 : ptY < 1320 ? 2 : ptY < 1820 ? 3 : 4;
+    if (band === stageBand) return;
+    stageBand = band;
+    if (band === 0) driftRoo.set("happy", "Ready at the grid!");
+    else if (band === 1) driftRoo.set("driving", "Weighing every bin live!");
+    else if (band === 2) driftRoo.set("thinking", "20 ms brain picking #1!");
+    else if (band === 3) driftRoo.set("shocked", "Obstacle! Taking bypass!");
+    else driftRoo.set("proud", "Docked & ready to launch!");
+  }
+
+  function step(now) {
+    if (!active) return;
+    if (lastNow === null) lastNow = now;
+    const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000));
+    lastNow = now;
+
+    if (!xs && !buildLut()) {
+      raf = requestAnimationFrame(step);
+      return;
+    }
+
+    targetP = computeTarget();
+    const prevP = curP;
+    const follow = 1 - Math.exp(-dt * 10.5);
+    curP += (targetP - curP) * follow;
+    if (Math.abs(targetP - curP) < 0.00015) curP = targetP;
+    const dp = curP - prevP;
+
+    const circuit = $("#lp-story");
+    const activePath = $("#lp-road-active");
+    const drifter = $("#lp-drifter");
+    const charEl = $("#lp-roo-char");
+    const rooBody = charEl && charEl.querySelector(".roo-body");
+    const skid = drifter && drifter.querySelector(".lp-skid-glow");
+
+    if (circuit && activePath && drifter && rooBody) {
+      activePath.style.strokeDashoffset = `${(totalLen * (1 - curP)).toFixed(1)}`;
+
+      const s = sampleLut(curP);
+      const cw = circuit.clientWidth || 1000;
+      const ch = circuit.clientHeight || 2200;
+      const rx = (s.x / 1000) * cw;
+      const ry = (s.y / 2200) * ch;
+
+      if (Math.abs(s.vx) > 1.8) wantDir = s.vx >= 0 ? 1 : -1;
+      smoothDir += (wantDir - smoothDir) * (1 - Math.exp(-dt * 15));
+      const safeScaleX = Math.abs(smoothDir) < 0.18 ? (wantDir * 0.18) : smoothDir;
+
+      const velRate = dp / dt; // progress per second
+      const wantTilt = Math.max(-13, Math.min(13, (s.curve * 0.85 + velRate * 9.5) * wantDir));
+      smoothTilt += (wantTilt - smoothTilt) * (1 - Math.exp(-dt * 13));
+
+      spinDeg = (spinDeg + dp * totalLen * 1.4) % 360;
+
+      drifter.style.transform = `translate3d(${rx.toFixed(2)}px, ${ry.toFixed(2)}px, 0)`;
+      rooBody.style.transform = `scaleX(${safeScaleX.toFixed(3)}) rotate(${smoothTilt.toFixed(2)}deg)`;
+      charEl.querySelectorAll(".wheel").forEach((w) => {
+        w.style.transform = `rotate(${spinDeg.toFixed(1)}deg)`;
+      });
+      if (skid) {
+        const glow = Math.min(1, Math.abs(velRate) * 1.4 + (Math.abs(velRate) > 0.04 ? Math.abs(s.curve) * 0.08 : 0));
+        skid.style.opacity = glow.toFixed(2);
+      }
+
+      if ((Math.abs(velRate) > 0.22 || (Math.abs(velRate) > 0.06 && Math.abs(s.curve) > 3.2)) && now - lastPuffAt > 85) {
+        lastPuffAt = now;
+        firePuff(rx, ry, wantDir);
+      }
+
+      updateMood(s.y);
+
+      // STRICT POST-PASS REVEAL: Feature cards ONLY appear AFTER Roo physically passes each turn!
+      document.querySelectorAll(".lp-stage").forEach((stEl) => {
+        const passY = Number(stEl.dataset.passY || 400);
+        if (s.y >= passY + 45) stEl.classList.add("is-passed");
+        else if (s.y < passY - 15) stEl.classList.remove("is-passed");
+      });
+    }
+
+    raf = requestAnimationFrame(step);
+  }
+
+  return {
+    start() {
+      if (active) return;
+      active = true;
+      lastNow = null;
+      stageBand = -1;
+      xs = null;
+      ensurePuffPool();
+      curP = computeTarget();
+      targetP = curP;
+      raf = requestAnimationFrame(step);
+    },
+    stop() {
+      active = false;
+      lastNow = null;
+      cancelAnimationFrame(raf);
+    },
+  };
+})();
+
+// ---------- Single-Trigger Spotlight Tour & Single Video Trigger ----------
+$("#video-btn").addEventListener("click", () => {
+  if (window.ConnectVideo) window.ConnectVideo.open("real");
+});
+
+const LiveTour = (() => {
+  const STEPS = [
+    {
+      sel: "#logo",
+      title: "Carkaroo Control Room",
+      desc: "Organized into three zero-scroll workspaces so every metric stays immediately visible.",
+      bullets: [
+        "Click the <b>Carkaroo</b> wordmark anytime to revisit the scroll-track project overview.",
+        "Triple-click the checkered finish line to watch Roo run a lap.",
+      ],
+    },
+    {
+      sel: "#run-pill",
+      title: "Master Start & Stop",
+      desc: "Single master control for the factory AI dispatcher.",
+      bullets: [
+        "Press <b>Start</b> on the laptop to wake up the Mosquitto broker and AI loop.",
+        "Status switches live between <b>Stopped</b> and <b>Running</b>.",
+      ],
+    },
+    {
+      sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="map"]' : '.tabs a[data-tab="map"]',
+      page: "map",
+      title: "1. Live Telemetry & Floor",
+      desc: "Real-time car position, battery gauge, and active route.",
+      bullets: [
+        "<b>Yellow band</b> shows the active route; <b>red dashes</b> mark blocked tape.",
+        "Open <b>AI Brain</b> or <b>Activity Log</b> cards to inspect ML scores and trip history.",
+      ],
+    },
+    {
+      sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="stations"]' : '.tabs a[data-tab="stations"]',
+      page: "stations",
+      title: "2. Stock & Warehouse",
+      desc: "Compact 2x2 station cards with live progress bars.",
+      bullets: [
+        "Tap any station card to inspect exact seconds-to-empty or send a manual box order.",
+        "Use the <b>Warehouse</b> switch to refill racks.",
+      ],
+    },
+    {
+      sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="setup"]' : '.tabs a[data-tab="setup"]',
+      page: "setup",
+      setupTab: "factory",
+      title: "3. Factory, Track & Keys",
+      desc: "Configure stations, draw your 10 cm floor tape, and pair devices.",
+      bullets: [
+        "<b>1. Factory</b>: Edit station priorities, bin capacities, and burn rates.",
+        "<b>2. Track</b>: Draw and validate your 19 mm black tape layout.",
+        "<b>3. Connect</b>: Copy secret MQTT keys for Simulator (:8060) or BW20-12F boards.",
+      ],
+    },
+  ];
+  let idx = -1;
+  const layer = () => $("#tour-layer"), spot = () => $("#tour-spot"), card = () => $("#tour-card");
+
+  function targetEl(step) {
+    const q = typeof step.sel === "function" ? step.sel() : step.sel;
+    const el = document.querySelector(q);
+    return el && el.getBoundingClientRect().width > 0 ? el : null;
+  }
+
+  function place() {
+    if (idx < 0) return;
+    const step = STEPS[idx];
+    const el = targetEl(step);
+    const pad = 6, vw = innerWidth, vh = innerHeight;
+    const r = el ? el.getBoundingClientRect() : { left: vw / 2 - 40, top: vh / 2 - 20, width: 80, height: 40 };
+    const sx = Math.max(4, r.left - pad), sy = Math.max(4, r.top - pad);
+    const sw = Math.min(vw - sx - 4, r.width + pad * 2), sh = Math.min(vh - sy - 4, r.height + pad * 2);
+    Object.assign(spot().style, { left: `${sx}px`, top: `${sy}px`, width: `${sw}px`, height: `${sh}px` });
+
+    const c = card();
+    const cw = Math.min(370, vw - 20), ch = c.offsetHeight || 195;
+    if (vw <= 768) {
+      const cx = Math.max(10, Math.round((vw - cw) / 2));
+      const inBottom = (sy + sh / 2) > vh * 0.55;
+      const cy = inBottom ? Math.max(54, sy - ch - 14) : Math.min(vh - ch - 76, sy + sh + 14);
+      Object.assign(c.style, { left: `${cx}px`, top: `${Math.max(10, Math.min(vh - ch - 74, cy))}px` });
+      return;
+    }
+    const cx = Math.max(12, Math.min(vw - cw - 12, sx));
+    let cy = sy + sh + 12;
+    if (cy + ch > vh - 12) cy = Math.max(12, sy - ch - 12);
+    Object.assign(c.style, { left: `${cx}px`, top: `${cy}px` });
+  }
+
+  function show(i) {
+    closeSheet();
+    idx = i;
+    const step = STEPS[idx];
+    if (step.page && factory && page !== step.page) { location.hash = `#${step.page}`; route(); }
+    if (step.setupTab) setSetupTab(step.setupTab);
+    layer().hidden = false;
+    layer().classList.add("active");
+    $("#tour-step").textContent = `Step ${idx + 1} / ${STEPS.length}`;
+    $("#tour-dots").innerHTML = STEPS.map((_, k) => `<i class="${k === idx ? "on" : ""}"></i>`).join("");
+    $("#tour-title").textContent = step.title;
+    $("#tour-desc").textContent = step.desc;
+    $("#tour-bullets").innerHTML = (step.bullets || []).map((b) => `<li>${b}</li>`).join("");
+    $("#tour-prev").hidden = idx === 0;
+    $("#tour-next").textContent = idx === STEPS.length - 1 ? "Finish" : "Next";
+    requestAnimationFrame(() => requestAnimationFrame(place));
+  }
+
+  function close() {
+    idx = -1;
+    layer().hidden = true;
+    layer().classList.remove("active");
+    try { localStorage.setItem("carkaroo-tour-v4", "1"); } catch (e) {}
+  }
+
+  $("#guide-btn").addEventListener("click", () => { if (idx >= 0) close(); else show(0); });
+  $("#tour-skip").addEventListener("click", close);
+  $("#tour-prev").addEventListener("click", () => { if (idx > 0) show(idx - 1); });
+  $("#tour-next").addEventListener("click", () => {
+    if (idx < STEPS.length - 1) show(idx + 1); else close();
+  });
+  window.addEventListener("resize", place);
+
+  return {
+    close,
+    maybeAutoStart() {
+      if (!factory || page === "overview" || page === "login") return;
+      let done = false;
+      try { done = localStorage.getItem("carkaroo-tour-v4") === "1"; } catch (e) {}
+      if (!done && idx < 0) setTimeout(() => { if (factory && page !== "overview" && idx < 0) show(0); }, 500);
+    },
+  };
+})();
+
+// ---------- Helpers ----------
 function esc(t) {
   return String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -135,25 +592,23 @@ function sv(tag, attrs = {}, parent = null) {
   if (parent) parent.appendChild(e);
   return e;
 }
-// replace the contents only when they changed, so buttons inside are not swapped mid-click
 function setHtml(el, html) {
-  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+  if (el && el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
 }
 const chip = (m, cls = "") => `<span class="mat ${esc(m)} ${cls}" aria-label="material ${esc(m)}">${esc(m)}</span>`;
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-// POST JSON; on a refusal, show the server's reason and return false
+
 async function post(url, body) {
   const r = await postJson(url, body);
-  if (!r.ok) toast(r.data.error || "That did not work.");
+  if (!r.ok) toast(r.data.error || "Request could not be completed.");
   return r.ok;
 }
 async function postJson(url, body) {
   let r;
   try {
     r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  } catch (e) { return { ok: false, status: 0, data: { error: "Can't reach the AI. Is the app running?" } }; }
+  } catch (e) { return { ok: false, status: 0, data: { error: "Cannot reach the Carkaroo server." } }; }
   let data = {};
-  try { data = await r.json(); } catch (e) { /* empty answer */ }
+  try { data = await r.json(); } catch (e) {}
   return { ok: r.ok, status: r.status, data };
 }
 let toastTimer = 0;
@@ -162,78 +617,121 @@ function toast(text) {
   t.textContent = text;
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
 }
-
-// the AI score ranks every request for the *next* delivery: show them in that order
 function ordered(dec) {
   if (!dec || !dec.queue) return [];
   return dec.queue[0] && dec.queue[0].score === null ? dec.queue
     : [...dec.queue].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 }
 
-// ---------- pages ----------
-// the tabs share one slanted asphalt plate with a yellow kerb that slides to the open page
+// ---------- Sliding Tab Indicators (Desktop .tab-ink + Mobile .mob-ink) ----------
 const tabInk = document.createElement("span");
 tabInk.className = "tab-ink";
 tabInk.setAttribute("aria-hidden", "true");
 $(".tabs").prepend(tabInk);
-function moveTabInk() {
-  const a = document.querySelector('.tabs a[aria-current="page"]');
-  if (!a || a.hidden) { tabInk.style.opacity = "0"; return; }
-  tabInk.style.opacity = "1";
-  tabInk.style.width = `${a.offsetWidth}px`;
-  tabInk.style.transform = `translateX(${a.offsetLeft}px) skewX(var(--skew))`;
-  // a short squash-and-stretch on the way, like a car braking into its spot
-  if ($(".tabs").classList.contains("ready")) { tabInk.classList.remove("hop"); void tabInk.offsetWidth; tabInk.classList.add("hop"); }
-  // on a narrow phone the tab bar scrolls sideways: keep the open tab in view (never scrolls the page)
-  const bar = $(".tabs");
-  if (bar.scrollWidth > bar.clientWidth + 12) bar.scrollLeft = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2;
-}
-window.addEventListener("resize", moveTabInk);
-// widths change when the display font arrives; after that first placement the plate slides
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  moveTabInk();
-  requestAnimationFrame(() => requestAnimationFrame(() => $(".tabs").classList.add("ready")));
-});
 
-// which page to show: the login page until a factory is open, then the page in the address
-// (Setup is home). Old links (#now, #try) go to the Map.
+function moveTabInks() {
+  const da = document.querySelector('.tabs a[aria-current="page"]');
+  if (da && da.offsetWidth) {
+    tabInk.style.opacity = "1";
+    tabInk.style.width = `${da.offsetWidth}px`;
+    tabInk.style.transform = `translateX(${da.offsetLeft}px)`;
+  } else tabInk.style.opacity = "0";
+
+  const mobInk = $(".mob-ink");
+  const ma = document.querySelector('.mobile-nav a[aria-current="page"]');
+  if (mobInk && ma && ma.offsetWidth) {
+    mobInk.style.opacity = "1";
+    mobInk.style.width = `${ma.offsetWidth}px`;
+    mobInk.style.transform = `translateX(${ma.offsetLeft}px)`;
+  } else if (mobInk) mobInk.style.opacity = "0";
+}
+window.addEventListener("resize", moveTabInks);
+requestAnimationFrame(() => requestAnimationFrame(() => $(".tabs").classList.add("ready")));
+
+// ---------- Routing (Seamless Transfer Between Scroll Landing & Locked 100dvh App) ----------
+function markEntered() {
+  enteredApp = true;
+  try { sessionStorage.setItem("carkaroo-entered", "1"); } catch (e) {}
+}
+
 function wanted() {
   let want = location.hash.slice(1);
-  if (want === "now" || want === "try") want = "map";
+  if ((!want && !isStandalonePwa()) || want === "overview" || want.startsWith("lp-")) return "overview";
+  if (want === "enter") return factory ? "map" : "login";
+  if (want === "now" || want === "try" || want === "start") want = "map";
+  if (want === "ai") { setTimeout(() => openAISheet(), 60); want = "map"; }
+  if (want === "history") { setTimeout(() => openLogSheet(), 60); want = "map"; }
+  if (PAGES.includes(want)) return !factory ? "login" : want;
   if (!factory) return "login";
-  return PAGES.includes(want) ? want : "setup";
+  return "map";
 }
 
 function route() {
-  if (!lastSnap) return;                    // the first snapshot decides (login or not)
+  if (!lastSnap) return;
   const before = page;
   page = wanted();
-  if (`#${page}` !== location.hash && !(page === "setup" && !location.hash)) history.replaceState(null, "", `#${page}`);
-  if (page !== before) window.scrollTo(0, 0);
-  if (page !== before && before) setTimeout(rooVisit, 50);
+
+  if (page === "overview") {
+    LiveTour.close();
+    closeSheet();
+    document.body.classList.remove("booting");
+    document.body.classList.add("on-landing");
+    $("#landing").hidden = false;
+    if (location.hash.startsWith("#lp-")) {
+      const sec = document.getElementById(location.hash.slice(1));
+      if (sec) requestAnimationFrame(() => sec.scrollIntoView({ behavior: "smooth" }));
+    } else if (before !== "overview") {
+      window.scrollTo(0, 0);
+    }
+    LandingTrack.start();
+    renderRoo(lastSnap);
+    return;
+  }
+
+  LandingTrack.stop();
+  if (document.body.classList.contains("on-landing")) {
+    window.scrollTo(0, 0);
+    document.body.classList.remove("on-landing");
+  }
+  $("#landing").hidden = true;
+
+  if (`#${page}` !== location.hash) history.replaceState(null, "", `#${page}`);
+  if (page !== before && before && before !== "overview") setTimeout(rooVisit, 40);
   document.body.classList.remove("booting");
   document.body.classList.toggle("logged-out", !factory);
   document.querySelectorAll(".page").forEach((s) => { s.hidden = s.dataset.page !== page; });
-  document.querySelectorAll(".tabs a, .extra-menu a").forEach((a) =>
+  document.querySelectorAll(".tabs a, .mobile-nav a").forEach((a) =>
     a.dataset.tab === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  $("#extra").open = false;
-  moveTabInk();
+  requestAnimationFrame(moveTabInks);
   placeMap();
   showIdle();
   if (page === "login") loadFactories();
-  if (page === "start") renderStart();
   render(lastSnap);
   if (page === "setup") loadSetup();
+  LiveTour.maybeAutoStart();
 }
 window.addEventListener("hashchange", route);
-// close the Extra menu when clicking anywhere else
-// close the More and factory menus when clicking anywhere else
 document.addEventListener("click", (ev) => {
-  if (!ev.target.closest("#extra")) $("#extra").open = false;
   if (!ev.target.closest("#factory-chip")) $("#factory-chip").open = false;
 });
+
+function setSetupTab(name) {
+  document.querySelectorAll("[data-setup-tab]").forEach((b) =>
+    b.setAttribute("aria-selected", String(b.dataset.setupTab === name)));
+  document.querySelectorAll("[data-setup-pane]").forEach((p) => { p.hidden = p.dataset.setupPane !== name; });
+}
+document.querySelectorAll("[data-setup-tab]").forEach((b) =>
+  b.addEventListener("click", () => setSetupTab(b.dataset.setupTab)));
+
+document.querySelectorAll("[data-st-tab]").forEach((b) =>
+  b.addEventListener("click", () => {
+    stTab = b.dataset.stTab; stPage = 0; stationDomKey = "";
+    document.querySelectorAll("[data-st-tab]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.stTab === stTab)));
+    document.querySelectorAll("[data-st-pane]").forEach((p) => { p.hidden = p.dataset.stPane !== stTab; });
+    if (lastSnap && lastSnap.state) renderStations(lastSnap.state);
+  }));
 
 function placeMap() {
   if (!layout) return;
@@ -241,17 +739,14 @@ function placeMap() {
   if (svg.parentNode !== $("#slot-map")) $("#slot-map").appendChild(svg);
   svg.classList.add("placed");
   svg.classList.toggle("clickable", simCar && running);
-  $("#floor-title").textContent = simCar && running ? "Factory floor · click a line to put an obstacle on it" : "Factory floor";
 }
 
-// a live page while nothing runs: say so, with the way to start
+// Single Start control lives in header (#run-action); idle card informs without duplicate Start button
 function showIdle() {
   const html = running ? "" : `<div class="idle"><svg viewBox="0 0 44 30" aria-hidden="true"><use href="#roo"/></svg>
-    <div><b>The factory is stopped.</b><span>Start it to see Roo drive and the AI decide.</span></div>
-    ${local ? `<button class="go" data-start type="button">Start</button>` : ""}
-    <a href="#setup" class="ghost-link">Setup</a></div>`;
+    <div><b>Factory is Stopped</b><span>${local ? "Use Start in the top bar to activate live bin telemetry." : "Start the factory from the laptop server."}</span></div></div>`;
   document.querySelectorAll(".idle-slot").forEach((el) => setHtml(el, html));
-  if (!running && map.car) {                 // the stopped factory: just the track, no car or route
+  if (!running && map.car) {
     map.routes.innerHTML = ""; map.marks.innerHTML = "";
     map.car.g.style.display = "none";
     for (const e of Object.values(map.box)) {
@@ -261,85 +756,65 @@ function showIdle() {
   }
   document.querySelectorAll(".page[data-page]").forEach((s) => s.classList.toggle("is-idle", !running && LIVE.has(s.dataset.page)));
 }
-document.addEventListener("click", async (ev) => {
-  const b = ev.target.closest("[data-start]");
-  if (!b) return;
-  b.disabled = true;
+
+async function startFactory(goMap = false) {
   if (await post("/api/run", {})) {
-    toast("Started. The AI is waiting for the car and the stations to log in.");
-    running = true;
-    if (page !== "map") location.hash = "#map";
+    toast("Factory dispatcher started.");
+    running = true; setupShape = ""; stationDomKey = "";
+    if (goMap && page !== "map") location.hash = "#map";
+    if (page === "setup") loadSetup();
   }
+}
+async function stopFactory() {
+  if (!confirm(`Stop ${factory ? factory.name : "the factory"}?`)) return;
+  if (await post("/api/stop", {})) {
+    running = false; setupShape = "";
+    toast("Factory stopped.");
+    if (page === "setup") loadSetup();
+  }
+}
+$("#run-action").addEventListener("click", async () => {
+  const b = $("#run-action");
+  b.disabled = true;
+  if (running) await stopFactory(); else await startFactory(false);
   b.disabled = false;
 });
 
-// ---------- Login and Start ----------
+// ---------- Login ----------
 async function loadFactories() {
   let list = [];
-  try { list = (await (await fetch("/api/factories", { cache: "no-store" })).json()).factories || []; } catch (e) { /* offline */ }
-  setHtml($("#login-list"), !local ? `<p class="hint">Open the website on the laptop to choose a factory.</p>`
-    : list.length ? `<p class="hint">Or open one you made before:</p><div class="row">${list.map((f) =>
+  try { list = (await (await fetch("/api/factories", { cache: "no-store" })).json()).factories || []; } catch (e) {}
+  setHtml($("#login-list"), !local ? `<p class="quiet">Open a factory on the laptop first.</p>`
+    : list.length ? `<div class="row">${list.map((f) =>
       `<button class="ghost small" type="button" data-open="${esc(f.name)}">${esc(f.name)}</button>`).join("")}</div>` : "");
   $("#login-form").querySelectorAll("input, button").forEach((e) => { e.disabled = !local; });
 }
-
 async function login(name) {
   const r = await postJson("/api/login", { name });
-  if (!r.ok) { $("#login-err").textContent = r.data.error || "Could not open the factory."; return; }
+  if (!r.ok) { $("#login-err").textContent = r.data.error || "Could not open."; return; }
   $("#login-err").textContent = "";
-  factory = r.data.factory;
-  running = false;
-  layout = null;              // the next snapshot rebuilds the map for this factory
-  loginAt = Date.now();
-  rooPet.arriveFrom($("#roo-login .car").getBoundingClientRect());   // the big Roo drives down into its lane
-  rooPet.play("love", 1600, `Welcome to ${factory.name}!`);
-  location.hash = "#start";
+  markEntered();
+  factory = r.data.factory; running = false; layout = null; loginAt = Date.now();
+  const loginCar = $("#roo-login .car");
+  if (loginCar) rooPet.arriveFrom(loginCar.getBoundingClientRect());
+  rooPet.play("love", 1600, `Opened ${factory.name}.`);
+  location.hash = "#map";
   route();
 }
 $("#login-form").addEventListener("submit", (ev) => { ev.preventDefault(); login($("#login-name").value); });
-$("#login-name").addEventListener("input", () => { $("#login-err").textContent = ""; });
-$("#login-list").addEventListener("click", (ev) => {
-  const b = ev.target.closest("[data-open]");
-  if (b) login(b.dataset.open);
-});
+$("#login-list").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (b) login(b.dataset.open); });
 $("#switch-factory").addEventListener("click", async () => {
-  if (running && !confirm(`Stop ${factory.name} and go back to the login page?`)) return;
+  if (running && !confirm(`Stop ${factory.name} and switch factory?`)) return;
   if (!(await post("/api/logout", {}))) return;
-  factory = null; running = false;
-  location.hash = "#login";
-  route();
+  factory = null; running = false; FactoryEditor.forget();
+  location.hash = "#login"; route();
 });
 
-function renderStart() {
-  $("#start-title").textContent = factory ? `Hello, ${factory.name}` : "Hello";
-  const note = $("#start-running");
-  note.hidden = !running;
-  if (running) note.innerHTML = `The factory is already running. <a href="#map">Open the map</a>.`;
-  $("#start-run").disabled = !local;
-}
-$("#start-run").addEventListener("click", async () => {
-  $("#start-run").disabled = true;
-  if (await post("/api/run", {})) {
-    running = true;
-    toast("Started. Now connect the car and the stations (or the simulator) with their keys.");
-    location.hash = "#setup";
-  }
-  $("#start-run").disabled = !local;
-});
-
-// ---------- map (built once) ----------
-function boxSize(n) {
-  if (n.type === "station") return [156, 52];
-  return [104, 52];
-}
-
-// Place the boxes of line ends (racks, stations, dock) outside the track and push
-// apart the ones that would overlap, so close line ends stay readable.
+// ---------- Map SVG ----------
+function boxSize(n) { return n.type === "station" ? [156, 52] : [104, 52]; }
 function placeBoxes() {
   const boxes = layout.nodes.filter((n) => n.type !== "junction").map((n) => {
-    const [w, h] = boxSize(n);
-    const [dx, dy] = OUT[n.out || "S"];
-    const p = nodes[n.id];
+    const [w, h] = boxSize(n), [dx, dy] = OUT[n.out || "S"], p = nodes[n.id];
     return { n, w, h, dx, dy, cx: p.x + dx * (SPUR + w / 2), cy: p.y + dy * (SPUR + h / 2) };
   });
   const GAP = 12;
@@ -352,16 +827,9 @@ function placeBoxes() {
         const oy = (a.h + b.h) / 2 + GAP - Math.abs(a.cy - b.cy);
         if (ox <= 0 || oy <= 0) continue;
         moved = true;
-        if (a.dy !== 0 && b.dy !== 0) {            // both above/below the track: spread sideways
-          const s = (a.cx <= b.cx ? -1 : 1) * ox / 2;
-          a.cx += s; b.cx -= s;
-        } else if (a.dx !== 0 && b.dx !== 0) {     // both left/right of the track: spread up/down
-          const s = (a.cy <= b.cy ? -1 : 1) * oy / 2;
-          a.cy += s; b.cy -= s;
-        } else {                                   // different sides: move the side box outward
-          const m = a.dx !== 0 ? a : b;
-          m.cx += m.dx * ox; m.cy += m.dy * oy;
-        }
+        if (a.dy !== 0 && b.dy !== 0) { const s = (a.cx <= b.cx ? -1 : 1) * ox / 2; a.cx += s; b.cx -= s; }
+        else if (a.dx !== 0 && b.dx !== 0) { const s = (a.cy <= b.cy ? -1 : 1) * oy / 2; a.cy += s; b.cy -= s; }
+        else { const m = a.dx !== 0 ? a : b; m.cx += m.dx * ox; m.cy += m.dy * oy; }
       }
     }
     if (!moved) break;
@@ -372,7 +840,6 @@ function placeBoxes() {
 function buildMap() {
   const svg = $("#map");
   svg.innerHTML = "";
-  // scale the track so a typical line is ~80 map units long (1 map unit ~ 1 screen pixel)
   const lengths = layout.edges.map(([a, b]) => {
     const A = layout.nodes.find((n) => n.id === a), B = layout.nodes.find((n) => n.id === b);
     return Math.abs(A.x - B.x) + Math.abs(A.y - B.y);
@@ -386,83 +853,59 @@ function buildMap() {
   const placed = Object.fromEntries(placeBoxes().map((b) => [b.n.id, b]));
 
   for (const [a, b] of layout.edges) {
-    const A = nodes[a], B = nodes[b];
-    const g = sv("g", {}, map.edges);
+    const A = nodes[a], B = nodes[b], g = sv("g", {}, map.edges);
     const line = sv("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "track" }, g);
     const hit = sv("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "hit" }, g);
-    hit.addEventListener("click", () => placeObstacle(a, b));
+    hit.addEventListener("click", () => {
+      if (!simCar || !running) return;
+      if (confirm(`Block ${a}–${b} for 60 s?`)) post("/api/sim", { cmd: "obstacle", edge: [a, b], duration_s: 60 });
+    });
     hit.addEventListener("mouseenter", () => simCar && running && line.classList.add("hover"));
     hit.addEventListener("mouseleave", () => line.classList.remove("hover"));
   }
   for (const raw of layout.nodes) {
-    const n = nodes[raw.id];
-    grow(n.x, n.y);
-    if (n.type === "junction") {
-      sv("circle", { cx: n.x, cy: n.y, r: 5, class: "junction" }, map.edges);
-      continue;
-    }
-    const { w, h, dx, dy, cx, cy } = placed[n.id];
-    const x = cx - w / 2, y = cy - h / 2;
+    const n = nodes[raw.id]; grow(n.x, n.y);
+    if (n.type === "junction") { sv("circle", { cx: n.x, cy: n.y, r: 5, class: "junction" }, map.edges); continue; }
+    const { w, h, dx, dy, cx, cy } = placed[n.id], x = cx - w / 2, y = cy - h / 2;
     grow(x, y); grow(x + w, y + h);
-    // connector: out from the line end, then across to the (possibly shifted) box
     const mx = n.x + dx * SPUR / 2, my = n.y + dy * SPUR / 2;
     const ex = dx !== 0 ? cx - dx * w / 2 : cx, ey = dy !== 0 ? cy - dy * h / 2 : cy;
-    const elbow = dx !== 0 ? `${mx},${ey}` : `${ex},${my}`;
-    sv("polyline", { points: `${n.x},${n.y} ${mx},${my} ${elbow} ${ex},${ey}`, class: "spur" }, map.boxes);
+    sv("polyline", { points: `${n.x},${n.y} ${mx},${my} ${dx !== 0 ? `${mx},${ey}` : `${ex},${my}`} ${ex},${ey}`, class: "spur" }, map.boxes);
     const g = sv("g", { transform: `translate(${x},${y})` }, map.boxes);
-    const rect = sv("rect", { width: w, height: h, rx: 9, class: "box" }, g);
+    const rect = sv("rect", { width: w, height: h, rx: 8, class: "box" }, g);
     const entry = { rect };
     if (n.type === "station") {
-      const st = layout.stations[n.id] || { name: "not used" };   // a station point the factory doesn't have
+      const st = layout.stations[n.id] || { name: "unused" };
       sv("text", { x: 12, y: 22, class: "box-title" }, g).textContent = n.id;
-      sv("text", { x: 12, y: 41, class: "box-sub" }, g).textContent = st.name.length > 17 ? st.name.slice(0, 16) + "…" : st.name;
-      entry.dot = sv("circle", { cx: w - 15, cy: 16, r: 6.5, class: "dot ok" }, g);
-      sv("title", {}, g).textContent = `${n.id} · ${st.name}`;
+      sv("text", { x: 12, y: 41, class: "box-sub" }, g).textContent = st.name.length > 15 ? st.name.slice(0, 14) + "…" : st.name;
+      entry.dot = sv("circle", { cx: w - 15, cy: 16, r: 6, class: "dot ok" }, g);
     } else if (n.type === "rack") {
       const m = Object.keys(layout.materials).find((k) => layout.materials[k].rack === n.id);
       if (m) {
-        sv("rect", { x: 10, y: 12, width: 28, height: 28, rx: 6, class: `chip ${m}` }, g);
-        sv("text", { x: 24, y: 32, "text-anchor": "middle", class: "chip-text" }, g).textContent = m;
+        sv("rect", { x: 10, y: 12, width: 28, height: 28, rx: 5, class: `chip ${m}` }, g);
+        sv("text", { x: 24, y: 31, "text-anchor": "middle", class: "chip-text" }, g).textContent = m;
       }
       sv("text", { x: 46, y: 22, class: "box-title" }, g).textContent = n.id;
       sv("text", { x: 46, y: 41, class: "box-sub" }, g).textContent = "rack";
-      sv("title", {}, g).textContent = m ? `Rack ${n.id}: ${m} · ${layout.materials[m].name}` : n.id;
     } else {
       sv("text", { x: 12, y: 22, class: "box-title" }, g).textContent = n.id;
       sv("text", { x: 12, y: 41, class: "box-sub" }, g).textContent = "charger";
-      sv("title", {}, g).textContent = "Charging dock";
     }
     map.box[n.id] = entry;
   }
   const pad = 22;
   svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`);
 
-  // Roo seen from above, facing east before rotation: graphite body with a yellow racing stripe,
-  // yellow motors, black tires and the ultrasonic sensor's two "eyes" in front
-  const car = sv("g", { class: "car" }, svg);
-  const body = sv("g", {}, car);
+  const car = sv("g", { class: "car" }, svg), body = sv("g", {}, car);
   for (const y of [-19, 12]) sv("rect", { x: -13, y, width: 15, height: 7, rx: 2, class: "car-tire" }, body);
-  sv("rect", { x: -17, y: -12, width: 34, height: 24, rx: 6, class: "car-body" }, body);
+  sv("rect", { x: -17, y: -12, width: 34, height: 24, rx: 5, class: "car-body" }, body);
   sv("rect", { x: -17, y: -2, width: 28, height: 4, class: "car-stripe" }, body);
   for (const y of [-13, 9]) sv("rect", { x: -11, y, width: 11, height: 4, rx: 1, class: "car-motor" }, body);
-  for (const y of [-5, 5]) {
-    sv("circle", { cx: 13, cy: y, r: 4, class: "car-eye" }, body);
-    sv("circle", { cx: 14.5, cy: y, r: 1.7, class: "car-pupil" }, body);
-  }
+  for (const y of [-5, 5]) { sv("circle", { cx: 13, cy: y, r: 4, class: "car-eye" }, body); sv("circle", { cx: 14.5, cy: y, r: 1.7, class: "car-pupil" }, body); }
   const cargo = sv("g", { transform: "translate(0,-32)" }, car);
   const cargoRect = sv("rect", { x: -11, y: -11, width: 22, height: 22, rx: 5, class: "chip" }, cargo);
-  const cargoText = sv("text", { x: 0, y: 4.5, "text-anchor": "middle", class: "chip-text" }, cargo);
+  const cargoText = sv("text", { x: 0, y: 5, "text-anchor": "middle", class: "chip-text" }, cargo);
   map.car = { g: car, body, cargo, cargoRect, cargoText };
-}
-
-function placeObstacle(a, b) {
-  if (!simCar || !running || page !== "map") return;
-  if (!confirm(`Put an obstacle on the line ${a}–${b} for 60 simulated seconds?\nThe car stops there; if it is still blocked, the AI finds another way.`)) return;
-  post("/api/sim", { cmd: "obstacle", edge: [a, b], duration_s: 60 }).then((ok) => {
-    if (!ok) return;
-    obstacles.set(`${a}|${b}`, lastTs + 60);
-    toast(`Obstacle on ${a}–${b}. Watch the car.`);
-  });
 }
 
 function stationLevel(st) {
@@ -474,17 +917,13 @@ function stationLevel(st) {
 
 function renderMap(state) {
   for (const [sid, st] of Object.entries(state.stations)) {
-    const e = map.box[sid];
-    if (!e) continue;
+    const e = map.box[sid]; if (!e) continue;
     const level = stationLevel(st);
     const requested = Object.values(st.materials).some((v) => v.requested);
     e.dot.setAttribute("class", `dot ${level}`);
     e.rect.setAttribute("class", `box${level === "out" ? " stopped" : requested ? " requested" : ""}`);
   }
-
-  // routes, blocked lines, obstacles
-  map.routes.innerHTML = "";
-  map.marks.innerHTML = "";
+  map.routes.innerHTML = ""; map.marks.innerHTML = "";
   const task = state.car.task;
   const pts = (path) => path.map((id) => `${nodes[id].x},${nodes[id].y}`).join(" ");
   if (task && !task.legs.every((leg) => leg.path.every((id) => nodes[id]))) return;
@@ -497,24 +936,13 @@ function renderMap(state) {
   }
   for (const [a, b] of state.blocked) {
     const A = nodes[a], B = nodes[b];
-    if (!A || !B) continue;
-    sv("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "blocked" }, map.marks);
+    if (A && B) sv("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "blocked" }, map.marks);
   }
-  for (const [key, until] of obstacles) {
-    if (until < state.ts) { obstacles.delete(key); continue; }
-    const [a, b] = key.split("|"), A = nodes[a], B = nodes[b];
-    const x = (A.x + B.x) / 2, y = (A.y + B.y) / 2;
-    sv("path", { d: `M ${x} ${y - 15} L ${x + 14} ${y + 10} L ${x - 14} ${y + 10} Z`, class: "obstacle" }, map.marks);
-    sv("text", { x, y: y + 6, "text-anchor": "middle", class: "obstacle-text" }, map.marks).textContent = "!";
-  }
-
-  // car position: along the current line, or at its node
   const car = state.car;
-  if (!nodes[car.node]) return;   // state from the previous track, the new one is on its way
+  if (!nodes[car.node]) return;
   let x = nodes[car.node].x, y = nodes[car.node].y, heading = car.heading;
   if (task && task.edge) {
-    const A = nodes[task.edge[0]], B = nodes[task.edge[1]];
-    const p = task.edge_progress;
+    const A = nodes[task.edge[0]], B = nodes[task.edge[1]], p = task.edge_progress;
     x = A.x + (B.x - A.x) * p; y = A.y + (B.y - A.y) * p;
     heading = B.x > A.x ? "E" : B.x < A.x ? "W" : B.y > A.y ? "S" : "N";
   }
@@ -526,374 +954,362 @@ function renderMap(state) {
   map.car.g.setAttribute("class", `car ${mode}`);
   const carrying = task && task.kind === "delivery" && task.leg === 1;
   map.car.cargo.style.display = carrying ? "" : "none";
-  if (carrying) {
-    map.car.cargoRect.setAttribute("class", `chip ${task.material}`);
-    map.car.cargoText.textContent = task.material;
-  }
+  if (carrying) { map.car.cargoRect.setAttribute("class", `chip ${task.material}`); map.car.cargoText.textContent = task.material; }
 }
 
-// ---------- Now ----------
-const CAR_DOING = {
-  IDLE: "is waiting for a task", DRIVING: "is driving", LIFTING: "is lifting a box", LOWERING: "is putting a box down",
-  BLOCKED: "is stopped by an obstacle", CHARGING: "is charging", ERROR: "has a problem", OFFLINE: "is offline",
-};
-
-function carSentence(state) {
-  const car = state.car, t = car.task;
-  if (!car.online) return "Roo (the car) is offline.";
-  if (t && t.kind === "delivery") {
-    const where = t.leg === 0 ? `to rack ${t.legs[0].path.at(-1)} to pick up ${t.material}` : `${t.material} to ${t.station}`;
-    return t.blocked ? `Roo is stopped by an obstacle while taking ${where}.` : `Roo is ${t.leg === 0 ? "driving" : "carrying"} ${where}.`;
-  }
-  if (t && t.kind === "charge") return "Roo is going to the dock to charge.";
-  return `Roo ${CAR_DOING[car.mode] || car.mode.toLowerCase()} at ${car.node}.`;
+// ---------- Circular Battery Ring + Hero (Zero Duplicate Start / Video Buttons!) ----------
+function batteryRing(state) {
+  const on = state && state.car && state.car.online;
+  const bat = on ? Math.max(0, Math.min(100, Math.round(state.car.battery))) : 0;
+  const C = 150.8;
+  const off = C - (bat / 100) * C;
+  const cls = !on ? "" : bat < 20 ? "low" : bat < 50 ? "mid" : "";
+  return `<div class="bat-ring" title="Car battery">
+    <svg viewBox="0 0 56 56" aria-hidden="true">
+      <circle class="ring-bg" cx="28" cy="28" r="24"/>
+      <circle class="ring-fg ${cls}" cx="28" cy="28" r="24" stroke-dasharray="${C}" stroke-dashoffset="${on ? off.toFixed(1) : C}"/>
+    </svg>
+    <span class="ring-txt">${on ? `${bat}%` : "OFF"}</span>
+  </div>`;
 }
 
-// an offline car's battery is not known
-const batteryText = (state) => state.car.online ? `⚡ Battery ${Math.round(state.car.battery)}%` : "⚡ Battery –";
-
-// what Roo is doing right now, as the big line on the Now page
-function taskHero(state) {
-  const car = state.car, t = car.task;
-  if (t.kind === "charge") {
-    return `<div class="label eyebrow">Roo now</div>
-      <h1>${car.mode === "CHARGING" ? "Charging at the dock" : "Going to charge"}</h1>
-      <p class="why">The battery is low, so Roo charges before the next delivery.</p>`;
-  }
-  const st = state.stations[t.station] || { name: t.station, materials: {} };
-  const v = st.materials[t.material];
-  const left = v ? `${esc(st.name)} has <b>${Math.round(v.stock)} ${esc(t.material)} left</b> and runs out in <b>${fmtS(v.stockout_s)}</b>.` : "";
-  const busy = car.mode === "LIFTING" ? " Lifting the box now." : car.mode === "LOWERING" ? " Putting the box down now." : "";
-  const head = t.leg === 0
-    ? `<h1><span>Fetching</span>${chip(t.material, "big")}<span>for ${esc(st.name)}</span></h1>
-       <p class="why">Picking it up at rack ${esc(t.legs[0].path.at(-1))}. ${left}${busy}</p>`
-    : `<h1><span>Carrying</span>${chip(t.material, "big")}<span>to ${esc(st.name)}</span></h1>
-       <p class="why">${left}${busy}</p>`;
-  return `<div class="label eyebrow">Roo now</div>${head}
-    ${t.blocked ? `<span class="badge crit">Stopped by an obstacle: after 10 s the AI finds another way</span>` : ""}`;
+function renderStoppedHero() {
+  setHtml($("#hero"), `
+    <div class="hero-top">
+      <div class="hero-main">
+        <span class="eyebrow">Standby</span>
+        <h1>Dispatcher Stopped</h1>
+      </div>
+      ${batteryRing(null)}
+    </div>
+    <p class="why">${local ? "Press <b>Start</b> in the top bar to wake up the edge AI and MQTT broker." : "Start the dispatcher on the laptop server to begin live telemetry."}</p>`);
+  setHtml($("#next"), "");
 }
 
 function renderHero(dec, state) {
-  const hero = $("#hero");
-  const q = ordered(dec);
-  const busy = !!(state.car.online && state.car.task);
-  if (busy) {
-    hero.innerHTML = `${taskHero(state)}<p class="car">${batteryText(state)}</p>`;
-    return;
+  const car = state.car, t = car.task, q = ordered(dec);
+  let label = "All Stocked", title = "Roo at Standby", why = "Every station bin is above safety level.", extra = "";
+
+  if (car.online && t) {
+    label = "Active Dispatch";
+    if (t.kind === "charge") {
+      title = car.mode === "CHARGING" ? "Charging at Dock" : "Returning to Dock";
+      why = "Recharging battery before next trip.";
+    } else {
+      const st = state.stations[t.station] || { name: t.station, materials: {} };
+      const v = st.materials[t.material];
+      title = `${t.leg === 0 ? "Fetching" : "Delivering"} ${chip(t.material, "big")} ${esc(st.name)}`;
+      why = v ? `<b>${Math.round(v.stock)} ${esc(t.material)}</b> left · empty in <b>${fmtS(v.stockout_s)}</b>.` : "";
+      if (t.blocked) extra = `<span class="badge crit">Obstacle detected · rerouting in 10 s</span>`;
+    }
+  } else if (!car.online) {
+    label = "Waiting for Car";
+    title = "AGV-1 Offline";
+    why = "Connect Simulator (:8060) or power on the BW20-12F chassis with its key from <b>Setup -> 3. Connect</b>.";
+  } else if (q.length) {
+    const first = q[0];
+    label = "Selected Next";
+    title = `Bring ${chip(first.material, "big")} ${esc(first.station_name)}`;
+    why = `<b>${Math.round(first.stock)} ${esc(first.material)}</b> left · empty in <b>${fmtS(first.stockout_s)}</b>.`;
+    if (q.length >= 2) extra = dec.optimizer_agrees ? `<span class="badge good">Matches optimal schedule</span>` : `<span class="badge warn">Near-optimal schedule</span>`;
   }
-  if (!state.car.online) {                   // nothing moves until the car logs in: say that first
-    hero.innerHTML = `
-      <div class="label eyebrow">Roo now</div>
-      <h1>Roo is offline</h1>
-      <p class="why">Nothing moves until the car logs in with its key (Setup → Devices), or connect the Carkaroo
-        Simulator to practise. The AI keeps deciding meanwhile.</p>
-      ${carLine(state)}`;
-    return;
-  }
-  const label = "The AI's choice";
-  const offline = !state.car.online
-    ? `<p><span class="badge crit">Roo is offline: nothing moves until the car connects (see Setup → Devices)</span></p>` : "";
-  if (!q.length) {
-    const waiting = state.requests.length;
-    // requests are open but the safety rules let none through (empty warehouse, blocked line, ...)
-    const reasons = [...new Set((dec && dec.alerts) || [])];
-    hero.innerHTML = waiting ? `
-      <div class="label eyebrow">${label}</div>
-      <h1>Can't serve the waiting request${waiting > 1 ? "s" : ""}</h1>
-      <p class="why">${plural(waiting, "request")} waiting, but the safety rules stop the car:</p>
-      <ul class="blocked">${reasons.map((a) => `<li>${esc(a)}</li>`).join("") || "<li>Checking again…</li>"}</ul>
-      ${reasons.some((a) => a.startsWith("Warehouse")) ? `<p class="why">Restocked it? Press <b>Refilled</b> on the <a href="#stations">Stations page</a>.</p>` : ""}
-      ${offline}${carLine(state)}` : `
-      <div class="label eyebrow">The AI's choice</div>
-      <h1>All stocked up</h1>
-      <p class="why">Every station has enough for now, so Roo takes a break. The AI asks for a delivery
-        by itself as soon as a station would run low before the car could get there.</p>
-      ${offline}${carLine(state)}`;
-    return;
-  }
-  const first = q[0];
-  const badge = bestBadge(dec, q);
-  hero.innerHTML = `
-    <div class="label eyebrow">${label}</div>
-    <h1><span>Bring</span>${chip(first.material, "big")}<span>to ${esc(first.station_name)}</span></h1>
-    <p class="why">${esc(first.station)} has <b>${Math.round(first.stock)} ${esc(first.material)} left</b> and runs out in
-      <b>${fmtS(first.stockout_s)}</b>. The trip takes ${fmtS(first.trip_s)}.${first.slack_s < 0 ? " It stops for a short time even if served now, so it cannot wait." : ""}</p>
-    ${badge}
-    ${dec.charge_first ? `<p><span class="badge crit">⚡ Battery too low: the car charges first</span></p>` : ""}
-    ${offline}${carLine(state)}`;
+
+  setHtml($("#hero"), `
+    <div class="hero-top">
+      <div class="hero-main">
+        <span class="eyebrow">${label}</span>
+        <h1>${title}</h1>
+      </div>
+      ${batteryRing(state)}
+    </div>
+    <p class="why">${why}</p>
+    ${extra}`);
 }
 
-// "✓ Best possible choice" when the exact optimizer agrees, else "≈ Almost best"
-function bestBadge(dec, q) {
-  if (q.length < 2) return "";
-  if (dec.optimizer_agrees) return `<span class="badge good">✓ Best possible choice</span>`;
-  const best = q.find((r) => r.request_id === dec.optimizer_best);
-  const pct = dec.best_cost ? 100 * dec.regret / dec.best_cost : 0;
-  return `<span class="badge warn">≈ Almost best: ${pct.toFixed(1)}% more cost${best ? `; the optimizer would start with ${esc(best.material)} → ${esc(best.station)}` : ""}</span>`;
-}
-
-function carLine(state) {
-  return `<p class="car">${esc(carSentence(state))} <span class="bat">${batteryText(state)}</span></p>`;
-}
-
-// under the big line: the AI's next choice while Roo is busy, else a link to the full order
 function renderNext(dec, state) {
   const q = ordered(dec);
   const busy = !!(state.car.online && state.car.task), offline = !state.car.online;
-  const more = (n) => n > 0 ? `<p class="more">${plural(n, "more request")} waiting · <a href="#ai">see the AI's full order</a></p>` : "";
-  if ((!busy && !offline) || !q.length) { setHtml($("#next"), more(q.length - 1)); return; }
+  if ((!busy && !offline) || !q.length) { setHtml($("#next"), ""); return; }
   const first = q[0];
   setHtml($("#next"), `<div class="up-next">
-      <div class="nx-label">${offline ? "The AI's choice, when Roo connects" : "Next, when Roo is free"}</div>
-      <p class="nx"><span>Bring</span>${chip(first.material)}<span>to ${esc(first.station_name)}</span></p>
-      <p class="nx-why"><span class="${first.slack_s < 60 ? "urgent" : ""}">runs out in ${fmtS(first.stockout_s)}</span>
-        · trip ${fmtS(first.trip_s)}</p>
-      ${bestBadge(dec, q)}
-      ${dec.charge_first ? `<span class="badge crit">⚡ Battery too low: Roo charges first</span>` : ""}
-    </div>${more(q.length - 1)}`);
+    <div class="nx-info">
+      <div class="nx-label">${offline ? "Queued #1" : "Up Next"}</div>
+      <div class="nx">${chip(first.material)}<span>${esc(first.station_name)}</span></div>
+      <p class="nx-why"><span class="${first.slack_s < 60 ? "urgent" : ""}">${fmtS(first.stockout_s)}</span> · trip ${fmtS(first.trip_s)}</p>
+    </div>
+    ${dec.optimizer_agrees && q.length >= 2 ? `<span class="tag done">Optimal</span>` : ""}
+  </div>`);
 }
 
-// History: the totals so far
-function renderKpis(state) {
+function updateBranchPills(dec, state) {
+  const logBtn = $("#open-log");
+  if (!state) {
+    $("#ai-pill-txt").textContent = "AI Brain";
+    $("#log-pill-txt").textContent = "Activity Log";
+    logBtn.classList.remove("has-alert");
+    return;
+  }
+  const s = state.stats;
+  const pct = s.decisions ? `${Math.round(100 * s.optimizer_agrees / s.decisions)}% Match` : "Ready";
+  $("#ai-pill-txt").textContent = `AI Brain · ${pct}`;
+  const alerts = state.alerts.length;
+  $("#log-pill-txt").textContent = alerts ? `${alerts} Active Alert${alerts > 1 ? "s" : ""}` : `${s.deliveries} Trips Logged`;
+  logBtn.classList.toggle("has-alert", alerts > 0);
+}
+
+// ---------- AI Brain Sheet ----------
+function openAISheet() {
+  if (!lastSnap || !lastSnap.state) { toast("Start the factory first to inspect live AI rankings."); return; }
+  const dec = lastSnap.decision, state = lastSnap.state, s = state.stats;
+  const pct = s.decisions ? `${Math.round(100 * s.optimizer_agrees / s.decisions)}%` : "–";
+  const q = ordered(dec).slice(0, 4);
+  const others = Math.max(1, (ordered(dec).length || 1) - 1);
+
+  const queueHtml = !q.length ? `<p class="quiet">Queue clear — every station has safe stock.</p>`
+    : `<table class="rank"><thead><tr><th>#</th><th>Station</th><th>Score</th><th>Empty</th></tr></thead><tbody>
+      ${q.map((r, i) => `<tr class="${i === 0 ? "first" : ""}"><td class="num">${i + 1}</td>
+        <td><span class="req">${chip(r.material)}${esc(r.station_name)}</span></td>
+        <td class="num">${r.score === null ? "–" : `${r.score.toFixed(1)}/${others}`}</td>
+        <td class="num${r.slack_s < 60 ? " urgent" : ""}">${fmtS(r.stockout_s)}</td></tr>`).join("")}
+    </tbody></table>`;
+
+  const whyHtml = !q.length ? `<p class="quiet">Waiting for the next sensor request.</p>`
+    : `<div class="sh-rows">${(dec.reasons || []).slice(0, 3).map((r) => `<div class="log-card"><span>${esc(r)}</span></div>`).join("")}</div>`;
+
+  openSheet("AI Brain", `
+    <div class="ai-banner">
+      <div class="big">${pct}</div>
+      <p>Matched exact mathematical optimizer in <b>${s.optimizer_agrees} of ${s.decisions}</b> decisions (~20 ms pairwise ML).</p>
+    </div>
+    <div class="seg" role="tablist">
+      <button type="button" data-ai-t="queue" aria-selected="${aiSheetTab === "queue"}">Priority Queue</button>
+      <button type="button" data-ai-t="why" aria-selected="${aiSheetTab === "why"}">Reasoning</button>
+    </div>
+    <div>${aiSheetTab === "queue" ? queueHtml : whyHtml}</div>`, (box) => {
+    box.querySelectorAll("[data-ai-t]").forEach((b) => b.addEventListener("click", () => {
+      aiSheetTab = b.dataset.aiT; openAISheet();
+    }));
+  }, "ai");
+}
+$("#open-ai").addEventListener("click", openAISheet);
+
+// ---------- Activity Log Sheet ----------
+function openLogSheet() {
+  if (!lastSnap || !lastSnap.state) { toast("Start the factory first to inspect trip history."); return; }
+  const state = lastSnap.state;
   const stop = Object.values(state.stations).reduce((acc, st) =>
     acc + Object.values(st.materials).reduce((a, v) => a + v.stopped_s, 0), 0);
-  const bat = Math.round(state.car.battery), on = state.car.online;
-  setHtml($("#hist-kpis"), `
-    <div class="kpi"><b>${state.stats.deliveries}</b><span>deliveries</span></div>
-    <div class="kpi${stop > 0.5 ? " bad" : ""}"><b>${fmtS(stop)}</b><span>lines stopped</span></div>
-    <div class="kpi${on && bat < 20 ? " bad" : ""}"><b>${on ? `${bat}%` : "–"}</b><span>${on ? "battery" : "battery (Roo offline)"}</span></div>`);
-}
+  const bat = state.car.online ? `${Math.round(state.car.battery)}%` : "OFF";
 
-// ---------- Stations ----------
-const PRIORITY = { 3: "high priority", 2: "medium priority", 1: "low priority" };
+  const items = logSheetTab === "alerts"
+    ? state.alerts.map((a) => ({ t: "", txt: a.text, tag: `<span class="tag out">Alert</span>` }))
+    : state.events.filter((e) => logSheetTab === "all" || e.type === "delivered" || e.type === "task")
+        .map((e) => ({
+          t: clock(e.ts),
+          txt: e.text.split(" first.")[0],
+          tag: e.type === "delivered" ? `<span class="tag done">Done</span>` : `<span class="tag way">Trip</span>`,
+        }));
+
+  const PER = 3, pages = Math.max(1, Math.ceil(items.length / PER));
+  if (logPage >= pages) logPage = pages - 1;
+  const slice = items.slice(logPage * PER, logPage * PER + PER);
+
+  openSheet("Activity Log", `
+    <div class="kpis-mini">
+      <div class="kpi"><b>${state.stats.deliveries}</b><span>Trips</span></div>
+      <div class="kpi${stop > 0.5 ? " bad" : ""}"><b>${fmtS(stop)}</b><span>Downtime</span></div>
+      <div class="kpi"><b>${bat}</b><span>Battery</span></div>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div class="seg" role="tablist">
+        <button type="button" data-lg-t="deliveries" aria-selected="${logSheetTab === "deliveries"}">Trips</button>
+        <button type="button" data-lg-t="all" aria-selected="${logSheetTab === "all"}">Events</button>
+        <button type="button" data-lg-t="alerts" aria-selected="${logSheetTab === "alerts"}">Alerts (${state.alerts.length})</button>
+      </div>
+      ${pages > 1 ? `<div class="pager">
+        <button type="button" data-lg-pg="-1"${logPage <= 0 ? " disabled" : ""}>Prev</button>
+        <span>${logPage + 1}/${pages}</span>
+        <button type="button" data-lg-pg="1"${logPage >= pages - 1 ? " disabled" : ""}>Next</button>
+      </div>` : ""}
+    </div>
+    <div class="sh-rows">
+      ${slice.length ? slice.map((it) => `<div class="log-card">
+        ${it.t ? `<span class="log-time">${it.t}</span>` : ""}
+        <b>${esc(it.txt)}</b>${it.tag}
+      </div>`).join("") : `<p class="quiet" style="margin:6px 0">No entries yet.</p>`}
+    </div>`, (box) => {
+    box.querySelectorAll("[data-lg-t]").forEach((b) => b.addEventListener("click", () => {
+      logSheetTab = b.dataset.lgT; logPage = 0; openLogSheet();
+    }));
+    box.querySelectorAll("[data-lg-pg]").forEach((b) => b.addEventListener("click", () => {
+      logPage += +b.dataset.lgPg; openLogSheet();
+    }));
+  }, "log");
+}
+$("#open-log").addEventListener("click", openLogSheet);
+
+// ---------- Tab 2: Stock (Compact Animated 2x2 Cards + Smooth In-Place Bar Updates) ----------
+function renderPager(el, total, cur) {
+  const pages = Math.max(1, Math.ceil(total / 4));
+  el.hidden = pages <= 1;
+  if (pages <= 1) return;
+  setHtml(el, `<button type="button" data-pg="-1"${cur <= 0 ? " disabled" : ""}>Prev</button>
+    <span>${cur + 1}/${pages}</span>
+    <button type="button" data-pg="1"${cur >= pages - 1 ? " disabled" : ""}>Next</button>`);
+}
+$("#st-pager").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-pg]");
+  if (!b || !lastSnap || !lastSnap.state) return;
+  stPage += +b.dataset.pg;
+  stationDomKey = "";
+  renderStations(lastSnap.state);
+});
 
 function renderStations(state) {
   const t = state.car.task;
   const onTheWay = t && t.kind === "delivery" ? `${t.station}:${t.material}` : null;
-  $("#station-list").innerHTML = Object.entries(state.stations).map(([sid, st]) => {
-    const mats = Object.entries(st.materials).map(([m, v]) => {
-      const frac = Math.max(0, Math.min(1, v.stock / v.capacity));
-      const cls = v.stock <= 0 ? "out" : v.stock < v.safety_stock ? "low" : "ok";
-      const urgent = v.stock < v.safety_stock || v.stockout_s < 120;
-      const tag = v.stock <= 0 ? `<span class="tag out">stopped</span>`
-        : onTheWay === `${sid}:${m}` ? `<span class="tag way">on the way</span>` : "";
-      return `<div class="mrow">${chip(m)}
-          <div class="sbar" role="img" aria-label="${esc(m)}: ${Math.round(v.stock)} of ${v.capacity}, safety level ${v.safety_stock}">
-            <div class="fill ${cls}" style="width:${(100 * frac).toFixed(1)}%"></div>
-            <div class="safety" style="left:${(100 * Math.min(1, v.safety_stock / v.capacity)).toFixed(1)}%"></div></div>
-          <span class="qty">${Math.round(v.stock)}</span>
-          <div class="meta"><span class="${urgent ? "urgent" : ""}">${v.stock <= 0 ? "empty" : `runs out in ${fmtS(v.stockout_s)}`}</span>${tag}</div></div>`;
-    }).join("");
-    return `<article class="station${stationLevel(st) === "out" ? " stopped" : ""}">
-      <header><h3>${esc(st.name)}</h3><span class="sid">${esc(sid)}</span><span class="prio">${PRIORITY[st.criticality] || ""}</span></header>
-      ${mats}</article>`;
-  }).join("");
 
-  const low = layout.warehouse_low_boxes ?? 3;
-  setHtml($("#warehouse"), Object.entries(layout.materials).map(([m, info]) => {
-    const units = Math.max(0, state.warehouse[m] ?? 0), boxes = Math.floor(units / info.box);
-    const cls = boxes < 1 ? "empty" : boxes < low ? "low" : "";
-    const note = boxes < 1 ? "Empty: reorder" : boxes < low ? "Low: reorder soon" : `rack ${esc(info.rack)}`;
-    return `<div class="rack ${cls}">${chip(m, "big")}<div>
-      <b>${boxes} ${boxes === 1 ? "box" : "boxes"}</b>
-      <span>${units} ${esc(info.name.toLowerCase())}</span><br><span class="state">${note}</span></div>
-      <button class="ghost small" data-refill="${esc(m)}" title="Someone restocked rack ${esc(info.rack)}: back to ${info.full} units">Refilled</button></div>`;
-  }).join(""));
-}
+  if (stTab === "stock") {
+    const entries = Object.entries(state.stations);
+    const pages = Math.max(1, Math.ceil(entries.length / 4));
+    if (stPage >= pages) stPage = pages - 1;
+    renderPager($("#st-pager"), entries.length, stPage);
+    const slice = entries.slice(stPage * 4, stPage * 4 + 4);
+    const key = slice.map(([sid, st]) => `${sid}:${Object.keys(st.materials).join(",")}`).join("|");
 
-// ---------- AI ----------
-function renderAI(dec, state) {
-  const s = state.stats;
-  const pct = s.decisions ? Math.round(100 * s.optimizer_agrees / s.decisions) : null;
-  $("#ai-score").innerHTML = `
-    <div class="big">${pct === null ? "–" : `${pct}%`}</div>
-    <p>Best possible choice in <b>${s.optimizer_agrees} of ${s.decisions}</b> decisions so far,
-      checked live by the examiner (the exact optimizer).</p>
-    <div class="policy">${dec && dec.policy !== "ml" ? `Rule in use: ${esc(dec.policy)}` : "Model: ML ranker (gradient-boosted trees)"}</div>`;
-
-  const q = ordered(dec);
-  if (!q.length) {
-    $("#ai-table").innerHTML = `<p class="quiet empty">No requests are waiting right now.</p>`;
-    $("#ai-why").innerHTML = `<p class="quiet">Nothing to explain until a station asks for a delivery.</p>`;
-    return;
-  }
-  // the short table: what the AI thinks, and how urgent each request is
-  const others = q.length - 1;
-  const rows = q.map((r, i) => {
-    const score = r.score === null || others === 0 ? "–"
-      : `<span class="meter"><i><b style="width:${(100 * r.score / others).toFixed(0)}%"></b></i>${r.score.toFixed(1)} of ${others}</span>`;
-    return `<tr class="${i === 0 ? "first" : ""}">
-      <td class="num">${i + 1}</td>
-      <td><span class="req">${chip(r.material)}${esc(r.station_name)}</span></td>
-      <td>${score}</td>
-      <td class="num${r.slack_s < 60 ? " urgent" : ""}">${fmtS(r.stockout_s)}</td></tr>`;
-  }).join("");
-  $("#ai-table").innerHTML = `<table class="rank">
-      <thead><tr><th>#</th><th>Request</th>
-        <th title="How many of the other requests this one should go before (higher = sooner)">AI score</th>
-        <th title="Time until the station runs out">Runs out in</th></tr></thead>
-      <tbody>${rows}</tbody></table>`;
-
-  // the details, folded away: trip times, the optimizer's costs and the reasons
-  const costs = q.map((r) => r.cost_if_first).filter((c) => c !== null && c !== undefined);
-  const minCost = Math.min(...costs);
-  const detail = q.map((r, i) => {
-    const cost = r.cost_if_first === null || r.cost_if_first === undefined ? "–"
-      : r.cost_if_first === minCost ? `<span class="star">${r.cost_if_first.toFixed(0)} ★</span>` : r.cost_if_first.toFixed(0);
-    return `<tr><td class="num">${i + 1}</td><td><span class="req">${chip(r.material)}${esc(r.station_name)}</span></td>
-      <td class="num">${fmtS(r.trip_s)}</td><td class="num">${cost}</td></tr>`;
-  }).join("");
-  $("#ai-why").innerHTML = `
-    <table class="rank small">
-      <thead><tr><th>#</th><th>Request</th><th title="Car to the rack, then to the station">Trip</th>
-        <th title="Exact optimizer: cost of the best plan that starts with this request (lower is better)">Cost if first</th></tr></thead>
-      <tbody>${detail}</tbody></table>
-    <h3>Why this order</h3>
-    <ul>${dec.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
-    <p class="note">AI score: the ML ranker compares every pair of requests; "3.8 of 4" means it should go before
-      about 3.8 of the 4 others. The highest goes first, and the AI decides again after every delivery.
-      Cost if first (★ = lowest): line-stop time × station priority, time below the safety level, waiting and driving.
-      Decided at ${clock(dec.ts)}.</p>`;
-}
-
-// ---------- History ----------
-const ICON = { request: "+", task: "→", pickup: "↑", delivered: "✓", obstacle: "!", reroute: "↺",
-  clear: "✓", charge: "⚡", charging: "⚡", unblock: "↺", refill: "▤", info: "•" };
-function shortText(e) {
-  // the long "why" is on the Now and AI pages: keep the history short
-  return e.type === "task" ? e.text.split(" first.")[0] + " first" : e.type === "request" ? e.text.split(":")[0] : e.text;
-}
-// events that belong to the delivery task before them (until it is delivered)
-const IN_TASK = new Set(["pickup", "delivered", "obstacle", "reroute", "clear", "unblock"]);
-const TASK_RE = /^Task (\d+): (\S+) -> (\S+) \(([^)]*)\)/;
-
-// one card per delivery (task, pickup, delivered...), the other events as single rows; newest first
-function groupEvents(events) {
-  const items = [];
-  let open = null;
-  for (const e of [...events].reverse()) {          // oldest first
-    if (e.type === "task") {
-      const m = TASK_RE.exec(e.text);
-      open = { kind: "run", id: m ? m[1] : "", material: m ? m[2] : "", station: m ? m[4] || m[3] : "",
-        ts: e.ts, steps: [e], done: false };
-      items.push(open);
-    } else if (open && !open.done && IN_TASK.has(e.type)) {
-      open.steps.push(e);
-      if (e.type === "delivered") open.done = true;
-    } else {
-      items.push({ kind: "one", e });
+    // Build DOM skeleton once per page/shape so staggered entrance animates cleanly and bars transition smoothly!
+    if (key !== stationDomKey) {
+      stationDomKey = key;
+      $("#station-list").innerHTML = slice.map(([sid, st]) => {
+        const bars = Object.entries(st.materials).slice(0, 3).map(([m]) => `
+          <div class="st-mini-row" data-m-row="${esc(m)}">
+            ${chip(m)}
+            <div class="sbar">
+              <div class="fill ok" data-m-fill="${esc(m)}"></div>
+              <div class="safety" data-m-safe="${esc(m)}"></div>
+            </div>
+            <span class="st-mini-qty" data-m-qty="${esc(m)}">0</span>
+          </div>`).join("");
+        return `<button type="button" class="tile st-tile ok" data-open-st="${esc(sid)}">
+          <div class="st-tile-head">
+            <span class="st-tile-title"><span class="st-tile-sid">${esc(sid)}</span><b>${esc(st.name)}</b></span>
+            <span class="tag done" data-st-tag>OK</span>
+          </div>
+          <div class="st-mini-list">${bars}</div>
+          <div class="st-tile-foot"><span>Inspect &amp; order box</span><strong>Details</strong></div>
+        </button>`;
+      }).join("");
     }
+
+    // Update live bar widths, counts & status badges smoothly in place
+    for (const [sid, st] of slice) {
+      const card = document.querySelector(`[data-open-st="${CSS.escape(sid)}"]`);
+      if (!card) continue;
+      const lvl = stationLevel(st);
+      const coming = Object.keys(st.materials).some((m) => onTheWay === `${sid}:${m}`);
+      card.className = `tile st-tile ${lvl === "out" ? "stopped" : lvl === "low" || coming ? "low" : "ok"}`;
+      const tag = card.querySelector("[data-st-tag]");
+      if (tag) {
+        if (lvl === "out") { tag.className = "tag out"; tag.textContent = "Stopped"; }
+        else if (coming) { tag.className = "tag way"; tag.textContent = "En Route"; }
+        else if (lvl === "low") { tag.className = "tag sim"; tag.textContent = "Low"; }
+        else { tag.className = "tag done"; tag.textContent = "OK"; }
+      }
+      for (const [m, v] of Object.entries(st.materials)) {
+        const fill = card.querySelector(`[data-m-fill="${CSS.escape(m)}"]`);
+        const safe = card.querySelector(`[data-m-safe="${CSS.escape(m)}"]`);
+        const qty = card.querySelector(`[data-m-qty="${CSS.escape(m)}"]`);
+        if (!fill) continue;
+        const frac = Math.max(0, Math.min(1, v.stock / v.capacity));
+        const cls = v.stock <= 0 ? "out" : v.stock < v.safety_stock ? "low" : "ok";
+        fill.className = `fill ${cls}`;
+        fill.style.width = `${(100 * frac).toFixed(1)}%`;
+        if (safe) safe.style.left = `${(100 * Math.min(1, v.safety_stock / v.capacity)).toFixed(1)}%`;
+        if (qty) qty.textContent = String(Math.round(v.stock));
+      }
+    }
+  } else {
+    const entries = Object.entries(layout.materials);
+    const pages = Math.max(1, Math.ceil(entries.length / 4));
+    if (stPage >= pages) stPage = pages - 1;
+    renderPager($("#st-pager"), entries.length, stPage);
+    const low = layout.warehouse_low_boxes ?? 3;
+
+    setHtml($("#warehouse"), entries.slice(stPage * 4, stPage * 4 + 4).map(([m, info]) => {
+      const units = Math.max(0, state.warehouse[m] ?? 0), boxes = Math.floor(units / info.box);
+      const cls = boxes < 1 ? "empty" : boxes < low ? "low" : "";
+      return `<div class="tile rack-tile ${cls}">
+        <div class="st-tile-head">
+          <span class="st-tile-title">${chip(m)}<b>${esc(info.name)}</b></span>
+          <span class="st-tile-sid">${esc(info.rack)}</span>
+        </div>
+        <div class="rack-big">${boxes} <span class="quiet" style="font-size:13px">${boxes === 1 ? "box" : "boxes"} (${units})</span></div>
+        <div class="st-tile-foot">
+          <span>${boxes < 1 ? "Empty rack" : boxes < low ? "Low supply" : "Ready"}</span>
+          <button type="button" class="go small" data-refill="${esc(m)}">Refill</button>
+        </div>
+      </div>`;
+    }).join(""));
   }
-  return items.reverse();
+
+  if (activeSheetKind && activeSheetKind.startsWith("station:")) {
+    openStationDetail(activeSheetKind.split(":")[1]);
+  }
 }
 
-const evRow = (e) => `<li><span class="t">${clock(e.ts)}</span><span class="i ${esc(e.type)}" aria-hidden="true">${ICON[e.type] || "•"}</span><span>${esc(shortText(e))}</span></li>`;
+function openStationDetail(sid) {
+  if (!lastSnap || !lastSnap.state || !lastSnap.state.stations[sid]) return;
+  const st = lastSnap.state.stations[sid];
+  const rows = Object.entries(st.materials).map(([m, v]) => {
+    const frac = Math.max(0, Math.min(1, v.stock / v.capacity));
+    const cls = v.stock <= 0 ? "out" : v.stock < v.safety_stock ? "low" : "ok";
+    const info = layout.materials[m] || { name: m };
+    return `<div class="sh-mrow">
+      <div class="sh-mrow-top">${chip(m)}<b>${esc(info.name)}</b><span class="sh-mrow-qty">${Math.round(v.stock)} / ${v.capacity}</span></div>
+      <div class="sbar"><div class="fill ${cls}" style="width:${(100 * frac).toFixed(1)}%"></div>
+        <div class="safety" style="left:${(100 * Math.min(1, v.safety_stock / v.capacity)).toFixed(1)}%"></div></div>
+      <div class="sh-mrow-sub">
+        <span>${v.stock <= 0 ? "Empty — line stopped" : `Empty in ${fmtS(v.stockout_s)} (alert ${v.safety_stock})`}</span>
+        <button type="button" class="go small" data-order-m="${esc(m)}">Order Box</button>
+      </div>
+    </div>`;
+  }).join("");
 
-function renderHistory(state) {
-  setHtml($("#alerts"), state.alerts.slice(0, 3).map((a) =>
-    `<div class="alert crit"><span class="al-i" aria-hidden="true">!</span><span>${esc(a.text)}</span></div>`).join(""));
-  if (!state.events.length) {
-    setHtml($("#feed"), `<p class="empty"><svg viewBox="0 0 44 30" aria-hidden="true"><use href="#roo"/></svg>
-      Nothing has happened yet. Roo is waiting for the first request.</p>`);
-    return;
-  }
-  let html = "", singles = "";
-  const flush = () => { if (singles) html += `<ol class="ev-list">${singles}</ol>`; singles = ""; };
-  for (const it of groupEvents(state.events)) {
-    if (it.kind === "one") { singles += evRow(it.e); continue; }
-    flush();
-    const last = it.steps.at(-1);
-    const tag = it.done ? `<span class="tag done">delivered</span>` : `<span class="tag way">on the way</span>`;
-    html += `<article class="run${it.done ? "" : " live"}">
-      <header>${it.material ? chip(it.material) : ""}<b>${it.station ? `To ${esc(it.station)}` : "Delivery"}</b>
-        <span class="run-id">${it.id ? `task ${esc(it.id)} · ` : ""}${clock(it.ts)}–${clock(last.ts)}</span>${tag}</header>
-      <ol class="steps">${it.steps.map(evRow).join("")}</ol></article>`;
-  }
-  flush();
-  setHtml($("#feed"), html);
+  openSheet(`${esc(st.name)} <span class="st-tile-sid">${esc(sid)}</span>`, `<div class="sh-rows">${rows}</div>`, (box) => {
+    box.addEventListener("click", async (ev) => {
+      const b = ev.target.closest("[data-order-m]");
+      if (!b) return;
+      if (await post("/api/request", { material: b.dataset.orderM, station: sid })) {
+        toast(`Ordered ${b.dataset.orderM} for ${st.name}.`);
+        Roo.poke(rooMem);
+        closeSheet();
+      }
+    });
+  }, `station:${sid}`);
 }
 
-// ---------- header ----------
-function setLink(ok, state) {
-  const el = $("#link");
-  el.hidden = ok && !running;                // stopped: the mode pill already says so
-  const carOk = state && state.car.online;
-  el.className = `link ${ok && carOk ? "on" : "off"}`;
-  el.textContent = !ok ? "AI offline" : carOk ? "Roo online" : "Roo offline";
-}
-
-// ---------- play controls ----------
-// the warehouse has no sensor: a person presses "Refilled" after restocking a rack
+$("#station-list").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-open-st]");
+  if (b) openStationDetail(b.dataset.openSt);
+});
 $("#warehouse").addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-refill]");
   if (!b) return;
-  const m = b.dataset.refill, info = layout.materials[m];
-  if (!running) { toast("Start the factory first."); return; }
+  const m = b.dataset.refill;
   if (await post("/api/refill", { material: m })) {
-    toast(`Rack ${info.rack} refilled: ${info.full} ${m} (${Math.floor(info.full / info.box)} boxes).`);
-    rooPet.play("love", 1800, `Thanks for refilling ${m}!`);
+    toast(`Rack ${layout.materials[m].rack} refilled.`);
+    rooPet.play("love", 1800, `Rack ${m} restocked.`);
   }
 });
 
-function buildControls() {
-  const stationOpts = Object.entries(layout.stations).map(([id, s]) => `<option value="${esc(id)}">${esc(s.name)} (${esc(id)})</option>`).join("");
-  $("#map-controls").innerHTML = simCar ? `
-    <div class="ctl"><h3>Low battery</h3>
-      <p>Below 20% the AI sends the car to charge before the next delivery.</p>
-      <button class="ghost" id="bat">Drain battery to 15%</button></div>
-    <div class="ctl"><h3>Obstacle</h3>
-      <p>Click a line on the map to block it for 60 s. The car stops, waits 10 s, then the AI finds another way.</p>
-      <button class="ghost" id="clr">Remove all obstacles</button></div>`
-    : `<p class="floor-hint"><b>Obstacles:</b> put something in front of Roo's ultrasonic sensor (or use the
-      Carkaroo Simulator's obstacle). After 10 s the AI sends it another way.</p>`;
-  $("#controls").innerHTML = `
-    <div class="ctl"><h3>Ask for a delivery</h3>
-      <p>Add a request by hand and see where the AI puts it.</p>
-      <div class="row"><select id="rq-st" aria-label="Station">${stationOpts}</select>
-        <select id="rq-m" aria-label="Material"></select><button id="rq-go">Request</button></div></div>
-    ${simStations ? `
-    <div class="ctl"><h3>Change a stock reading</h3>
-      <p>Pretend a load cell reads a different number. Try a low one.</p>
-      <div class="row"><select id="sk-st" aria-label="Station">${stationOpts}</select><select id="sk-m" aria-label="Material"></select>
-        <input id="sk-v" type="number" min="0" value="2" aria-label="Units"><button id="sk-go">Set</button></div></div>`
-    : `<div class="ctl"><h3>Stock readings</h3><p>The stock comes from the stations' load cells (or the Carkaroo
-      Simulator). Take a box off a scale and watch the AI react.</p></div>`}`;
-  const fill = (stSel, mSel) => {
-    const mats = layout.stations[$(stSel).value].materials;
-    $(mSel).innerHTML = mats.map((m) => `<option value="${esc(m)}">${esc(m)} · ${esc(layout.materials[m].name)}</option>`).join("");
-  };
-  $("#rq-st").addEventListener("change", () => fill("#rq-st", "#rq-m"));
-  fill("#rq-st", "#rq-m");
-  $("#rq-go").addEventListener("click", async () => {
-    const st = $("#rq-st").value, m = $("#rq-m").value;
-    if (await post("/api/request", { material: m, station: st })) toast(`Asked for ${m} at ${layout.stations[st].name}. See where the AI puts it on the Map.`);
-  });
-  if (simStations) {
-    $("#sk-st").addEventListener("change", () => fill("#sk-st", "#sk-m"));
-    fill("#sk-st", "#sk-m");
-    $("#sk-go").addEventListener("click", async () => {
-      const v = Number($("#sk-v").value);
-      if (!Number.isFinite(v) || v < 0) { toast("Enter a stock of 0 or more."); return; }
-      const st = $("#sk-st").value, m = $("#sk-m").value;
-      if (await post("/api/sim", { cmd: "set_stock", station: st, material: m, stock: v })) toast(`${st} now reads ${v} × ${m}.`);
-    });
-  }
-  if (simCar) {
-    $("#bat").addEventListener("click", async () => { if (await post("/api/sim", { cmd: "set_battery", value: 15 })) toast("Battery set to 15%."); });
-    $("#clr").addEventListener("click", async () => { if (await post("/api/sim", { cmd: "clear_obstacles" })) { obstacles.clear(); toast("Obstacles removed."); } });
-  }
-}
-
-// ---------- Setup ----------
-let setup = null;           // last /api/setup answer
-let setupShape = "";        // what the Setup page was built for (rebuilt only when it changes)
+// ---------- Tab 3: Setup (Compact 2x2 Device Cards + Key Sheet, Zero Duplicate Video/Start Buttons) ----------
+let setup = null;
+let setupShape = "";
 const shownKeys = new Set();
 
-const trackName = (s) => (s.tracks.find((x) => x.id === s.track) || {}).name || s.track;
-
 function agoText(s) {
-  if (s === null || s === undefined) return "never seen";
-  return s < 60 ? `${Math.max(1, Math.round(s))} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : "over an hour ago";
+  if (s === null || s === undefined) return "Waiting";
+  return s < 60 ? `${Math.max(1, Math.round(s))}s ago` : `${Math.round(s / 60)}m ago`;
 }
 
 async function loadSetup() {
@@ -903,92 +1319,95 @@ async function loadSetup() {
     setup = await r.json();
   } catch (e) { return; }
   const shape = JSON.stringify([setup.track, setup.local, setup.broker.ok, setup.running, setup.track_problems,
-    setup.key_error, setup.tracks.map((x) => x.id), setup.devices.map((d) => [d.id, d.key])]);
+    setup.key_error, setup.tracks.map((x) => x.id), setup.devices.map((d) => [d.id, d.key]), devPage]);
   if (shape !== setupShape) { setupShape = shape; buildSetup(); }
   updateDevices();
   if (setup.factory) FactoryEditor.load(setup.factory.id, !setup.local);
 }
 
-function buildSetup() {
-  const s = setup, b = s.broker;
-  const readOnly = !s.local;
-  $("#setup-note").innerHTML = (!b.ok ? `<div class="alert crit"><b>The broker is not running, so the car and the
-      stations cannot connect and the factory cannot start.</b> ${esc(b.error || "")}</div>` : "")
-    + (readOnly ? `<div class="alert">You are looking from another device, so this page is read-only and the keys are hidden.
-        Make changes on the laptop.</div>` : "")
-    + (s.key_error ? `<div class="alert crit">${esc(s.key_error)}</div>` : "")
-    + (s.track_problems.length ? `<div class="alert crit"><b>The track does not fit your stations yet</b>, so the factory
-        cannot start. Open the track editor below and fix:<ul>${s.track_problems.slice(0, 5).map((p) =>
-        `<li>${esc(p)}</li>`).join("")}</ul></div>` : "");
-  const trackOpts = s.tracks.map((x) => `<option value="${esc(x.id)}"${x.id === s.track ? " selected" : ""}>${esc(x.name)}</option>`).join("");
-  $("#setup-mode").innerHTML = `
-    <div class="row mode-row">
-      <label>Track <select id="set-track"${readOnly ? " disabled" : ""}>${trackOpts}</select></label>
-    </div>
-    <div class="row run-row">
-      ${s.running ? `<button id="set-apply"${readOnly ? " disabled" : ""}>Use this track</button>
-        <button class="ghost" id="set-stop"${readOnly ? " disabled" : ""}>Stop</button>`
-        : `<button class="go" id="set-apply"${readOnly || !b.ok ? " disabled" : ""}>Start</button>`}
-    </div>
-    <p class="hint">${s.running
-      ? `Running on <b>${esc(trackName(s))}</b>. The AI decides as soon as the car and the stations are online.`
-      : `Stopped. Press <b>Start</b>: the AI starts and waits for the car and the stations to log in.`}</p>
-    <p class="run-wait" id="run-wait"></p>`;
-  $("#set-apply").addEventListener("click", async () => {
-    const btn = $("#set-apply"), label = btn.textContent;
-    btn.disabled = true; btn.textContent = s.running ? "Switching…" : "Starting…";
-    let r = await postJson("/api/mode", { track: $("#set-track").value });
-    if (r.ok && !s.running) r = await postJson("/api/run", {});
-    btn.disabled = false; btn.textContent = label;
-    toast(r.ok ? (s.running ? "Now using that track." : "Started. Connect the car and the stations with their keys.")
-      : (r.data.error || "Could not start."));
-    if (r.ok) running = true;
-    setupShape = "";
-    loadSetup();
+function openDeviceSheet(id) {
+  const d = setup && setup.devices.find((x) => x.id === id);
+  if (!d) return;
+  const b = setup.broker;
+  const addr = b.addresses.length ? b.addresses.join(" / ") : "laptop IP";
+  openSheet(esc(d.kind === "car" ? `Car ${d.id}` : `${d.id} · ${d.name}`), `
+    <dl class="dev-dl">
+      <dt>Server</dt><dd><code>${esc(addr)}</code> : <code>${b.port ?? 1883}</code></dd>
+      <dt>Device ID</dt><dd><code>${esc(d.id)}</code></dd>
+      <dt>Key</dt><dd>${d.key ? `<code>${shownKeys.has(d.id) ? esc(d.key) : "••••••••••••"}</code>
+        <button class="ghost small" type="button" data-sh-show="${esc(d.id)}">${shownKeys.has(d.id) ? "Hide" : "Show"}</button>
+        <button class="ghost small" type="button" data-sh-copy="${esc(d.id)}">Copy</button>
+        <button class="ghost small" type="button" data-sh-new="${esc(d.id)}">Reset</button>`
+        : `<span class="quiet">Visible on laptop only</span>`}</dd>
+    </dl>
+    <pre class="snippet">client.connect("${esc(d.id)}", "${esc(d.id)}", "&lt;key&gt;");</pre>`, (box) => {
+    box.addEventListener("click", async (ev) => {
+      const btn = ev.target.closest("button"); if (!btn) return;
+      if (btn.dataset.shShow) {
+        if (shownKeys.has(id)) shownKeys.delete(id); else shownKeys.add(id);
+        openDeviceSheet(id);
+      } else if (btn.dataset.shCopy) {
+        try { await navigator.clipboard.writeText(d.key); toast("Key copied."); } catch (e) { toast("Copy failed."); }
+      } else if (btn.dataset.shNew) {
+        if (!confirm(`Generate a new key for ${id}?`)) return;
+        const r = await postJson(`/api/device/${encodeURIComponent(id)}/key`, {});
+        if (r.ok) { shownKeys.add(id); setupShape = ""; await loadSetup(); openDeviceSheet(id); toast("New key generated."); }
+      }
+    });
   });
-  if ($("#set-stop")) $("#set-stop").addEventListener("click", async () => {
-    if (await post("/api/stop", {})) { running = false; toast("Stopped. Roo is resting."); }
-    setupShape = "";
-    loadSetup();
+}
+
+function buildSetup() {
+  const s = setup, b = s.broker, readOnly = !s.local;
+  $("#setup-note").innerHTML = (!b.ok ? `<div class="alert crit"><b>Broker offline:</b> ${esc(b.error || "")}</div>` : "")
+    + (s.track_problems.length ? `<div class="alert crit"><b>Track mismatch:</b> ${esc(s.track_problems[0])}</div>` : "");
+
+  // Track selector applies automatically on change — no duplicate Start button here!
+  const trackOpts = s.tracks.map((x) => `<option value="${esc(x.id)}"${x.id === s.track ? " selected" : ""}>Track: ${esc(x.name)}</option>`).join("");
+  $("#setup-mode").innerHTML = `<select id="set-track" aria-label="Active track"${readOnly ? " disabled" : ""}>${trackOpts}</select>`;
+  $("#set-track").addEventListener("change", async () => {
+    const r = await postJson("/api/mode", { track: $("#set-track").value });
+    toast(r.ok ? "Active track switched." : (r.data.error || "Could not switch track."));
+    setupShape = ""; loadSetup();
   });
 
-  const addr = b.addresses.length ? b.addresses.join(" or ") : "this laptop's IP address";
   const keys = s.devices.every((d) => d.key);
-  $("#setup-devices").innerHTML = (keys ? `<div class="row dev-tools">
-      <button class="ghost small" id="copy-all" type="button">Copy all for the simulator</button>
-      <span class="quiet">The address, the port and every key, to paste into the Carkaroo Simulator.</span></div>` : "")
-    + `<ul class="devices">${s.devices.map((d) => `
-    <li class="device" data-dev="${esc(d.id)}">
-      <div class="dev-row">
-        <span class="dev-dot" aria-hidden="true"></span>
-        <span class="dev-name"><b>${esc(d.kind === "car" ? `Car ${d.id}` : `${d.id} · ${d.name}`)}</b>
-          <span class="dev-state"></span></span>
-        <button class="ghost small" data-connect="${esc(d.id)}" aria-expanded="false">Connect</button>
+  const pages = Math.max(1, Math.ceil(s.devices.length / 4));
+  if (devPage >= pages) devPage = pages - 1;
+  const slice = s.devices.slice(devPage * 4, devPage * 4 + 4);
+
+  $("#setup-devices").innerHTML = `
+    <div class="fac-subbar">
+      <div class="row" style="gap:8px">
+        ${keys ? `<button class="go small" id="copy-all" type="button">Copy All Keys</button>` : `<span class="quiet">MQTT Devices (${s.devices.length})</span>`}
+        <span class="quiet" style="font-size:12.5px">Broker port <code>${b.port ?? 1883}</code></span>
       </div>
-      <div class="connect" hidden>
-        <dl>
-          <dt>Broker</dt><dd><code>${esc(addr)}</code>, port <code>${b.port ?? 1883}</code></dd>
-          <dt>Username</dt><dd><code>${esc(d.id)}</code></dd>
-          <dt>Key</dt><dd>${d.key ? `<code class="key">${shownKeys.has(d.id) ? esc(d.key) : "••••••••••••"}</code>
-            <button class="ghost small" data-show="${esc(d.id)}">${shownKeys.has(d.id) ? "Hide" : "Show"}</button>
-            <button class="ghost small" data-copy="${esc(d.id)}">Copy</button>
-            <button class="ghost small" data-newkey="${esc(d.id)}">New key</button>`
-            : `<span class="quiet">${b.ok ? "shown on the laptop only" : "no broker running"}</span>`}</dd>
-          <dt>Topics</dt><dd>${d.topics.map((x) => `<code>${esc(x)}</code>`).join(" ")}</dd>
-        </dl>
-        <pre class="snippet">// in the firmware, when connecting to MQTT
-client.connect("${esc(d.id)}", "${esc(d.id)}", "&lt;key&gt;");${d.kind === "car" ? `
-// last will, so the website shows the car offline at once if it drops:
-//   topic factory/car/${esc(d.id)}/status, retained, payload {"state":"OFFLINE"}` : ""}</pre>
-      </div>
-    </li>`).join("")}</ul>`;
+      ${pages > 1 ? `<div class="pager">
+        <button type="button" data-dv-pg="-1"${devPage <= 0 ? " disabled" : ""}>Prev</button>
+        <span>${devPage + 1}/${pages}</span>
+        <button type="button" data-dv-pg="1"${devPage >= pages - 1 ? " disabled" : ""}>Next</button>
+      </div>` : ""}
+    </div>
+    <div class="tile-grid">
+      ${slice.map((d) => `<button type="button" class="tile st-tile dev-tile ${d.online ? "ok" : ""}" data-dev="${esc(d.id)}">
+        <div class="st-tile-head">
+          <span class="st-tile-title"><span class="st-tile-sid">${esc(d.id)}</span><b>${esc(d.kind === "car" ? "AGV Car" : d.name)}</b></span>
+          <span class="tag dev-tag ${d.online ? "done" : ""}">${d.online ? "Online" : "Waiting"}</span>
+        </div>
+        <div class="quiet dev-ago" style="font-size:12.5px">${d.online ? `Seen ${agoText(d.last_seen_s)}` : "Awaiting MQTT login"}</div>
+        <div class="st-tile-foot"><span>User: ${esc(d.id)}</span><strong>Key &amp; Code</strong></div>
+      </button>`).join("")}
+    </div>`;
 
   const cur = s.tracks.find((x) => x.id === s.track) || { id: s.track, name: s.track };
   $("#setup-track").innerHTML = `
-    <p>The AI uses <b>${esc(cur.name)}</b>. Draw your real track with its measurements in cm; the editor checks it
-      before it can be used.</p>
-    <div class="row"><button id="edit-track"${readOnly ? " disabled" : ""}>Edit this track</button>
-      <button class="ghost" id="new-track"${readOnly ? " disabled" : ""}>Start an empty track</button></div>`;
+    <span class="eyebrow">Step 2 · Floor Tape Digital Twin</span>
+    <h3>Active Track: ${esc(cur.name)}</h3>
+    <p>Draw your factory's 19 mm matte-black floor tape on a 10 cm grid. Validates every station, warehouse rack, and charger reachability.</p>
+    <div class="row">
+      <button id="edit-track" class="go" type="button"${readOnly ? " disabled" : ""}>Open Track Editor</button>
+      <button class="ghost" id="new-track" type="button"${readOnly ? " disabled" : ""}>New Empty Track</button>
+    </div>`;
   $("#edit-track").addEventListener("click", async () => {
     const r = await fetch(`/api/track/${encodeURIComponent(s.track)}`);
     if (r.ok) TrackEditor.open(await r.json(), cur.id === "sample" ? "" : cur.name);
@@ -997,133 +1416,119 @@ client.connect("${esc(d.id)}", "${esc(d.id)}", "&lt;key&gt;");${d.kind === "car"
 }
 
 $("#setup-devices").addEventListener("click", async (ev) => {
-  const t = ev.target.closest("button");
-  if (!t || !setup) return;
-  const dev = (id) => setup.devices.find((d) => d.id === id);
-  if (t.id === "copy-all") {
-    const text = [`# Carkaroo devices for ${factory ? factory.name : "this factory"}`,
+  if (!setup) return;
+  const copyBtn = ev.target.closest("#copy-all");
+  if (copyBtn) {
+    const text = [`# Carkaroo devices for ${factory ? factory.name : "factory"}`,
       "broker: localhost", `port: ${setup.broker.port ?? 1883}`,
       ...setup.devices.map((d) => `${d.id}: ${d.key}`)].join("\n");
-    try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into the simulator's Connect box."); }
-    catch (e) { toast("Copy did not work: use Show and Copy for each device."); }
-  } else if (t.dataset.connect) {
-    const box = t.closest(".device").querySelector(".connect");
-    box.hidden = !box.hidden;
-    t.setAttribute("aria-expanded", String(!box.hidden));
-  } else if (t.dataset.show) {
-    const id = t.dataset.show;
-    if (shownKeys.has(id)) shownKeys.delete(id); else shownKeys.add(id);
-    t.closest("dd").querySelector(".key").textContent = shownKeys.has(id) ? dev(id).key : "••••••••••••";
-    t.textContent = shownKeys.has(id) ? "Hide" : "Show";
-  } else if (t.dataset.copy) {
-    try { await navigator.clipboard.writeText(dev(t.dataset.copy).key); toast("Key copied."); }
-    catch (e) { toast("Copy did not work: press Show and copy it by hand."); }
-  } else if (t.dataset.newkey) {
-    const id = t.dataset.newkey;
-    if (!confirm(`Make a new key for ${id}? The old key stops working at once, so ${id} needs the new one in its firmware.`)) return;
-    const r = await postJson(`/api/device/${encodeURIComponent(id)}/key`, {});
-    toast(r.ok ? `New key for ${id}.` : (r.data.error || "Could not make a new key."));
-    shownKeys.add(id);
-    setupShape = "";
-    await loadSetup();
-    const box = document.querySelector(`.device[data-dev="${CSS.escape(id)}"] .connect`);
-    if (box) box.hidden = false;
+    try { await navigator.clipboard.writeText(text); toast("All device keys copied."); } catch (e) { toast("Copy failed."); }
+    return;
   }
+  const pg = ev.target.closest("[data-dv-pg]");
+  if (pg) { devPage += +pg.dataset.dvPg; setupShape = ""; buildSetup(); updateDevices(); return; }
+  const tile = ev.target.closest(".dev-tile[data-dev]");
+  if (tile) openDeviceSheet(tile.dataset.dev);
 });
 
-// Setup's steps: the number turns into a green ✓ when the step is done
 function markSteps() {
-  const saved = $("#fe-state") && !$("#fe-state").classList.contains("unsaved");
-  const done = {
-    "#step-fac": [saved, "Saved"],
-    "#step-track": [!setup.track_problems.length, "The track fits your stations"],
-    "#step-dev": [setup.devices.length > 0 && setup.devices.every((d) => d.online), "Every device is online"],
-  };
-  for (const [id, [ok, why]] of Object.entries(done)) {
-    const card = $(id), step = card && card.querySelector(".step");
-    if (!card) continue;
-    card.classList.toggle("done", !!ok);
-    if (step) step.title = ok ? `Done: ${why}` : "Not done yet";
-  }
+  if (!setup) return;
+  const trkBtn = document.querySelector('[data-setup-tab="track"]');
+  if (trkBtn) trkBtn.classList.toggle("step-err", setup.track_problems.length > 0);
 }
 
 function updateDevices() {
   markSteps();
   for (const d of setup.devices) {
-    const li = document.querySelector(`.device[data-dev="${CSS.escape(d.id)}"]`);
-    if (!li) continue;
-    li.classList.toggle("online", d.online);
-    li.querySelector(".dev-state").textContent = d.online ? `online · last message ${agoText(d.last_seen_s)}`
-      : `offline · ${agoText(d.last_seen_s)}`;
-  }
-  // while running: who the AI is still waiting for
-  const wait = $("#run-wait");
-  if (wait) {
-    const off = setup.devices.filter((d) => !d.online).map((d) => (d.kind === "car" ? `Car ${d.id}` : d.id));
-    wait.textContent = !setup.running ? "" : off.length
-      ? `Waiting for: ${off.join(", ")}. Connect them with their keys (Devices), or with the Carkaroo Simulator.`
-      : "Everything is online.";
-    wait.classList.toggle("ok", setup.running && !off.length);
+    const tile = document.querySelector(`.dev-tile[data-dev="${CSS.escape(d.id)}"]`);
+    if (!tile) continue;
+    tile.classList.toggle("ok", !!d.online);
+    const tag = tile.querySelector(".dev-tag"), ago = tile.querySelector(".dev-ago");
+    if (tag) { tag.textContent = d.online ? "Online" : "Waiting"; tag.className = `tag dev-tag ${d.online ? "done" : ""}`; }
+    if (ago) ago.textContent = d.online ? `Seen ${agoText(d.last_seen_s)}` : "Awaiting MQTT login";
   }
 }
 
 function setMode(d) {
-  const pill = $("#mode-pill");
-  pill.hidden = !d.mode || !factory;
+  const pill = $("#mode-pill"), label = $("#run-label"), act = $("#run-action");
+  const show = !!(d.mode && factory);
+  pill.hidden = !show;
   $("#factory-chip").hidden = !factory || !d.setup;
   if (factory) $("#factory-name").textContent = factory.name;
   $("#switch-factory").disabled = !local;
-  if (!d.mode) return;
-  pill.textContent = d.running ? "Running" : "Stopped";
-  pill.className = `mode-pill ${d.running ? "real" : "stopped"}`;
+  if (!show) { act.hidden = true; return; }
+  label.textContent = d.running ? "Running" : "Stopped";
+  pill.className = `run-state ${d.running ? "running" : "stopped"}`;
+  act.hidden = !local;
+  act.className = `run-action ${d.running ? "stop" : "start"}`;
+  act.textContent = d.running ? "Stop" : "Start";
 }
 
-// ---------- main loop ----------
+// ---------- Main Poll Loop ----------
+function finishBoot() {
+  if (bootDone) return;
+  bootDone = true;
+  const loader = $("#app-loader");
+  if (loader) {
+    setTimeout(() => {
+      loader.classList.add("done");
+      setTimeout(() => { loader.hidden = true; }, 260);
+    }, 340);
+  }
+}
+
 function render(d) {
+  if (page === "overview") return;
   const state = d.state, dec = d.decision;
-  $("#clock").hidden = !state;              // no factory time while stopped
-  if (!state) return;
+  $("#clock").hidden = !state;
+  updateBranchPills(dec, state);
+  if (!state) {
+    if (page === "map") renderStoppedHero();
+    return;
+  }
   $("#clock").textContent = clock(state.ts);
   if (page === "map") { renderMap(state); renderHero(dec, state); renderNext(dec, state); }
   else if (page === "stations") renderStations(state);
-  else if (page === "ai") renderAI(dec, state);
-  else if (page === "history") { renderKpis(state); renderHistory(state); }
 }
 
-// the Setup page has its own, slower poll
-setInterval(() => { if (page === "setup" && !TrackEditor.isOpen()) loadSetup(); }, 1000);
+setInterval(() => { if (!document.hidden && page === "setup" && !TrackEditor.isOpen()) loadSetup(); }, 1200);
 
+let pollTimer = 0;
 async function poll() {
+  clearTimeout(pollTimer);
+  if (document.hidden) { pollTimer = setTimeout(poll, 800); return; }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 2500);
   try {
-    const r = await fetch("/api/snapshot", { cache: "no-store" });
+    const r = await fetch("/api/snapshot", { cache: "no-store", signal: ctrl.signal });
     const d = await r.json();
     const parts = d.sim_parts || { car: d.sim, stations: d.sim };
     const first = !lastSnap;
     const was = [factory && factory.id, running, local].join("|");
-    factory = d.setup ? d.factory : { id: "", name: "" };   // the plain dashboard has no login
+    factory = d.setup ? d.factory : { id: "", name: "" };
     running = d.running !== false;
     local = d.local !== false;
     if (!layout || d.layout_version !== layoutVersion || parts.car !== simCar || parts.stations !== simStations) {
-      // first load, a new track or a new mode: rebuild the map and the controls
       layout = d.layout; layoutVersion = d.layout_version;
       simCar = parts.car; simStations = parts.stations;
-      nodes = {}; obstacles.clear();
-      buildMap(); buildControls();
-      placeMap();
+      nodes = {}; obstacles.clear(); stationDomKey = "";
+      buildMap(); placeMap();
     }
     setMode(d);
     lastSnap = d;
     if (d.state) lastTs = d.state.ts;
-    if (first || was !== [factory && factory.id, running, local].join("|")) route();   // login, Start or Stop
+    if (first || was !== [factory && factory.id, running, local].join("|")) route();
     else render(d);
     renderRoo(d);
-    setLink(true, d.state);
+    finishBoot();
   } catch (e) {
-    setLink(false, null);
     rooLogo.set("thinking");
-    rooPet.set("thinking", "I can't reach the AI. Is the app running?");
+    rooPet.set("thinking", "Reconnecting…");
+    finishBoot();
+  } finally {
+    clearTimeout(timer);
   }
-  setTimeout(poll, 300);
+  pollTimer = setTimeout(poll, 500);
 }
-route();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 poll();

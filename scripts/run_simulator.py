@@ -4,6 +4,7 @@ It is a separate program from the Carkaroo website. Start the website first
 (scripts/run_app.py), then this one, and open http://localhost:8060:
 
     python scripts/run_simulator.py              simulator at http://localhost:8060
+    python scripts/run_simulator.py --host 0.0.0.0   also open from other devices on Wi-Fi
 
 On the simulator, choose your factory, paste the keys from the website's
 Setup -> Devices -> "Copy all for the simulator", and connect. Each pretend device logs in
@@ -24,12 +25,13 @@ from agv_brain.practice_server import PracticeServer  # noqa: E402
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8060)
+    ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to also open the simulator from other devices")
     args = ap.parse_args()
     if port_in_use(args.port):       # one copy at a time
         print(f"The Carkaroo Simulator is already running at http://localhost:{args.port} (another copy).\n"
               "Open that one, or stop it with Ctrl+C in its window and start this again.")
         sys.exit(1)
-    server = PracticeServer(port=args.port)
+    server = PracticeServer(host=args.host, port=args.port)
     print(f"Carkaroo Simulator: {server.url}  (the Carkaroo website runs separately, scripts/run_app.py)")
     print("Press Ctrl+C to stop.", flush=True)
     try:

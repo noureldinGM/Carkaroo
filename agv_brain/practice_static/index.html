@@ -2,84 +2,139 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0e12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Carkaroo Simulator</title>
   <link rel="icon" href="/design/logo/carkaroo-mark.svg" type="image/svg+xml">
-  <!-- light or dark, before the page draws: the saved choice, otherwise the computer's setting -->
   <script>try { const t = localStorage.getItem("carkaroo-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/design/tokens.css">
   <link rel="stylesheet" href="/design/components.css">
   <link rel="stylesheet" href="/design/roo.css">
   <link rel="stylesheet" href="/static/practice.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="roo" viewBox="0 0 44 30">
+      <rect x="3" y="6" width="34" height="14" rx="4" class="bm-body"/>
+      <rect x="3" y="12" width="27" height="3" class="bm-stripe"/>
+      <rect x="30" y="2" width="12" height="9" rx="2" class="bm-sonar"/>
+      <circle cx="33.5" cy="6.5" r="2.6" class="bm-eye"/><circle cx="38.5" cy="6.5" r="2.6" class="bm-eye"/>
+      <circle cx="33.9" cy="6.5" r="1.1" class="bm-pupil"/><circle cx="38.9" cy="6.5" r="1.1" class="bm-pupil"/>
+      <path d="M8 6 C 8 0, 16 0, 17 6" class="bm-wire"/>
+      <circle cx="11" cy="22" r="6" class="bm-tire"/><circle cx="11" cy="22" r="3" class="bm-hub"/>
+      <circle cx="29" cy="22" r="6" class="bm-tire"/><circle cx="29" cy="22" r="3" class="bm-hub"/>
+    </symbol>
+  </svg>
+
+  <!-- Boot Loader -->
+  <div id="app-loader" class="app-loader" aria-label="Loading Carkaroo Simulator">
+    <div class="loader-inner">
+      <svg class="loader-car" width="68" height="46" viewBox="0 0 44 30" aria-hidden="true"><use href="#roo"/></svg>
+      <div class="loader-title">Carkaroo Simulator</div>
+      <div class="loader-track"><div class="loader-bar"></div></div>
+    </div>
+  </div>
+
   <header class="top">
     <div class="top-row">
       <span id="logo" aria-label="Carkaroo"></span>
       <span class="sim-title">Simulator</span>
       <span class="mode-pill sim">Practice</span>
-      <span class="sim-factory" id="sim-factory"></span>
+      <div class="top-right">
+        <span class="sim-factory" id="sim-factory"></span>
+        <button id="video-btn" class="hdr-btn" type="button">Video</button>
+        <button id="guide-btn" class="hdr-btn tour-trigger" type="button">Tour</button>
+        <button id="theme" class="hdr-btn" type="button">Dark</button>
+      </div>
     </div>
-    <div class="finish" aria-hidden="true" title="&#127937; ?"></div>
+    <div class="finish" aria-hidden="true"></div>
   </header>
 
   <main>
-    <h1 class="page-title">Practise connecting your factory</h1>
-    <p class="page-sub">This is <b>not</b> the Carkaroo website. It pretends to be your car and your stations, and logs
-      in to the website's broker with their keys, exactly like the real ones will. Keep the Carkaroo website open next
-      to it (<span class="mono">http://localhost:8050</span>) and watch each device turn green there.</p>
-    <div id="note"></div>
+    <!-- Machined Connect Bar: Auto-Selecting Factory + Auto Connect + Paste Keys (Zero Duplicate Buttons) -->
+    <section id="connect-bar" class="card connect-bar" aria-label="Simulator connection">
+      <div class="cb-left">
+        <select id="factory" aria-label="Factory"></select>
+        <span id="conn-sum" class="conn-sum"></span>
+      </div>
+      <div class="cb-right">
+        <span id="note" class="ro-pill" hidden>Read-only on phone · Control on laptop</span>
+        <button id="auto-connect" class="go small" type="button">Auto Connect</button>
+        <button id="open-paste" class="ghost small" type="button">Paste Keys</button>
+      </div>
+    </section>
 
-    <!-- 1 and 2: choose the factory and paste the keys. Folds to one line once everything is connected. -->
-    <details id="connect-box" class="ctl connect-box" open>
-      <summary><h3>Connect</h3><span id="conn-sum" class="conn-sum"></span></summary>
-      <div class="grid">
-        <section aria-labelledby="t-factory">
-          <h4 id="t-factory"><span class="step">1</span> The factory floor</h4>
-          <p>Which factory to pretend: its track and its stations, as you built them on the Carkaroo website.</p>
-          <div class="row"><select id="factory" aria-label="Factory"></select><button id="choose" type="button">Use it</button></div>
-        </section>
-        <section aria-labelledby="t-connect">
-          <h4 id="t-connect"><span class="step">2</span> The keys</h4>
-          <p>On the Carkaroo website: <b>Setup → Devices → Copy all for the simulator</b>. Paste it here. Or type each key
-            next to its device, like you will in the firmware.</p>
-          <textarea id="paste" rows="4" placeholder="broker: localhost&#10;port: 1883&#10;AGV-1: …&#10;S1: …" aria-label="Pasted keys"></textarea>
-          <div class="row"><button id="connect-all" class="go" type="button">Connect all</button>
-            <label class="inline">Broker <input id="host" value="localhost" maxlength="100" aria-label="Broker address"></label>
-            <label class="inline">Port <input id="port" type="number" value="1883" min="1" max="65535" aria-label="Broker port"></label></div>
-        </section>
-      </div>
-    </details>
-    <!-- what you use while practising: the floor, big, next to the devices and the play controls -->
-    <div class="sim-grid">
-      <section class="ctl floor" aria-labelledby="t-floor">
-        <h3 id="t-floor">The pretend floor</h3>
-        <p id="floor-hint">Click a line to put an obstacle on it for 60 s.</p>
-        <svg id="floor" class="floor-svg" role="img" aria-label="The pretend factory floor"></svg>
+    <!-- Main Stage: Zero-Scroll Split on Laptop, 3-Tab Zero-Scroll on Phone -->
+    <div class="sim-grid" id="sim-stage" data-mob-view="floor">
+      <section id="floor-card" class="floor-card floor" aria-labelledby="t-floor">
+        <div class="floor-top">
+          <h3 id="t-floor">Simulated Floor</h3>
+          <span class="floor-tip">Click any track segment for 60s block</span>
+        </div>
+        <div class="floor-wrap">
+          <svg id="floor" class="floor-svg" role="img" aria-label="Simulated factory floor"></svg>
+        </div>
       </section>
-      <div class="side">
-        <section class="ctl" aria-labelledby="t-devices">
-          <h3 id="t-devices"><span class="step">3</span> The pretend devices</h3>
-          <p>Each one logs in with its own ID and key. A wrong key is refused, like on the real car.
-            <b>Disconnect</b> is like pulling its plug.</p>
-          <ul id="devices" class="devices"></ul>
-        </section>
-        <section class="ctl" aria-labelledby="t-play">
-          <h3 id="t-play">Play</h3>
-          <p>These change the pretend world, not the AI. Watch the Carkaroo website react.</p>
-          <div id="play"></div>
-        </section>
-      </div>
+
+      <section id="sim-controls-card" class="card side-panel" aria-label="Controls and Devices">
+        <div class="side-head">
+          <div class="seg sim-tabs" role="tablist" aria-label="Simulator panel">
+            <button type="button" role="tab" data-sim-tab="play" aria-selected="true">Test Controls</button>
+            <button type="button" role="tab" data-sim-tab="devices" aria-selected="false">Devices <span id="dev-cnt" class="tab-cnt"></span></button>
+          </div>
+          <div id="dev-pager" class="pager" hidden></div>
+        </div>
+
+        <div class="side-pane" data-sim-pane="play">
+          <p class="pane-hint">Trigger floor events and watch Carkaroo Control Room (<b>:8050</b>) respond live.</p>
+          <div id="play" class="play-grid"></div>
+        </div>
+
+        <div class="side-pane" data-sim-pane="devices" hidden>
+          <p class="pane-hint">Select any device card to inspect live telemetry, enter its key, or unplug it.</p>
+          <div id="devices" class="tile-grid"></div>
+        </div>
+      </section>
     </div>
   </main>
 
-  <!-- Roo the pet lives in a lane along the bottom (design/roo.js: Roo.pet) -->
+  <!-- Mobile 3-Tab Machined Dock (Pure Typography + Sliding Kerb Indicator, Zero Icons) -->
+  <nav class="mobile-nav" aria-label="Simulator mobile navigation">
+    <span class="mob-ink" aria-hidden="true"></span>
+    <button type="button" data-mob-tab="floor" aria-current="page">Floor</button>
+    <button type="button" data-mob-tab="play">Controls</button>
+    <button type="button" data-mob-tab="devices">Devices</button>
+  </nav>
+
+  <div id="sheet-host"></div>
+
+  <!-- Spotlight Guided Tour (Single Trigger, Pure Typography) -->
+  <div id="tour-layer" class="tour-layer" hidden>
+    <div id="tour-spot" class="tour-spot"></div>
+    <div id="tour-card" class="tour-card" role="dialog" aria-live="polite">
+      <div class="tour-top">
+        <div id="tour-step" class="tour-step"></div>
+        <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+      </div>
+      <h4 id="tour-title"></h4>
+      <p id="tour-desc"></p>
+      <ul id="tour-bullets" class="tour-bullets"></ul>
+      <div class="tour-foot">
+        <button id="tour-skip" class="ghost small" type="button">Skip</button>
+        <div class="row">
+          <button id="tour-prev" class="ghost small" type="button">Back</button>
+          <button id="tour-next" class="go small" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <aside id="roo-pet" aria-label="Roo"></aside>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/design/roo.js"></script>
+  <script src="/design/connect-video.js"></script>
   <script src="/static/practice.js"></script>
 </body>
 </html>

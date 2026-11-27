@@ -109,6 +109,8 @@ class PracticeServer:
                             raise ValueError("None of these devices is in this factory: choose the factory you copied from.")
                         for d in known:
                             sim.connect(d, pasted["keys"][d], pasted.get("host"), pasted.get("port"))
+                    elif self.path == "/api/auto-connect":
+                        sim.auto_connect()
                     elif self.path == "/api/disconnect":
                         sim.disconnect(body.get("device"))
                     elif self.path == "/api/control":

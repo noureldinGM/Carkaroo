@@ -199,10 +199,10 @@ class DashboardServer:
             def log_message(self, *args):  # keep the terminal quiet
                 pass
 
-            def _send(self, code: int, body: bytes, ctype: str = "application/json") -> None:
+            def _send(self, code: int, body: bytes, ctype: str = "application/json", cache: str = "no-store") -> None:
                 self.send_response(code)
                 self.send_header("Content-Type", ctype)
-                self.send_header("Cache-Control", "no-store")
+                self.send_header("Cache-Control", cache)
                 for k, v in HEADERS.items():
                     self.send_header(k, v)
                 self.send_header("Content-Security-Policy", csp(body if ctype.startswith("text/html") else b""))
@@ -266,7 +266,10 @@ class DashboardServer:
                         return self._json(200, tracks.load_raw(path.removeprefix("/api/track/")))
                     except (ValueError, FileNotFoundError) as exc:
                         return self._json(404, {"error": str(exc)})
-                root, name = STATIC, "index.html" if path in ("/", "/index.html") else path.removeprefix("/static/")
+                if path in ("/manifest.json", "/sw.js"):
+                    root, name = STATIC, path.lstrip("/")
+                else:
+                    root, name = STATIC, "index.html" if path in ("/", "/index.html") else path.removeprefix("/static/")
                 if path == "/design":  # the style guide uses relative links, so it needs the slash
                     self.send_response(301); self.send_header("Location", "/design/"); self.end_headers()
                     return
@@ -275,7 +278,9 @@ class DashboardServer:
                 file = (root / name).resolve()
                 if root not in file.parents or not file.is_file() or file.suffix.lower() not in TYPES:
                     return self._send(404, b'{"error": "not found"}')
-                self._send(200, file.read_bytes(), TYPES[file.suffix.lower()])
+                ctype = "application/manifest+json" if path == "/manifest.json" else TYPES[file.suffix.lower()]
+                cache = "no-cache" if path in ("/manifest.json", "/sw.js") or file.suffix.lower() in (".png", ".svg") else "no-store"
+                self._send(200, file.read_bytes(), ctype, cache)
 
             def do_POST(self):
                 if not self._host_ok():

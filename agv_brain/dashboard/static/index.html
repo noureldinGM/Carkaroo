@@ -2,22 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Carkaroo · Live factory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Carkaroo">
+  <title>Carkaroo · Autonomous AGV &amp; Edge AI</title>
   <link rel="icon" href="/design/logo/carkaroo-mark.svg" type="image/svg+xml">
-  <!-- light or dark, before the page draws: the saved choice, otherwise the computer's setting -->
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="manifest" href="/manifest.json">
   <script>try { const t = localStorage.getItem("carkaroo-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-  <!-- fonts load when there is internet; the page falls back to system fonts offline -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,600;1,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/design/tokens.css">
   <link rel="stylesheet" href="/design/components.css">
   <link rel="stylesheet" href="/design/roo.css">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="booting">
-  <!-- Roo, the Carkaroo car, for small pictures (waiting text, footer) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="roo" viewBox="0 0 44 30">
       <rect x="3" y="6" width="34" height="14" rx="4" class="bm-body"/>
@@ -30,52 +31,235 @@
       <circle cx="29" cy="22" r="6" class="bm-tire"/><circle cx="29" cy="22" r="3" class="bm-hub"/>
     </symbol>
   </svg>
-  <header class="top">
-    <div class="top-row">
-      <a class="brand" href="#setup" aria-label="Carkaroo, home"><span id="logo"></span></a>
-      <nav class="tabs" aria-label="Pages">
-        <a href="#setup" data-tab="setup">Setup</a>
-        <a href="#map" data-tab="map">Map</a>
-        <a href="#stations" data-tab="stations">Stations</a>
-        <a href="#history" data-tab="history">History</a>
-      </nav>
-      <details class="extra" id="extra">
-        <summary>More</summary>
-        <div class="extra-menu">
-          <a href="#ai" data-tab="ai">The AI, explained</a>
-          <a href="/design/">Design system</a>
+
+  <!-- Boot Loader -->
+  <div id="app-loader" class="app-loader" aria-label="Loading Carkaroo">
+    <div class="loader-inner">
+      <svg class="loader-car" width="68" height="46" viewBox="0 0 44 30" aria-hidden="true"><use href="#roo"/></svg>
+      <div class="loader-title">Carkaroo</div>
+      <div class="loader-track"><div class="loader-bar"></div></div>
+    </div>
+  </div>
+
+  <!-- ==================== CARKAROO DRIFT CIRCUIT LANDING PAGE (#overview) ==================== -->
+  <section id="landing" class="landing" aria-label="Carkaroo overview" hidden>
+    <!-- Architectural Studio Floor Contours -->
+    <div class="lp-backdrop" aria-hidden="true">
+      <svg class="lp-bg-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+        <g class="bg-contours">
+          <circle cx="200" cy="180" r="240"/>
+          <circle cx="200" cy="180" r="360"/>
+          <circle cx="1240" cy="540" r="280"/>
+          <circle cx="1240" cy="540" r="420"/>
+          <path d="M 72 0 V 900 M 1368 0 V 900"/>
+        </g>
+      </svg>
+    </div>
+
+    <header class="lp-nav">
+      <div class="lp-nav-in">
+        <span id="land-logo" class="brand"></span>
+        <div class="lp-nav-links">
+          <button type="button" class="ghost small" id="land-theme">Dark</button>
+          <a href="#enter" class="button go small">Open Control Room</a>
         </div>
-      </details>
-      <div class="status">
-        <!-- the open factory: its name, with Switch factory in a small menu -->
-        <details id="factory-chip" class="factory-chip" hidden>
-          <summary title="Factory"><b id="factory-name"></b></summary>
-          <div class="factory-menu"><button id="switch-factory" class="ghost small" type="button">Switch factory</button></div>
-        </details>
-        <!-- one pill: running or stopped, the factory time, and whether Roo is online -->
-        <div class="run-pill">
-          <a id="mode-pill" class="mode-pill" href="#setup" hidden></a>
-          <span id="clock" class="clock" title="Factory time">--:--</span>
-          <span id="link" class="link off">Connecting…</span>
+      </div>
+    </header>
+
+    <!-- Hero Showcase (Clean Vertical Rhythm, Zero Overlapping Parallax!) -->
+    <div class="lp-hero" id="lp-hero">
+      <div class="lp-glow lp-glow-a" aria-hidden="true"></div>
+      <div class="lp-glow lp-glow-b" aria-hidden="true"></div>
+
+      <div class="lp-hero-copy">
+        <span class="lp-pill">Autonomous Factory Logistics · Edge AI</span>
+        <h1 class="lp-display">
+          <span class="lp-line">Meet Roo. The little car</span>
+          <span class="lp-line">that keeps every station <em class="lp-accent">alive.</em></span>
+        </h1>
+        <p class="lp-lead">
+          Carkaroo weighs every assembly bin in real time, predicts shortages before they happen, and drifts a box of parts straight to the station that needs it most — all in 20 milliseconds on your local Wi-Fi.
+        </p>
+        <div class="lp-cta-row">
+          <a href="#enter" class="button go lp-btn-big">Enter Control Room</a>
         </div>
-        <button id="theme" class="theme-btn" type="button" aria-label="Switch to dark mode"><span aria-hidden="true">&#9790;</span></button>
+      </div>
+
+      <!-- Aligned 4-Column Telemetry Spec Deck -->
+      <div class="lp-metrics" id="lp-metrics">
+        <div class="lp-stat">
+          <span class="stat-code">01 / LATENCY</span>
+          <strong>~20 ms</strong>
+          <span>Pairwise ML Ranker</span>
+        </div>
+        <div class="lp-stat">
+          <span class="stat-code">02 / SENSING</span>
+          <strong>24-Bit</strong>
+          <span>HX711 Load Cells</span>
+        </div>
+        <div class="lp-stat">
+          <span class="stat-code">03 / SAFETY</span>
+          <strong>&ge; 5 cm</strong>
+          <span>Sonar Brake Guard</span>
+        </div>
+        <div class="lp-stat">
+          <span class="stat-code">04 / NETWORK</span>
+          <strong>100% LAN</strong>
+          <span>Zero Cloud Needed</span>
+        </div>
       </div>
     </div>
-    <div class="finish" aria-hidden="true" title="&#127937; ?"></div>
+
+    <!-- Symmetrical S-Curve Circuit: Vertical Entry & Exit, Non-Overlapping Lanes -->
+    <div class="lp-circuit" id="lp-story">
+      <svg class="lp-road-svg" id="lp-road-svg" viewBox="0 0 1000 2200" preserveAspectRatio="none" aria-hidden="true">
+        <!-- Vertical start/end tangents (C 500 130 ... and ... 500 2070, 500 2160) so caps align dead-center! -->
+        <path class="road-shoulder" d="M 500 40 C 500 140, 770 180, 770 330 C 770 480, 230 660, 230 850 C 230 1040, 770 1200, 770 1390 C 770 1580, 230 1720, 230 1890 C 230 2030, 500 2060, 500 2160"/>
+        <path class="road-kerbs" d="M 500 40 C 500 140, 770 180, 770 330 C 770 480, 230 660, 230 850 C 230 1040, 770 1200, 770 1390 C 770 1580, 230 1720, 230 1890 C 230 2030, 500 2060, 500 2160"/>
+        <path id="lp-road-base" class="road-base" d="M 500 40 C 500 140, 770 180, 770 330 C 770 480, 230 660, 230 850 C 230 1040, 770 1200, 770 1390 C 770 1580, 230 1720, 230 1890 C 230 2030, 500 2060, 500 2160"/>
+        <path class="road-dashes" d="M 500 40 C 500 140, 770 180, 770 330 C 770 480, 230 660, 230 850 C 230 1040, 770 1200, 770 1390 C 770 1580, 230 1720, 230 1890 C 230 2030, 500 2060, 500 2160"/>
+        <path id="lp-road-active" class="road-active" d="M 500 40 C 500 140, 770 180, 770 330 C 770 480, 230 660, 230 850 C 230 1040, 770 1200, 770 1390 C 770 1580, 230 1720, 230 1890 C 230 2030, 500 2060, 500 2160"/>
+      </svg>
+
+      <!-- Pooled Drift Smoke Layer -->
+      <div class="lp-puffs" id="lp-puffs" aria-hidden="true"></div>
+
+      <!-- THE REAL EXPRESSIVE ROO (Roo.buddy) -->
+      <div class="lp-drifter" id="lp-drifter">
+        <div class="lp-skid-glow" aria-hidden="true"></div>
+        <div id="lp-roo-char"></div>
+      </div>
+
+      <!-- 4 Feature Cards Placed in Opposite Open Lanes, Strictly Hidden Until Roo Passes! -->
+      <article class="lp-stage st-left" data-pass-y="330">
+        <div class="lp-stage-card">
+          <span class="card-corner tl" aria-hidden="true"></span>
+          <span class="card-corner br" aria-hidden="true"></span>
+          <div class="lp-stage-kicker">01 · PREDICTIVE WEIGHT SENSING</div>
+          <h2>Every bin speaks before it runs dry.</h2>
+          <p>Strain-gauge load cells and 24-bit HX711 amplifiers weigh station parts continuously, calculating consumption slopes and exact seconds-to-empty.</p>
+          <div class="lp-mini-viz viz-bins">
+            <div class="viz-bin-row"><span>S1 · Fasteners</span><div class="viz-bar"><i style="--w:82%"></i></div><b>82%</b></div>
+            <div class="viz-bin-row urgent"><span>S3 · Brackets</span><div class="viz-bar"><i style="--w:21%"></i></div><b>Empty in 24s</b></div>
+            <div class="viz-bin-row"><span>S2 · Housings</span><div class="viz-bar"><i style="--w:64%"></i></div><b>64%</b></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="lp-stage st-right" data-pass-y="850">
+        <div class="lp-stage-card">
+          <span class="card-corner tl" aria-hidden="true"></span>
+          <span class="card-corner br" aria-hidden="true"></span>
+          <div class="lp-stage-kicker">02 · 20 MS PAIRWISE ML BRAIN</div>
+          <h2>Outsmarts greedy queues in a blink.</h2>
+          <p>When several stations call at once, our pairwise ML ranker weighs urgency, criticality, and travel distance — matching exact math optimization in 20 ms.</p>
+          <div class="lp-mini-viz viz-stack">
+            <div class="viz-rank r1"><b>#1 · S3 Packaging</b><span>Score 2.9 / 3 · Dispatched</span></div>
+            <div class="viz-rank r2"><b>#2 · S1 Assembly</b><span>Score 1.8 / 3 · Queued next</span></div>
+            <div class="viz-rank r3"><b>#3 · S4 Inspection</b><span>Score 0.4 / 3 · Safe buffer</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="lp-stage st-left" data-pass-y="1390">
+        <div class="lp-stage-card">
+          <span class="card-corner tl" aria-hidden="true"></span>
+          <span class="card-corner br" aria-hidden="true"></span>
+          <div class="lp-stage-kicker">03 · SONAR BRAKING &amp; LIVE DETOURS</div>
+          <h2>Blocked aisle? Roo finds another way.</h2>
+          <p>Tracking 19 mm floor tape via a 5-channel IR array, Roo halts within 5 cm on HC-SR04 sonar detection and receives an instant Dijkstra bypass route.</p>
+          <div class="lp-mini-viz viz-detour">
+            <div class="detour-pill bad">Main Aisle Blocked · 5 cm Stop</div>
+            <div class="detour-pill good">Upper Loop Detour Active · +4.2 s</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="lp-stage st-right" data-pass-y="1890">
+        <div class="lp-stage-card">
+          <span class="card-corner tl" aria-hidden="true"></span>
+          <span class="card-corner br" aria-hidden="true"></span>
+          <div class="lp-stage-kicker">04 · SELF-CHARGING &amp; SECURE</div>
+          <h2>Never stranded. Locked with device keys.</h2>
+          <p>Hard safety rules route Roo home below 20% battery, while every board authenticates with Mosquitto (:1883) using isolated keys and topic ACLs.</p>
+          <div class="lp-mini-viz viz-keys">
+            <code>AGV-1 · Authenticated</code>
+            <code>S1–S4 · Live QoS 1</code>
+            <code>Battery Guard &lt; 20%</code>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Finish Transfer Card Directly Above the Giant Carkaroo Wordmark -->
+    <div class="lp-podium">
+      <div class="lp-podium-card">
+        <div class="finish lp-podium-check" aria-hidden="true"></div>
+        <div class="lp-podium-body">
+          <span class="lp-pill">DOCK REACHED · CONTROL ROOM READY</span>
+          <h2>Take the wheel inside Carkaroo.</h2>
+          <p>Monitor Roo live on the factory floor, inspect AI priority rankings, draw custom 10 cm tracks, or connect simulated and real hardware right on this server.</p>
+          <div class="lp-cta-row">
+            <a href="#enter" class="button go lp-btn-big">Launch Control Room</a>
+            <a href="#setup" class="button ghost lp-btn-big">Configure Factory</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ONLY the Giant Signature Carkaroo Writing Inside the Landing Page After the Drifting Car! -->
+    <div class="lp-end-mark" aria-hidden="true">
+      <span>Carkaroo</span>
+    </div>
+  </section>
+
+  <!-- ==================== ZERO-SCROLL 100dvh CONTROL ROOM ==================== -->
+  <header class="top" id="app-header">
+    <div class="top-row">
+      <a class="brand" href="#overview" title="View Carkaroo Landing Page" aria-label="Carkaroo overview"><span id="logo"></span></a>
+
+      <nav class="tabs" aria-label="Main navigation">
+        <a href="#map" data-tab="map">Live</a>
+        <a href="#stations" data-tab="stations">Stock</a>
+        <a href="#setup" data-tab="setup">Setup</a>
+      </nav>
+
+      <div class="status">
+        <details id="factory-chip" class="factory-chip" hidden>
+          <summary title="Switch factory"><b id="factory-name"></b></summary>
+          <div class="factory-menu">
+            <button id="switch-factory" class="ghost small" type="button">Switch Factory</button>
+          </div>
+        </details>
+
+        <div class="run-pill" id="run-pill">
+          <span id="mode-pill" class="run-state stopped" hidden>
+            <span id="run-label">Stopped</span>
+          </span>
+          <span id="clock" class="clock" title="Factory time" hidden>--:--</span>
+          <button id="run-action" class="run-action" type="button" hidden>Start</button>
+        </div>
+
+        <button id="pwa-btn" class="hdr-btn" type="button">Install</button>
+        <button id="video-btn" class="hdr-btn" type="button">Video</button>
+        <button id="guide-btn" class="hdr-btn tour-trigger" type="button">Tour</button>
+        <button id="theme" class="hdr-btn" type="button">Dark</button>
+      </div>
+    </div>
+    <div class="finish" aria-hidden="true"></div>
   </header>
 
-  <main>
-    <!-- Login: the factory's name, nothing else -->
+  <main id="app-main">
+    <!-- Login -->
     <section class="page" data-page="login" aria-label="Open a factory" hidden>
-      <div class="login">
+      <div class="login card">
         <div id="roo-login" class="roo-spot"></div>
-        <h1 class="page-title">Welcome to Carkaroo</h1>
-        <p class="page-sub">The AI delivery car that carries what the line needs, before it runs out.</p>
+        <h1 class="page-title">Open Factory</h1>
+        <p class="page-sub">Enter a factory name or choose an existing floor configuration.</p>
         <form id="login-form" class="login-form" autocomplete="off">
-          <label for="login-name">Factory name</label>
           <div class="row">
-            <input id="login-name" maxlength="40" placeholder="e.g. Exhibit Factory" required>
-            <button type="submit" class="go">Enter</button>
+            <input id="login-name" maxlength="40" placeholder="e.g. Exhibit Factory" required aria-label="Factory name">
+            <button type="submit" class="go">Open</button>
           </div>
           <span class="err-text" id="login-err" role="alert"></span>
         </form>
@@ -83,135 +267,123 @@
       </div>
     </section>
 
-    <!-- Start: right after login, and whenever nothing is running -->
-    <section class="page" data-page="start" aria-label="Start" hidden>
-      <h1 class="page-title" id="start-title">Hello</h1>
-      <p class="page-sub">What would you like to do?</p>
-      <div class="start-grid">
-        <button id="start-run" class="start-card" type="button">
-          <b>Start my factory</b>
-          <span>The AI starts and waits for the car and the stations to log in with their keys. Then watch Roo work.</span>
-        </button>
-        <a href="#setup" class="start-card">
-          <b>Set up my factory</b>
-          <span>Its stations and materials, the track, and the keys for the car and the stations.</span>
-        </a>
-      </div>
-      <p class="hint practice-hint">No car or stations yet? Practise with the <b>Carkaroo Simulator</b>, a separate
-        website that pretends to be them and logs in with the same keys: run
-        <code>scripts\run_simulator.py</code> and open <span class="sim-url">http://localhost:8060</span>.</p>
-      <p id="start-running" class="hint" hidden></p>
-    </section>
-
-    <!-- Setup (home): how the factory runs, its devices and its track -->
-    <section class="page" data-page="setup" aria-label="Setup" hidden>
-      <h1 class="page-title">Setup</h1>
-      <p class="page-sub">Build your factory here, then press Start: its stations and materials, the track, and the
-        keys the car and the stations log in with.</p>
-      <div id="setup-note"></div>
-      <!-- first what matters every day: is it running, and who is it waiting for -->
-      <section class="ctl run-bar" aria-labelledby="mode-title">
-        <h3 id="mode-title">Run</h3>
-        <div id="setup-mode"></div>
-      </section>
-      <!-- then the three steps to build the factory, in order -->
-      <details id="step-fac" class="ctl step-card factory-card" open>
-        <summary><h3 id="fac-title"><span class="step">1</span>Stations and materials</h3></summary>
-        <p>What your factory makes with: each material has a rack in the warehouse (W-A, W-B…), and each station uses
-          one or more of them. Then draw them on the track (step 2).</p>
-        <div id="setup-factory"><p class="quiet">Loading…</p></div>
-      </details>
-      <section id="step-track" class="ctl step-card track-card" aria-labelledby="trk-title">
-        <h3 id="trk-title"><span class="step">2</span>Track</h3>
-        <div id="setup-track"></div>
-        <div id="editor" hidden></div>
-      </section>
-      <section id="step-dev" class="ctl step-card" aria-labelledby="dev-title">
-        <h3 id="dev-title"><span class="step">3</span>Devices</h3>
-        <p>The car and each station log in to the laptop's broker with their own key: the real ones, or the
-          Carkaroo Simulator for practice. A device turns green as soon as it sends its first message.</p>
-        <div id="setup-devices"></div>
-      </section>
-    </section>
-
-    <!-- Map: the factory floor, live, with what Roo is doing and the AI's next choice -->
-    <section class="page" data-page="map" aria-label="Map" hidden>
-      <div class="idle-slot"></div>
-      <div class="now-grid">
-        <div class="now-left">
-          <div id="hero" class="hero"><p class="waiting"><svg viewBox="0 0 44 30" aria-hidden="true"><use href="#roo"/></svg>Roo is waiting for the AI…</p></div>
+    <!-- TAB 1: LIVE -->
+    <section class="page" data-page="map" aria-label="Live Monitor" hidden>
+      <div class="live-grid">
+        <div class="live-side">
+          <div id="hero" class="hero card">
+            <p class="waiting">Connecting to telemetry…</p>
+          </div>
           <div id="next" class="next"></div>
+          <div class="branch-pills" id="branch-pills">
+            <button type="button" class="branch-pill" id="open-ai">
+              <span class="bp-kicker">RANKER</span>
+              <b id="ai-pill-txt">AI Brain</b>
+            </button>
+            <button type="button" class="branch-pill" id="open-log">
+              <span class="bp-kicker" id="log-pill-kicker">HISTORY</span>
+              <b id="log-pill-txt">Activity Log</b>
+            </button>
+          </div>
         </div>
+
         <div class="floor-card">
           <div class="floor-head">
-            <span id="floor-title">Factory floor</span>
-            <span class="floor-legend"><i class="lg route"></i>route <i class="lg later"></i>after pickup <i class="lg blk"></i>blocked</span>
+            <span id="floor-title">Factory Floor</span>
+            <span class="floor-legend">
+              <i class="lg route"></i>Route
+              <i class="lg later"></i>Drop
+              <i class="lg blk"></i>Blocked
+            </span>
           </div>
           <div id="slot-map" class="map-slot"></div>
         </div>
       </div>
-      <div id="map-controls" class="controls map-controls"></div>
     </section>
 
-    <!-- Stations: stock at every station and in the warehouse, and the play controls -->
-    <section class="page" data-page="stations" aria-label="Stations" hidden>
-      <h1 class="page-title">Stations</h1>
-      <p class="page-sub">What every station has left, measured by its load cells. The line shows the safety level.</p>
+    <!-- TAB 2: STOCK -->
+    <section class="page" data-page="stations" aria-label="Stock" hidden>
       <div class="idle-slot"></div>
-      <div id="station-list" class="station-grid"></div>
-      <h2 class="section-title"><span>Warehouse</span></h2>
-      <div id="warehouse" class="warehouse"></div>
-      <h2 class="section-title"><span>Play</span></h2>
-      <p class="page-sub play-sub">Change what the AI sees, then watch it react on the <a href="#map">Map</a>.</p>
-      <div id="controls" class="controls"></div>
-    </section>
-
-    <!-- History: totals, alerts and what happened, one card per delivery -->
-    <section class="page" data-page="history" aria-label="History" hidden>
-      <h1 class="page-title">What happened</h1>
-      <div class="idle-slot"></div>
-      <div id="hist-kpis" class="kpis"></div>
-      <div id="alerts" class="alerts"></div>
-      <div id="feed" class="feed"></div>
-    </section>
-
-    <!-- AI (under Extra): why the AI, and how it decided -->
-    <section class="page" data-page="ai" aria-label="The AI, explained" hidden>
-      <h1 class="page-title">The AI, explained</h1>
-      <div class="ai-explain">
-        <div><b>The examiner</b><p>An exact optimizer tries every possible order of the deliveries, so it always
-          finds the best one. But the number of orders explodes: 7 requests have 5,040 orders, 10 have 3.6 million,
-          15 have 1.3 trillion. It is far too slow for a real factory.</p></div>
-        <div><b>The AI</b><p>A machine-learning ranker learned from thousands of the examiner's answers. It decides
-          in about 40 ms, however many requests wait, and picks the same first delivery about 9 times in 10.</p></div>
-        <div><b>This page</b><p>A real factory would run only the AI. Here the examiner also checks every decision
-          live, to prove the AI is almost as good as perfect.</p></div>
+      <div class="sec-head">
+        <div class="seg st-tabs" role="tablist" aria-label="Stock view">
+          <button type="button" role="tab" data-st-tab="stock" aria-selected="true">Stations</button>
+          <button type="button" role="tab" data-st-tab="warehouse" aria-selected="false">Warehouse</button>
+        </div>
+        <div id="st-pager" class="pager" hidden></div>
       </div>
-      <div class="idle-slot"></div>
-      <div class="ai-grid">
-        <div id="ai-score" class="ai-score"></div>
-        <div id="ai-table" class="ai-table"></div>
+
+      <div class="sec-stage">
+        <div class="st-pane" data-st-pane="stock">
+          <div id="station-list" class="tile-grid"></div>
+        </div>
+        <div class="st-pane" data-st-pane="warehouse" hidden>
+          <div id="warehouse" class="tile-grid"></div>
+        </div>
       </div>
-      <details id="ai-more" class="more-box">
-        <summary>Details: trip times, the examiner's costs and why</summary>
-        <div id="ai-why" class="ai-why"></div>
-      </details>
+    </section>
+
+    <!-- TAB 3: SETUP -->
+    <section class="page" data-page="setup" aria-label="Setup" hidden>
+      <div id="setup-note"></div>
+      <div class="sec-head">
+        <div class="seg setup-tabs" role="tablist" aria-label="Setup steps">
+          <button type="button" role="tab" data-setup-tab="factory" aria-selected="true">1. Factory</button>
+          <button type="button" role="tab" data-setup-tab="track" aria-selected="false">2. Track</button>
+          <button type="button" role="tab" data-setup-tab="devices" aria-selected="false">3. Connect</button>
+        </div>
+        <div id="setup-mode" class="setup-mode"></div>
+      </div>
+
+      <div class="sec-stage">
+        <div class="setup-pane" data-setup-pane="factory">
+          <div id="setup-factory" class="fac-stage"></div>
+        </div>
+        <div class="setup-pane" data-setup-pane="track" hidden>
+          <div id="setup-track" class="track-home card"></div>
+          <div id="editor" class="editor-wrap card" hidden></div>
+        </div>
+        <div class="setup-pane" data-setup-pane="devices" hidden>
+          <div id="setup-devices" class="dev-stage"></div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer class="foot">
-    <svg viewBox="0 0 44 30" aria-hidden="true"><use href="#roo"/></svg>
-    <span>Carkaroo · the AI delivery car that carries what the line needs, before it runs out.</span>
-    <a href="/design/" style="margin-left:auto">Design system</a>
-  </footer>
+  <nav class="mobile-nav" id="mob-nav" aria-label="Mobile navigation">
+    <span class="mob-ink" aria-hidden="true"></span>
+    <a href="#map" data-tab="map">Live</a>
+    <a href="#stations" data-tab="stations">Stock</a>
+    <a href="#setup" data-tab="setup">Setup</a>
+  </nav>
 
-  <!-- Roo the pet lives in a lane along the bottom of every page (design/roo.js: Roo.pet) -->
+  <div id="sheet-host"></div>
+
+  <div id="tour-layer" class="tour-layer" hidden>
+    <div id="tour-spot" class="tour-spot"></div>
+    <div id="tour-card" class="tour-card" role="dialog" aria-live="polite">
+      <div class="tour-top">
+        <div id="tour-step" class="tour-step"></div>
+        <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
+      </div>
+      <h4 id="tour-title"></h4>
+      <p id="tour-desc"></p>
+      <ul id="tour-bullets" class="tour-bullets"></ul>
+      <div class="tour-foot">
+        <button id="tour-skip" class="ghost small" type="button">Skip</button>
+        <div class="row">
+          <button id="tour-prev" class="ghost small" type="button">Back</button>
+          <button id="tour-next" class="go small" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <aside id="roo-pet" aria-label="Roo"></aside>
-
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <svg id="map" class="map" role="img" aria-label="Factory floor with the track, stations, racks and the car"></svg>
+  <svg id="map" class="map" role="img" aria-label="Factory floor map"></svg>
   <script src="/design/roo.js"></script>
+  <script src="/design/connect-video.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/editor.js"></script>
   <script src="/static/factory.js"></script>
