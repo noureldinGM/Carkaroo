@@ -24,6 +24,8 @@ car (BW20-12F) ─┘        │   ▲             │       factory/ai/request,
 | `factory/car/<car>/cmd` | AI → car | 1 | no | task, reroute, resume, stop, charge |
 | `factory/ai/state` | AI → dashboard | 0 | yes | everything the AI believes about the factory, every 0.5 s |
 | `factory/ai/decision` | AI → dashboard | 1 | yes | the latest decision: ranking, factors, reasons, optimizer check |
+| `factory/ai/layout` | app → cloud dashboard | 1 | yes | active factory track, stations, materials, mode, and `running` flag |
+| `factory/ai/bridge` | broker / app → cloud dashboard | 1 | yes | `1` while the laptop edge broker is bridged online, `0` via LWT or clean stop |
 | `factory/ai/alerts` | AI → dashboard | 1 | no | warehouse low, obstacle, battery, unreachable station |
 | `factory/ai/request` | dashboard / cloud → AI | 1 | no | manual request `{"material": "B", "station": "S3"}` |
 | `factory/warehouse/refill` | dashboard / cloud → AI | 1 | no | a person restocked a rack: `{"material": "A"}` (back to full) or `{"material": "A", "units": 300}`. The warehouse has no sensor; the AI counts every box the car takes |

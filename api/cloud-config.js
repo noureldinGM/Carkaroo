@@ -1,0 +1,39 @@
+"use strict";
+
+function cleanHost(raw) {
+  const trimmed = String(raw || "").trim();
+  const noProto = trimmed.replace(/^(wss?|mqtts?|tls|https?):\/\//i, "");
+  return noProto.split("/")[0].split(":")[0].trim();
+}
+
+module.exports = function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  if (req.method !== "GET") {
+    res.statusCode = 405;
+    res.end(JSON.stringify({ error: "Method not allowed" }));
+    return;
+  }
+
+  const host = cleanHost(process.env.HIVEMQ_HOST);
+  const rawPort = String(process.env.HIVEMQ_WS_PORT || "8884").trim();
+  const parsedPort = Number.parseInt(rawPort, 10);
+  const wsPort = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 8884;
+  const username = String(process.env.HIVEMQ_VIEWER_USERNAME || "").trim();
+  const password = String(process.env.HIVEMQ_VIEWER_PASSWORD || "");
+  const configured = Boolean(host && username && password);
+
+  res.statusCode = 200;
+  res.end(
+    JSON.stringify({
+      cloud_only: true,
+      configured,
+      host: configured ? host : "",
+      ws_port: wsPort,
+      username: configured ? username : "",
+      password: configured ? password : "",
+    })
+  );
+};

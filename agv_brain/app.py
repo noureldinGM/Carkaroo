@@ -58,16 +58,19 @@ class App:
         self.layout: dict = {}
         self.layout_version = 0
         self.seen: dict[str, float] = {}     # device id -> wall time of its last message
+        self._bridge_up: bool | None = None  # live notification from factory/ai/bridge when bridged
         self.key_error: str | None = None    # why the broker could not give the stations keys
         self._lock = threading.RLock()
         bus.subscribe(P.car_status("+"), self._on_device)
         bus.subscribe(P.station_stock("+"), self._on_device)
+        bus.subscribe(P.AI_BRIDGE, self._on_bridge)
         saved = {}
         if state_file and state_file.exists():
             saved = yaml.safe_load(state_file.read_text(encoding="utf-8")) or {}
         if factories.exists(saved.get("factory")):
             self._open(factories.load(saved["factory"]))
-        self._preview()
+        else:
+            self._preview()
         self.dash = DashboardServer(bus, load_context(tracks.track_path(self.track)), host=host, port=port, app=self)
 
     @classmethod
@@ -123,6 +126,7 @@ class App:
             self._sync_broker()
         except ValueError:
             pass                             # opening still works; Setup shows key_error
+        self._preview()
 
     def _sync_broker(self, ids: list[str] | None = None) -> None:
         """Give every station of the open factory a key (stations can be added on the Setup page).
@@ -142,15 +146,14 @@ class App:
         """Open the factory with this name (or make it). Whatever ran before stops."""
         with self._lock:
             factory = factories.open_or_create(name)
-            self.stop_session()
+            self._stop_session(publish=False)
             self._open(factory)
-            self._preview()
             self._save()
             return self.factory_info()
 
     def logout(self) -> None:
         with self._lock:
-            self.stop_session()
+            self._stop_session(publish=False)
             self.factory = None
             self.settings = load_settings()
             self._preview()
@@ -158,6 +161,19 @@ class App:
 
     def factory_info(self) -> dict | None:
         return {"id": self.factory["id"], "name": self.factory["name"]} if self.factory else None
+
+    def layout_message(self, running: bool | None = None) -> dict:
+        return {
+            "layout": self.layout,
+            "layout_version": self.layout_version,
+            "running": self.running if running is None else running,
+            "factory": self.factory_info(),
+            "mode": {"id": self.mode, "name": self.mode_name},
+            "ts": time.time(),
+        }
+
+    def _publish_layout(self, running: bool | None = None) -> None:
+        self.bus.publish(P.AI_LAYOUT, self.layout_message(running=running), qos=1, retain=True)
 
     # -- running -----------------------------------------------------------------
 
@@ -180,6 +196,7 @@ class App:
         except ValueError:                   # a track the factory map cannot read: show the stations only
             self.layout = layout_json(load_context(tracks.track_path("sample"), self.materials))
         self.layout_version += 1
+        self._publish_layout()
 
     def save_factory_settings(self, data) -> list[str]:
         """Save the stations and materials from the Setup page. A running factory restarts
@@ -193,12 +210,25 @@ class App:
             self.settings = load_settings(self.materials)
             problems = self.track_problems()
             if self.session:
-                self.stop_session()
+                self._stop_session(publish=False)
                 if not problems:
                     self._start_session()
             if not self.session:
                 self._preview()
             return problems
+
+    def save_track(self, name: str, raw: dict) -> str:
+        """Save a track from the Setup editor and publish updated layout state."""
+        with self._lock:
+            tid = tracks.save(name, raw)
+            if tid == self.track:
+                if self.session:
+                    self.configure(None, tid, None)
+                else:
+                    self._preview()
+            else:
+                self._publish_layout()
+            return tid
 
     def _start_session(self) -> None:
         self._check_track(self.track)
@@ -215,15 +245,21 @@ class App:
                                          "preview": True}, retain=True)
         if hasattr(self, "dash"):
             self.dash.ctx = self.session.controller.ctx
+        self._publish_layout()
+
+    def _stop_session(self, publish: bool = True) -> None:
+        if self.session:
+            self.session.stop()
+            self.session = None
+            if hasattr(self, "dash"):
+                self.dash.clear()
+            if publish:
+                self._publish_layout()
 
     def stop_session(self) -> None:
         """Stop the running factory (the website and the broker keep running)."""
         with self._lock:
-            if self.session:
-                self.session.stop()
-                self.session = None
-                if hasattr(self, "dash"):
-                    self.dash.clear()
+            self._stop_session(publish=True)
 
     def configure(self, mode: str | None = None, track: str | None = None, speed=None) -> None:
         """Change how the factory runs. A running factory restarts with the change."""
@@ -255,8 +291,10 @@ class App:
                     self.mode, self.track, self.speed = old
                     self._start_session()
                     raise
-            elif self.track != old[1]:
+            elif track is not None or self.track != old[1]:
                 self._preview()
+            else:
+                self._publish_layout()
             self._save()
 
     def run(self, mode: str | None = None, speed=None, track: str | None = None) -> None:
@@ -282,11 +320,17 @@ class App:
     # -- devices -----------------------------------------------------------------
 
     def _on_device(self, topic: str, msg: dict) -> None:
-        device = topic.split("/")[2]
+        device = topic.rsplit("/", 2)[-2]
         if msg.get("state") == "OFFLINE":      # the car's last will, or a stopped simulation
             self.seen.pop(device, None)
         else:
             self.seen[device] = time.time()
+
+    def _on_bridge(self, topic: str, msg) -> None:
+        if isinstance(msg, dict):
+            self._bridge_up = bool(msg.get("online"))
+        else:
+            self._bridge_up = str(msg).strip() in ("1", "true", "True")
 
     def devices(self) -> list[dict]:
         sim_car, sim_stations = MODES[self.mode]
@@ -317,7 +361,8 @@ class App:
                 "track": self.track, "speed": self.speed, "tracks": tracks.list_tracks(),
                 "local": local, "broker": {"ok": b is not None, "error": self.broker_error,
                                            "port": b.port if b else None, "addresses": addrs,
-                                           "secure": b is not None, "bridged": bool(b and b.bridged)},
+                                           "secure": b is not None,
+                                           "bridged": bool(b and b.bridged and self._bridge_up is not False)},
                 "devices": devices}
 
     def new_key(self, device: str) -> str:
@@ -327,8 +372,13 @@ class App:
 
     def stop(self) -> None:
         self.dash.stop()
-        if self.session:
-            self.session.stop()
+        with self._lock:
+            if self.session:
+                self.session.stop()
+                self.session = None
+            self._publish_layout(running=False)
+            self.bus.publish(P.AI_BRIDGE, 0, qos=1, retain=True)
+        self.bus.flush(1.0)
         self.bus.close()
         if self.broker:
             self.broker.stop()

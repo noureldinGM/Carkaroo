@@ -29,6 +29,8 @@ def car_cmd(car: str = "+") -> str:
 
 AI_DECISION = f"{PREFIX}/ai/decision"   # latest decision with reasons (retained)
 AI_STATE = f"{PREFIX}/ai/state"         # what the AI believes about the factory (retained)
+AI_LAYOUT = f"{PREFIX}/ai/layout"       # factory track, stations, materials & run state (retained)
+AI_BRIDGE = f"{PREFIX}/ai/bridge"       # 1 when cloud bridge is online, 0 when offline (retained)
 AI_ALERTS = f"{PREFIX}/ai/alerts"
 AI_REQUEST = f"{PREFIX}/ai/request"     # manual request, e.g. from the dashboard
 SIM_CONTROL = f"{PREFIX}/sim/control"   # simulation only: obstacles, stock changes
@@ -37,10 +39,12 @@ WAREHOUSE_REFILL = f"{PREFIX}/warehouse/refill"  # a person restocked the wareho
 
 def set_prefix(prefix: str) -> None:
     """Use another topic root. Tests use their own, so they never disturb a running factory."""
-    global PREFIX, AI_DECISION, AI_STATE, AI_ALERTS, AI_REQUEST, SIM_CONTROL, WAREHOUSE_REFILL
+    global PREFIX, AI_DECISION, AI_STATE, AI_LAYOUT, AI_BRIDGE, AI_ALERTS, AI_REQUEST, SIM_CONTROL, WAREHOUSE_REFILL
     PREFIX = prefix
     AI_DECISION = f"{PREFIX}/ai/decision"
     AI_STATE = f"{PREFIX}/ai/state"
+    AI_LAYOUT = f"{PREFIX}/ai/layout"
+    AI_BRIDGE = f"{PREFIX}/ai/bridge"
     AI_ALERTS = f"{PREFIX}/ai/alerts"
     AI_REQUEST = f"{PREFIX}/ai/request"
     SIM_CONTROL = f"{PREFIX}/sim/control"

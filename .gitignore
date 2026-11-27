@@ -20,6 +20,10 @@ config/factories/
 # Run logs (readings, decisions, events of each run)
 logs/
 
+# Vercel build output & local CLI state
+dist/
+.vercel/
+
 # Editors / OS / Claude Code worktrees
 .claude/
 .vscode/

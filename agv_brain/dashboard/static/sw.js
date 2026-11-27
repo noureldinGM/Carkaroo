@@ -2,12 +2,13 @@
 // while keeping all /api/* telemetry requests live from the local broker.
 "use strict";
 
-const CACHE = "carkaroo-shell-v8";
+const CACHE = "carkaroo-shell-v9";
 const SHELL = [
   "/",
   "/?pwa=1",
   "/manifest.json",
   "/static/style.css",
+  "/static/vendor/mqtt.min.js",
   "/static/app.js",
   "/static/editor.js",
   "/static/factory.js",
@@ -36,7 +37,7 @@ self.addEventListener("activate", (ev) => {
 
 self.addEventListener("fetch", (ev) => {
   const url = new URL(ev.request.url);
-  if (ev.request.method !== "GET" || url.pathname.startsWith("/api/")) return;
+  if (ev.request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   ev.respondWith(
     fetch(ev.request)
       .then((res) => {

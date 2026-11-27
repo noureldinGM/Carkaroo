@@ -45,6 +45,7 @@ import base64
 import hashlib
 import ipaddress
 import json
+import os
 import re
 import socket
 import threading
@@ -52,7 +53,10 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import yaml
+
 from agv_brain import protocol as P
+from agv_brain.models import CONFIG_DIR
 from agv_brain.simulator import Context
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -73,10 +77,42 @@ def csp(html: bytes = b"") -> str:
     html = html.replace(b"\r\n", b"\n").replace(b"\r", b"\n")   # browsers hash the text with \n line ends
     hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m).digest()).decode()
                       for m in re.findall(rb"<script>(.*?)</script>", html, re.S))
+    ws_port = (os.environ.get("HIVEMQ_WS_PORT") or "8884").strip()
+    wss = "wss://*.hivemq.cloud:8884"
+    if ws_port.isdigit() and ws_port != "8884":
+        wss += f" wss://*.hivemq.cloud:{ws_port}"
     return ("default-src 'self'; script-src 'self' " + hashes + "; "
             f"style-src 'self' 'unsafe-inline' {FONTS_CSS}; font-src 'self' {FONTS_FILES}; "
-            "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+            f"img-src 'self' data:; connect-src 'self' {wss}; object-src 'none'; base-uri 'none'; "
             "form-action 'self'; frame-ancestors 'none'")
+
+
+def _clean_mqtt_host(raw: str) -> str:
+    h = (raw or "").strip()
+    h = re.sub(r"^(wss?|mqtts?|tls|https?)://", "", h, flags=re.I)
+    h = h.split("/", 1)[0].split(":", 1)[0].strip()
+    return h
+
+
+def cloud_config_json() -> dict:
+    """Read-only viewer settings for testing ?cloud=1 on localhost (never exposes bridge write keys)."""
+    host = _clean_mqtt_host(os.environ.get("HIVEMQ_HOST") or "")
+    if not host and (CONFIG_DIR / "mqtt.yaml").exists():
+        cfg = yaml.safe_load((CONFIG_DIR / "mqtt.yaml").read_text(encoding="utf-8")) or {}
+        host = _clean_mqtt_host(str((cfg.get("cloud") or {}).get("host") or ""))
+    raw_port = (os.environ.get("HIVEMQ_WS_PORT") or "8884").strip()
+    ws_port = int(raw_port) if raw_port.isdigit() else 8884
+    user = (os.environ.get("HIVEMQ_VIEWER_USERNAME") or "").strip()
+    password = os.environ.get("HIVEMQ_VIEWER_PASSWORD") or ""
+    configured = bool(host and user and password)
+    return {
+        "cloud_only": False,
+        "configured": configured,
+        "host": host if configured else "",
+        "ws_port": ws_port,
+        "username": user if configured else "",
+        "password": password if configured else "",
+    }
 
 
 def _names() -> set[str]:
@@ -234,6 +270,8 @@ class DashboardServer:
                     return
                 path = self.path.split("?")[0]
                 app = server.app
+                if path == "/api/cloud-config":
+                    return self._json(200, cloud_config_json())
                 if path == "/api/snapshot":
                     with server._lock:
                         data = {"state": server.state, "decision": server.decision}
@@ -375,7 +413,7 @@ class DashboardServer:
                         name = body.get("name") or ""
                         if tracks.taken(name) and not body.get("overwrite"):
                             return self._json(409, {"error": f'A track named "{name}" already exists.', "exists": True})
-                        return self._json(200, {"ok": True, "id": tracks.save(body.get("name") or "", raw)})
+                        return self._json(200, {"ok": True, "id": app.save_track(body.get("name") or "", raw)})
                 except KeyError as exc:
                     return self._json(400, {"error": f"Unknown device {exc}."})
                 except (ValueError, FileNotFoundError) as exc:

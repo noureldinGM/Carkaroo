@@ -102,7 +102,7 @@ class Controller:
     # -- incoming messages -----------------------------------------------------
 
     def on_stock(self, topic: str, msg: dict) -> None:
-        station = topic.split("/")[2]
+        station = topic.rsplit("/", 2)[-2]
         material = msg.get("material")
         with self._lock:
             st = self.state.stations.get(station)

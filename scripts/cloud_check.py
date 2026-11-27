@@ -24,9 +24,32 @@ sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 import yaml  # noqa: E402
 
+from agv_brain.broker import BRAIN, KEYS_FILE, load_keys  # noqa: E402
 from agv_brain.bus import MqttBus  # noqa: E402
 
 TOPIC = "factory/test/ping"
+
+
+def local_credentials(keys_file: Path = KEYS_FILE) -> tuple[str | None, str | None]:
+    """Return (username, key) for the authenticated local broker when devices.local.yaml exists."""
+    if not keys_file.exists():
+        return None, None
+    keys = load_keys([], keys_file)
+    key = keys.get(BRAIN)
+    return (BRAIN, key) if key else (None, None)
+
+
+def connect_local_bus(cfg: dict, keys_file: Path = KEYS_FILE, client_id: str = "capstone-cloud-check-pub",
+                      bus_cls=MqttBus):
+    """Connect to the local Mosquitto broker using `brain`'s key when available."""
+    local_user, local_pw = local_credentials(keys_file)
+    return bus_cls(
+        cfg["local"]["host"],
+        int(cfg["local"]["port"]),
+        client_id=client_id,
+        username=local_user,
+        password=local_pw,
+    )
 
 
 def main() -> None:
@@ -36,12 +59,12 @@ def main() -> None:
     ap.add_argument("--interval", type=float, default=0.5, help="seconds between messages")
     args = ap.parse_args()
 
-    host = (cfg.get("cloud") or {}).get("host")
+    host = str((cfg.get("cloud") or {}).get("host") or "").strip()
     user, password = os.environ.get("HIVEMQ_USERNAME"), os.environ.get("HIVEMQ_PASSWORD")
     if not (host and user and password):
         sys.exit("Set cloud.host in config/mqtt.yaml and the HIVEMQ_USERNAME / HIVEMQ_PASSWORD "
                  "environment variables first.")
-    local = MqttBus(cfg["local"]["host"], int(cfg["local"]["port"]), client_id="capstone-cloud-check-pub")
+    local = connect_local_bus(cfg)
     cloud = MqttBus(host, int(cfg["cloud"].get("port", 8883)), client_id="capstone-cloud-check-sub",
                     username=user, password=password, tls=True)
     arrived: dict[int, float] = {}

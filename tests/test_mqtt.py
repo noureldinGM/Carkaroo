@@ -9,18 +9,31 @@ import uuid
 
 import pytest
 
+from agv_brain.broker import BRAIN, KEYS_FILE, load_keys
 from agv_brain.bus import MqttBus, filter_covers
+
+
+def _connect_broker(client_id: str) -> MqttBus:
+    if KEYS_FILE.exists():
+        keys = load_keys([], KEYS_FILE)
+        try:
+            return MqttBus(client_id=client_id, username=BRAIN, password=keys.get(BRAIN), connect_timeout=1.5)
+        except ConnectionError:
+            pass
+    return MqttBus(client_id=client_id, connect_timeout=1.5)
 
 
 def _broker_up() -> bool:
     try:
         with socket.create_connection(("localhost", 1883), timeout=0.5):
-            return True
+            pass
+        _connect_broker(f"probe-{uuid.uuid4().hex[:6]}").close()
+        return True
     except OSError:
         return False
 
 
-needs_broker = pytest.mark.skipif(not _broker_up(), reason="no MQTT broker on localhost:1883")
+needs_broker = pytest.mark.skipif(not _broker_up(), reason="no accessible MQTT broker on localhost:1883")
 
 
 def test_filter_covers():
@@ -33,9 +46,10 @@ def test_filter_covers():
 
 @needs_broker
 def test_overlapping_subscriptions_deliver_once():
-    root = f"test-{uuid.uuid4().hex[:8]}"
-    sub = MqttBus(client_id=f"{root}-sub")
-    pub = MqttBus(client_id=f"{root}-pub")
+    tag = uuid.uuid4().hex[:8]
+    root = f"factory/test-{tag}"
+    sub = _connect_broker(f"{tag}-sub")
+    pub = _connect_broker(f"{tag}-pub")
     got_exact, got_wild = [], []
     sub.subscribe(f"{root}/car/AGV-1/event", lambda t, p: got_exact.append(p))
     sub.subscribe(f"{root}/car/+/event", lambda t, p: got_wild.append(p))
@@ -54,9 +68,10 @@ def test_factory_over_mqtt_counts_each_box_once():
     from agv_brain import protocol
     from agv_brain.factory_sim import FactorySim
 
-    root = f"test-{uuid.uuid4().hex[:8]}"
+    tag = uuid.uuid4().hex[:8]
+    root = f"factory/test-{tag}"
     protocol.set_prefix(root)  # its own topics: a factory running on the same broker is not disturbed
-    bus = MqttBus(client_id=f"{root}-sim")
+    bus = _connect_broker(f"{tag}-sim")
     sim = FactorySim(policy="ml", speed=60, bus=bus, log=False)
     try:
         end = time.monotonic() + 40

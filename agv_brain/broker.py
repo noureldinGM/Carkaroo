@@ -175,7 +175,9 @@ def build_config(port: int, cloud: dict, folder: Path, secure: bool = True) -> t
     else:
         lines += ["allow_anonymous true"]
     user, password = os.environ.get("HIVEMQ_USERNAME"), os.environ.get("HIVEMQ_PASSWORD")
-    bridged = bool(cloud.get("host") and user and password)
+    raw_host = str(cloud.get("host") or "").strip()
+    host = re.sub(r"^(wss?|mqtts?|tls|https?)://", "", raw_host, flags=re.I).split("/", 1)[0].split(":", 1)[0].strip()
+    bridged = bool(host and user and password)
     if bridged:
         import certifi
         ca = folder / "ca.pem"
@@ -183,7 +185,7 @@ def build_config(port: int, cloud: dict, folder: Path, secure: bool = True) -> t
         lines += [
             "",
             "connection capstone-cloud",
-            f"address {cloud['host']}:{cloud.get('port', 8883)}",
+            f"address {host}:{cloud.get('port', 8883)}",
             f"remote_username {user}",
             f"remote_password {password}",
             f"remote_clientid capstone-laptop-{socket.gethostname().lower()}",
@@ -192,7 +194,9 @@ def build_config(port: int, cloud: dict, folder: Path, secure: bool = True) -> t
             "bridge_insecure false",
             "try_private false",
             "cleansession true",
-            "notifications false",
+            "notifications true",
+            "notifications_local_only false",
+            "notification_topic factory/ai/bridge",
             "start_type automatic",
             "topic factory/# out 1",
             "topic factory/ai/request in 1",
@@ -249,14 +253,15 @@ class Broker:
     def _write_files(self) -> None:
         pw = self.folder / "passwords"
         allowed = [BRAIN, *self.devices]     # only current devices may log in
-        pw.write_text("".join(f"{u}:{self.keys[u]}\n" for u in allowed if self.keys.get(u)), encoding="utf-8")
+        pw.write_text("".join(f"{u}:{self.keys[u]}\n" for u in allowed if self.keys.get(u)),
+                      encoding="utf-8", newline="\n")
         tool = find_tool("mosquitto_passwd")
         if not tool:
             raise RuntimeError("mosquitto_passwd was not found next to Mosquitto")
         subprocess.run([tool, "-U", str(pw)], check=True, capture_output=True)   # hash the keys in place
-        (self.folder / "acl").write_text(acl_text(self.car_ids, self.stations), encoding="utf-8")
+        (self.folder / "acl").write_text(acl_text(self.car_ids, self.stations), encoding="utf-8", newline="\n")
         text, self.bridged = build_config(self.port, self.cloud, self.folder)
-        (self.folder / "mosquitto.conf").write_text(text, encoding="utf-8")
+        (self.folder / "mosquitto.conf").write_text(text, encoding="utf-8", newline="\n")
 
     def start(self, timeout: float = 5.0) -> bool:
         exe = find_tool("mosquitto")

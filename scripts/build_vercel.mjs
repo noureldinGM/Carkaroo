@@ -1,0 +1,68 @@
+// Assemble Vercel static output (dist/) from the single-source-of-truth dashboard & design folders.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const STATIC_SRC = path.join(ROOT, "agv_brain", "dashboard", "static");
+const DESIGN_SRC = path.join(ROOT, "design");
+const OUT = path.join(ROOT, "dist");
+
+// Match server.py's allowlist of web file types (never copy Python scripts or secret files)
+const ALLOWED_EXT = new Set([".html", ".js", ".css", ".svg", ".json", ".png", ".jpg", ".md"]);
+
+function copyFiltered(srcDir, dstDir) {
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const srcPath = path.join(srcDir, entry.name);
+    const dstPath = path.join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === "print") continue;
+      copyFiltered(srcPath, dstPath);
+    } else if (entry.isFile() && ALLOWED_EXT.has(path.extname(entry.name).toLowerCase())) {
+      fs.copyFileSync(srcPath, dstPath);
+    }
+  }
+}
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+// Root entry & PWA files
+for (const rootFile of ["index.html", "manifest.json", "sw.js"]) {
+  fs.copyFileSync(path.join(STATIC_SRC, rootFile), path.join(OUT, rootFile));
+}
+
+// /static/* and /design/*
+copyFiltered(STATIC_SRC, path.join(OUT, "static"));
+copyFiltered(DESIGN_SRC, path.join(OUT, "design"));
+
+// Ensure vendor/mqtt.min.js is present with pinned SHA-256 integrity (local copy first; verified fetch fallback for API uploads)
+const MQTT_OUT = path.join(OUT, "static", "vendor", "mqtt.min.js");
+const MQTT_SHA256 = "0d5d035815d2a462e6edf0f86ab91f7a5d563a36b40e9760e4ee452618f7c45e";
+if (!fs.existsSync(MQTT_OUT)) {
+  fs.mkdirSync(path.dirname(MQTT_OUT), { recursive: true });
+  const res = await fetch("https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js");
+  if (!res.ok) throw new Error(`Failed to fetch mqtt.min.js: HTTP ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  const actual = crypto.createHash("sha256").update(buf).digest("hex");
+  if (actual !== MQTT_SHA256) throw new Error(`mqtt.min.js SHA-256 mismatch: ${actual}`);
+  fs.writeFileSync(MQTT_OUT, buf);
+}
+
+// Verify inline <script> hashes match vercel.json Content-Security-Policy
+const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
+const cspHeader = vercelCfg.headers
+  ?.flatMap((h) => h.headers || [])
+  .find((h) => h.key.toLowerCase() === "content-security-policy")?.value || "";
+
+const indexHtml = fs.readFileSync(path.join(STATIC_SRC, "index.html"), "utf8").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+for (const match of indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+  const sha = `'sha256-${crypto.createHash("sha256").update(Buffer.from(match[1], "utf8")).digest("base64")}'`;
+  if (!cspHeader.includes(sha)) {
+    throw new Error(`Missing inline script hash ${sha} in vercel.json Content-Security-Policy`);
+  }
+}
+
+console.log("Built Vercel static bundle into dist/");

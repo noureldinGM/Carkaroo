@@ -186,7 +186,7 @@ class MqttBus:
                 print(f"[mqtt] handler error on {msg.topic}: {exc!r}")
 
     def publish(self, topic: str, payload: dict, qos: int = 0, retain: bool = False) -> None:
-        self.client.publish(topic, json.dumps(payload), qos=qos, retain=retain)
+        self._last_pub = self.client.publish(topic, json.dumps(payload), qos=qos, retain=retain)
 
     def subscribe(self, pattern: str, handler: Handler) -> None:
         with self._lock:
@@ -205,6 +205,12 @@ class MqttBus:
             self._subs = [(p, h) for p, h in self._subs if h is not handler]
 
     def flush(self, timeout: float = 5.0) -> None:
+        info = getattr(self, "_last_pub", None)
+        if info is not None:
+            try:
+                info.wait_for_publish(timeout=min(timeout, 2.0))
+            except (ValueError, RuntimeError):
+                pass
         time.sleep(0.2)
 
     def close(self) -> None:

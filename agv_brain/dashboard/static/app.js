@@ -25,6 +25,7 @@ const PAGES = ["login", "map", "stations", "setup"];
 const LIVE = new Set(["stations"]);
 
 let layout = null;
+let layoutSig = "";
 let simCar = false;
 let simStations = false;
 let layoutVersion = -1;
@@ -32,12 +33,66 @@ let page = "";
 let factory = null;
 let running = false;
 let local = true;
+let cloudMode = new URLSearchParams(location.search).get("cloud") === "1";
 let nodes = {};
 let map = {};
 const obstacles = new Map();
 let lastTs = 0;
 let lastSnap = null;
 let bootDone = false;
+
+const DEFAULT_LAYOUT = {
+  nodes: [
+    { id: "W-A", x: 0, y: 0, type: "rack", out: "N" },
+    { id: "W-B", x: 100, y: 0, type: "rack", out: "N" },
+    { id: "W-C", x: 200, y: 0, type: "rack", out: "N" },
+    { id: "J1", x: 0, y: 50, type: "junction", out: null },
+    { id: "J2", x: 100, y: 50, type: "junction", out: null },
+    { id: "J3", x: 200, y: 50, type: "junction", out: null },
+    { id: "J4", x: 300, y: 50, type: "junction", out: null },
+    { id: "S1", x: 400, y: 50, type: "station", out: "E" },
+    { id: "HOME", x: 0, y: 100, type: "dock", out: "S" },
+    { id: "J5", x: 100, y: 100, type: "junction", out: null },
+    { id: "J6", x: 200, y: 100, type: "junction", out: null },
+    { id: "J7", x: 300, y: 100, type: "junction", out: null },
+    { id: "S2", x: 400, y: 100, type: "station", out: "E" },
+    { id: "S3", x: 100, y: 150, type: "station", out: "S" },
+    { id: "S4", x: 300, y: 150, type: "station", out: "S" },
+  ],
+  edges: [
+    ["HOME", "J1"], ["J1", "J2"], ["J1", "W-A"], ["J2", "J3"], ["J2", "J5"], ["J2", "W-B"],
+    ["J3", "J4"], ["J3", "J6"], ["J3", "W-C"], ["J4", "J7"], ["J4", "S1"], ["J5", "J6"],
+    ["J5", "S3"], ["J6", "J7"], ["J7", "S2"], ["J7", "S4"],
+  ],
+  materials: {
+    A: { name: "Steel bolts", rack: "W-A", box: 20, full: 500 },
+    B: { name: "Plastic housings", rack: "W-B", box: 15, full: 400 },
+    C: { name: "Copper wire", rack: "W-C", box: 10, full: 300 },
+  },
+  stations: {
+    S1: { name: "Assembly line 1", criticality: 3, materials: ["A", "B"] },
+    S2: { name: "Assembly line 2", criticality: 2, materials: ["A", "C"] },
+    S3: { name: "Packaging", criticality: 2, materials: ["B", "C"] },
+    S4: { name: "Quality lab", criticality: 1, materials: ["C"] },
+  },
+  dock: "HOME",
+  warehouse_low_boxes: 3,
+};
+
+const cloudState = {
+  configured: true,
+  mqttConnected: false,
+  bridgeState: null,
+  livePulseSeen: false,
+  running: false,
+  factory: null,
+  mode: { id: "real", name: "Real factory" },
+  layout: null,
+  layoutVersion: 0,
+  state: null,
+  decision: null,
+  error: "",
+};
 
 let stTab = "stock";
 let stPage = 0;
@@ -61,7 +116,21 @@ try {
 
 // ---------- Universal Modal / Slide-Up Sheet ----------
 function openSheet(titleHtml, bodyHtml, wireFn, kind = "custom") {
+  const existingBox = kind !== "custom" && activeSheetKind === kind ? $("#sheet-host .sheet-box") : null;
   activeSheetKind = kind;
+  if (existingBox) {
+    const h3 = existingBox.querySelector(".sheet-head h3");
+    const oldBody = existingBox.querySelector("#sheet-body");
+    if (h3) setHtml(h3, titleHtml);
+    if (oldBody) {
+      const freshBody = document.createElement("div");
+      freshBody.id = "sheet-body";
+      freshBody.innerHTML = bodyHtml;
+      oldBody.replaceWith(freshBody);
+      if (wireFn) wireFn(freshBody);
+    }
+    return;
+  }
   const host = $("#sheet-host");
   host.innerHTML = `
     <div class="sheet-backdrop" id="sheet-bg">
@@ -75,7 +144,7 @@ function openSheet(titleHtml, bodyHtml, wireFn, kind = "custom") {
     </div>`;
   $("#sheet-close").addEventListener("click", closeSheet);
   $("#sheet-bg").addEventListener("click", (ev) => { if (ev.target.id === "sheet-bg") closeSheet(); });
-  if (wireFn) wireFn(host.querySelector(".sheet-box"));
+  if (wireFn) wireFn(host.querySelector("#sheet-body"));
 }
 function closeSheet() {
   activeSheetKind = null;
@@ -198,7 +267,17 @@ function renderRoo(d) {
     return;
   }
   rooPet.show();
-  if (!d.running) { rooLogo.set("asleep"); rooPet.set("asleep", "Press Start in the top bar when ready."); return; }
+  if (!d.running) {
+    rooLogo.set("asleep");
+    const msg = cloudMode && d.cloud
+      ? (!d.cloud.configured ? "Cloud viewer needs HiveMQ credentials."
+        : !d.cloud.connected ? "Connecting to HiveMQ Cloud…"
+        : !d.cloud.bridge ? "Edge laptop is offline right now."
+        : "Edge laptop is online — waiting for Start.")
+      : "Press Start in the top bar when ready.";
+    rooPet.set("asleep", msg);
+    return;
+  }
   const r = Roo.read(d, rooMem);
   rooLogo.set(r.mood);
   rooPet.set(r.mood, ["asleep", "shocked", "sad"].includes(r.mood) ? r.say : pageLine(d, r));
@@ -443,58 +522,74 @@ $("#video-btn").addEventListener("click", () => {
 });
 
 const LiveTour = (() => {
-  const STEPS = [
-    {
-      sel: "#logo",
-      title: "Carkaroo Control Room",
-      desc: "Organized into three zero-scroll workspaces so every metric stays immediately visible.",
-      bullets: [
-        "Click the <b>Carkaroo</b> wordmark anytime to revisit the scroll-track project overview.",
-        "Triple-click the checkered finish line to watch Roo run a lap.",
-      ],
-    },
-    {
-      sel: "#run-pill",
-      title: "Master Start & Stop",
-      desc: "Single master control for the factory AI dispatcher.",
-      bullets: [
-        "Press <b>Start</b> on the laptop to wake up the Mosquitto broker and AI loop.",
-        "Status switches live between <b>Stopped</b> and <b>Running</b>.",
-      ],
-    },
-    {
-      sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="map"]' : '.tabs a[data-tab="map"]',
-      page: "map",
-      title: "1. Live Telemetry & Floor",
-      desc: "Real-time car position, battery gauge, and active route.",
-      bullets: [
-        "<b>Yellow band</b> shows the active route; <b>red dashes</b> mark blocked tape.",
-        "Open <b>AI Brain</b> or <b>Activity Log</b> cards to inspect ML scores and trip history.",
-      ],
-    },
-    {
-      sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="stations"]' : '.tabs a[data-tab="stations"]',
-      page: "stations",
-      title: "2. Stock & Warehouse",
-      desc: "Compact 2x2 station cards with live progress bars.",
-      bullets: [
-        "Tap any station card to inspect exact seconds-to-empty or send a manual box order.",
-        "Use the <b>Warehouse</b> switch to refill racks.",
-      ],
-    },
-    {
-      sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="setup"]' : '.tabs a[data-tab="setup"]',
-      page: "setup",
-      setupTab: "factory",
-      title: "3. Factory, Track & Keys",
-      desc: "Configure stations, draw your 10 cm floor tape, and pair devices.",
-      bullets: [
-        "<b>1. Factory</b>: Edit station priorities, bin capacities, and burn rates.",
-        "<b>2. Track</b>: Draw and validate your 19 mm black tape layout.",
-        "<b>3. Connect</b>: Copy secret MQTT keys for Simulator (:8060) or BW20-12F boards.",
-      ],
-    },
-  ];
+  function activeSteps() {
+    const base = [
+      {
+        sel: "#logo",
+        title: cloudMode ? "Carkaroo Live Cloud Viewer" : "Carkaroo Control Room",
+        desc: "Organized into zero-scroll workspaces so every factory metric stays immediately visible.",
+        bullets: [
+          "Click the <b>Carkaroo</b> wordmark anytime to explore the scroll-track project overview.",
+          "Triple-click the checkered finish line to watch Roo run a lap.",
+        ],
+      },
+      cloudMode ? {
+        sel: "#run-pill",
+        title: "Live Edge Bridge Status",
+        desc: "Real-time MQTT over WebSockets mirror of the edge laptop.",
+        bullets: [
+          "Streams live state from HiveMQ Cloud in read-only viewer mode.",
+          "Automatically detects whether the edge laptop is <b>Live</b>, on <b>Standby</b>, or <b>Offline</b>.",
+        ],
+      } : {
+        sel: "#run-pill",
+        title: "Master Start & Stop",
+        desc: "Single master control for the factory AI dispatcher.",
+        bullets: [
+          "Press <b>Start</b> on the laptop to wake up the Mosquitto broker and AI loop.",
+          "Status switches live between <b>Stopped</b> and <b>Running</b>.",
+        ],
+      },
+      {
+        sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="map"]' : '.tabs a[data-tab="map"]',
+        page: "map",
+        title: "1. Live Telemetry & Floor",
+        desc: "Real-time car position, battery gauge, and active route.",
+        bullets: [
+          "<b>Yellow band</b> shows the active route; <b>red dashes</b> mark blocked tape.",
+          "Open <b>AI Brain</b> or <b>Activity Log</b> cards to inspect ML scores and trip history.",
+        ],
+      },
+      {
+        sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="stations"]' : '.tabs a[data-tab="stations"]',
+        page: "stations",
+        title: "2. Stock & Warehouse",
+        desc: "Compact 2x2 station cards with live progress bars.",
+        bullets: cloudMode ? [
+          "Tap any station card to inspect bin levels, safety thresholds, and exact seconds-to-empty.",
+          "Switch to <b>Warehouse</b> to monitor live rack box inventory.",
+        ] : [
+          "Tap any station card to inspect exact seconds-to-empty or send a manual box order.",
+          "Use the <b>Warehouse</b> switch to refill racks.",
+        ],
+      },
+    ];
+    if (!cloudMode) {
+      base.push({
+        sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="setup"]' : '.tabs a[data-tab="setup"]',
+        page: "setup",
+        setupTab: "factory",
+        title: "3. Factory, Track & Keys",
+        desc: "Configure stations, draw your 10 cm floor tape, and pair devices.",
+        bullets: [
+          "<b>1. Factory</b>: Edit station priorities, bin capacities, and burn rates.",
+          "<b>2. Track</b>: Draw and validate your 19 mm black tape layout.",
+          "<b>3. Connect</b>: Copy secret MQTT keys for Simulator (:8060) or BW20-12F boards.",
+        ],
+      });
+    }
+    return base;
+  }
   let idx = -1;
   const layer = () => $("#tour-layer"), spot = () => $("#tour-spot"), card = () => $("#tour-card");
 
@@ -505,8 +600,9 @@ const LiveTour = (() => {
   }
 
   function place() {
-    if (idx < 0) return;
-    const step = STEPS[idx];
+    const steps = activeSteps();
+    if (idx < 0 || idx >= steps.length) return;
+    const step = steps[idx];
     const el = targetEl(step);
     const pad = 6, vw = innerWidth, vh = innerHeight;
     const r = el ? el.getBoundingClientRect() : { left: vw / 2 - 40, top: vh / 2 - 20, width: 80, height: 40 };
@@ -530,20 +626,22 @@ const LiveTour = (() => {
   }
 
   function show(i) {
+    const steps = activeSteps();
+    if (i < 0 || i >= steps.length) return;
     closeSheet();
     idx = i;
-    const step = STEPS[idx];
+    const step = steps[idx];
     if (step.page && factory && page !== step.page) { location.hash = `#${step.page}`; route(); }
-    if (step.setupTab) setSetupTab(step.setupTab);
+    if (step.setupTab && !cloudMode) setSetupTab(step.setupTab);
     layer().hidden = false;
     layer().classList.add("active");
-    $("#tour-step").textContent = `Step ${idx + 1} / ${STEPS.length}`;
-    $("#tour-dots").innerHTML = STEPS.map((_, k) => `<i class="${k === idx ? "on" : ""}"></i>`).join("");
+    $("#tour-step").textContent = `Step ${idx + 1} / ${steps.length}`;
+    $("#tour-dots").innerHTML = steps.map((_, k) => `<i class="${k === idx ? "on" : ""}"></i>`).join("");
     $("#tour-title").textContent = step.title;
     $("#tour-desc").textContent = step.desc;
     $("#tour-bullets").innerHTML = (step.bullets || []).map((b) => `<li>${b}</li>`).join("");
     $("#tour-prev").hidden = idx === 0;
-    $("#tour-next").textContent = idx === STEPS.length - 1 ? "Finish" : "Next";
+    $("#tour-next").textContent = idx === steps.length - 1 ? "Finish" : "Next";
     requestAnimationFrame(() => requestAnimationFrame(place));
   }
 
@@ -558,17 +656,18 @@ const LiveTour = (() => {
   $("#tour-skip").addEventListener("click", close);
   $("#tour-prev").addEventListener("click", () => { if (idx > 0) show(idx - 1); });
   $("#tour-next").addEventListener("click", () => {
-    if (idx < STEPS.length - 1) show(idx + 1); else close();
+    const steps = activeSteps();
+    if (idx < steps.length - 1) show(idx + 1); else close();
   });
   window.addEventListener("resize", place);
 
   return {
     close,
     maybeAutoStart() {
-      if (!factory || page === "overview" || page === "login") return;
+      if (cloudMode || !factory || page === "overview" || page === "login") return;
       let done = false;
       try { done = localStorage.getItem("carkaroo-tour-v4") === "1"; } catch (e) {}
-      if (!done && idx < 0) setTimeout(() => { if (factory && page !== "overview" && idx < 0) show(0); }, 500);
+      if (!done && idx < 0) setTimeout(() => { if (!cloudMode && factory && page !== "overview" && idx < 0) show(0); }, 500);
     },
   };
 })();
@@ -603,6 +702,9 @@ async function post(url, body) {
   return r.ok;
 }
 async function postJson(url, body) {
+  if (cloudMode) {
+    return { ok: false, status: 403, data: { error: "Read-only cloud viewer mode." } };
+  }
   let r;
   try {
     r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -658,6 +760,13 @@ function markEntered() {
 
 function wanted() {
   let want = location.hash.slice(1);
+  if (cloudMode) {
+    if (want === "overview" || want.startsWith("lp-")) return "overview";
+    if (want === "ai") { setTimeout(() => openAISheet(), 60); return "map"; }
+    if (want === "history") { setTimeout(() => openLogSheet(), 60); return "map"; }
+    if (want === "stations") return "stations";
+    return "map";
+  }
   if ((!want && !isStandalonePwa()) || want === "overview" || want.startsWith("lp-")) return "overview";
   if (want === "enter") return factory ? "map" : "login";
   if (want === "now" || want === "try" || want === "start") want = "map";
@@ -666,6 +775,40 @@ function wanted() {
   if (PAGES.includes(want)) return !factory ? "login" : want;
   if (!factory) return "login";
   return "map";
+}
+
+function renderCloudBanner(d) {
+  const bar = $("#cloud-banner");
+  if (!bar) return;
+  if (!cloudMode || !d || !d.cloud || page === "overview") {
+    bar.hidden = true;
+    return;
+  }
+  const c = d.cloud;
+  if (c.configured && c.connected && c.bridge && d.running) {
+    bar.hidden = true;
+    return;
+  }
+  let offline = false, title = "", sub = "";
+  if (!c.configured) {
+    offline = true;
+    title = "Cloud Viewer Not Configured";
+    sub = "Set HIVEMQ_HOST, HIVEMQ_VIEWER_USERNAME, and HIVEMQ_VIEWER_PASSWORD in environment variables.";
+  } else if (!c.connected) {
+    offline = Boolean(c.error);
+    title = c.error ? "HiveMQ Cloud Connection Issue" : "Connecting to HiveMQ Cloud…";
+    sub = c.error ? esc(c.error) : "Opening secure MQTT over WebSockets stream (wss://:8884/mqtt).";
+  } else if (!c.bridge) {
+    offline = true;
+    title = "Edge Laptop Offline";
+    sub = "localhost:8050 is closed or disconnected from HiveMQ Cloud. Showing last synced floor layout.";
+  } else {
+    title = "Edge Laptop Online · Dispatcher Stopped";
+    sub = "Connected to localhost:8050 via HiveMQ Cloud. Press Start on the laptop to stream live telemetry.";
+  }
+  bar.hidden = false;
+  bar.className = `cloud-banner${offline ? " offline" : ""}`;
+  setHtml(bar, `<div><b>${title}</b><span class="cb-sub">${sub}</span></div><span class="cloud-ro-tag">Read-Only Viewer</span>`);
 }
 
 function route() {
@@ -679,6 +822,7 @@ function route() {
     document.body.classList.remove("booting");
     document.body.classList.add("on-landing");
     $("#landing").hidden = false;
+    renderCloudBanner(lastSnap);
     if (location.hash.startsWith("#lp-")) {
       const sec = document.getElementById(location.hash.slice(1));
       if (sec) requestAnimationFrame(() => sec.scrollIntoView({ behavior: "smooth" }));
@@ -700,16 +844,16 @@ function route() {
   if (`#${page}` !== location.hash) history.replaceState(null, "", `#${page}`);
   if (page !== before && before && before !== "overview") setTimeout(rooVisit, 40);
   document.body.classList.remove("booting");
-  document.body.classList.toggle("logged-out", !factory);
+  document.body.classList.toggle("logged-out", !cloudMode && !factory);
   document.querySelectorAll(".page").forEach((s) => { s.hidden = s.dataset.page !== page; });
   document.querySelectorAll(".tabs a, .mobile-nav a").forEach((a) =>
     a.dataset.tab === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   requestAnimationFrame(moveTabInks);
   placeMap();
   showIdle();
-  if (page === "login") loadFactories();
+  if (!cloudMode && page === "login") loadFactories();
   render(lastSnap);
-  if (page === "setup") loadSetup();
+  if (!cloudMode && page === "setup") loadSetup();
   LiveTour.maybeAutoStart();
 }
 window.addEventListener("hashchange", route);
@@ -743,8 +887,26 @@ function placeMap() {
 
 // Single Start control lives in header (#run-action); idle card informs without duplicate Start button
 function showIdle() {
+  let title = "Factory is Stopped";
+  let sub = local ? "Use Start in the top bar to activate live bin telemetry." : "Start the factory from the laptop server.";
+  if (cloudMode && lastSnap && lastSnap.cloud) {
+    const c = lastSnap.cloud;
+    if (!c.configured) {
+      title = "Cloud Viewer Not Configured";
+      sub = "Configure HiveMQ Cloud WebSocket viewer credentials to stream live stock levels.";
+    } else if (!c.connected) {
+      title = c.error ? "Cloud Stream Disconnected" : "Connecting to HiveMQ Cloud…";
+      sub = c.error ? esc(c.error) : "Establishing secure WebSocket subscription to factory/ai/#.";
+    } else if (!c.bridge) {
+      title = "Edge Laptop Offline";
+      sub = "Live bin & warehouse telemetry resumes automatically as soon as localhost:8050 connects.";
+    } else {
+      title = "Factory is Stopped";
+      sub = "Edge laptop is online. Press Start on localhost:8050 to stream live bin telemetry.";
+    }
+  }
   const html = running ? "" : `<div class="idle"><svg viewBox="0 0 44 30" aria-hidden="true"><use href="#roo"/></svg>
-    <div><b>Factory is Stopped</b><span>${local ? "Use Start in the top bar to activate live bin telemetry." : "Start the factory from the laptop server."}</span></div></div>`;
+    <div><b>${title}</b><span>${sub}</span></div></div>`;
   document.querySelectorAll(".idle-slot").forEach((el) => setHtml(el, html));
   if (!running && map.car) {
     map.routes.innerHTML = ""; map.marks.innerHTML = "";
@@ -974,15 +1136,39 @@ function batteryRing(state) {
 }
 
 function renderStoppedHero() {
+  let eyebrow = "Standby", title = "Dispatcher Stopped";
+  let why = local
+    ? "Press <b>Start</b> in the top bar to wake up the edge AI and MQTT broker."
+    : "Start the dispatcher on the laptop server to begin live telemetry.";
+  if (cloudMode && lastSnap && lastSnap.cloud) {
+    const c = lastSnap.cloud;
+    if (!c.configured) {
+      eyebrow = "Cloud Viewer";
+      title = "Broker Not Configured";
+      why = "Set <b>HIVEMQ_HOST</b>, <b>HIVEMQ_VIEWER_USERNAME</b>, and <b>HIVEMQ_VIEWER_PASSWORD</b> to connect.";
+    } else if (!c.connected) {
+      eyebrow = "Cloud Viewer";
+      title = c.error ? "Broker Offline" : "Connecting to Cloud…";
+      why = c.error ? esc(c.error) : "Connecting to HiveMQ Cloud over secure WebSockets.";
+    } else if (!c.bridge) {
+      eyebrow = "Edge Offline";
+      title = "Laptop Disconnected";
+      why = "Start <code>python scripts/run_app.py</code> on the edge laptop to resume live telemetry.";
+    } else {
+      eyebrow = "Edge Online · Standby";
+      title = "Dispatcher Stopped";
+      why = "The edge laptop is connected via HiveMQ Cloud. Press <b>Start</b> on <code>localhost:8050</code>.";
+    }
+  }
   setHtml($("#hero"), `
     <div class="hero-top">
       <div class="hero-main">
-        <span class="eyebrow">Standby</span>
-        <h1>Dispatcher Stopped</h1>
+        <span class="eyebrow">${eyebrow}</span>
+        <h1>${title}</h1>
       </div>
       ${batteryRing(null)}
     </div>
-    <p class="why">${local ? "Press <b>Start</b> in the top bar to wake up the edge AI and MQTT broker." : "Start the dispatcher on the laptop server to begin live telemetry."}</p>`);
+    <p class="why">${why}</p>`);
   setHtml($("#next"), "");
 }
 
@@ -1196,7 +1382,7 @@ function renderStations(state) {
             <span class="tag done" data-st-tag>OK</span>
           </div>
           <div class="st-mini-list">${bars}</div>
-          <div class="st-tile-foot"><span>Inspect &amp; order box</span><strong>Details</strong></div>
+          <div class="st-tile-foot"><span>${cloudMode ? "Inspect bin telemetry" : "Inspect &amp; order box"}</span><strong>Details</strong></div>
         </button>`;
       }).join("");
     }
@@ -1246,7 +1432,7 @@ function renderStations(state) {
         <div class="rack-big">${boxes} <span class="quiet" style="font-size:13px">${boxes === 1 ? "box" : "boxes"} (${units})</span></div>
         <div class="st-tile-foot">
           <span>${boxes < 1 ? "Empty rack" : boxes < low ? "Low supply" : "Ready"}</span>
-          <button type="button" class="go small" data-refill="${esc(m)}">Refill</button>
+          ${cloudMode ? `<strong class="quiet">Read-only</strong>` : `<button type="button" class="go small" data-refill="${esc(m)}">Refill</button>`}
         </div>
       </div>`;
     }).join(""));
@@ -1270,7 +1456,7 @@ function openStationDetail(sid) {
         <div class="safety" style="left:${(100 * Math.min(1, v.safety_stock / v.capacity)).toFixed(1)}%"></div></div>
       <div class="sh-mrow-sub">
         <span>${v.stock <= 0 ? "Empty — line stopped" : `Empty in ${fmtS(v.stockout_s)} (alert ${v.safety_stock})`}</span>
-        <button type="button" class="go small" data-order-m="${esc(m)}">Order Box</button>
+        ${cloudMode ? "" : `<button type="button" class="go small" data-order-m="${esc(m)}">Order Box</button>`}
       </div>
     </div>`;
   }).join("");
@@ -1313,13 +1499,14 @@ function agoText(s) {
 }
 
 async function loadSetup() {
+  if (cloudMode) return;
   try {
     const r = await fetch("/api/setup", { cache: "no-store" });
     if (!r.ok) return;
     setup = await r.json();
   } catch (e) { return; }
-  const shape = JSON.stringify([setup.track, setup.local, setup.broker.ok, setup.running, setup.track_problems,
-    setup.key_error, setup.tracks.map((x) => x.id), setup.devices.map((d) => [d.id, d.key]), devPage]);
+  const shape = JSON.stringify([setup.track, setup.local, setup.broker.ok, setup.broker.bridged, setup.running,
+    setup.track_problems, setup.key_error, setup.tracks.map((x) => x.id), setup.devices.map((d) => [d.id, d.key]), devPage]);
   if (shape !== setupShape) { setupShape = shape; buildSetup(); }
   updateDevices();
   if (setup.factory) FactoryEditor.load(setup.factory.id, !setup.local);
@@ -1381,6 +1568,7 @@ function buildSetup() {
       <div class="row" style="gap:8px">
         ${keys ? `<button class="go small" id="copy-all" type="button">Copy All Keys</button>` : `<span class="quiet">MQTT Devices (${s.devices.length})</span>`}
         <span class="quiet" style="font-size:12.5px">Broker port <code>${b.port ?? 1883}</code></span>
+        <span class="badge ${b.bridged ? "good" : "off"}">Cloud Bridge: ${b.bridged ? "Connected" : "Off"}</span>
       </div>
       ${pages > 1 ? `<div class="pager">
         <button type="button" data-dv-pg="-1"${devPage <= 0 ? " disabled" : ""}>Prev</button>
@@ -1450,10 +1638,35 @@ function updateDevices() {
 }
 
 function setMode(d) {
-  const pill = $("#mode-pill"), label = $("#run-label"), act = $("#run-action");
+  const pill = $("#mode-pill"), label = $("#run-label"), act = $("#run-action"), chipEl = $("#factory-chip");
+  if (cloudMode) {
+    const c = d.cloud || {};
+    pill.hidden = false;
+    act.hidden = true;
+    chipEl.open = false;
+    chipEl.hidden = !(factory && factory.name);
+    if (factory && factory.name) $("#factory-name").textContent = factory.name;
+    if (!c.configured) {
+      label.textContent = "Unconfigured";
+      pill.className = "run-state offline";
+    } else if (!c.connected) {
+      label.textContent = c.error ? "Disconnected" : "Connecting…";
+      pill.className = `run-state ${c.error ? "offline" : "stopped"}`;
+    } else if (!c.bridge) {
+      label.textContent = "Edge Offline";
+      pill.className = "run-state offline";
+    } else if (!d.running) {
+      label.textContent = "Edge Standby";
+      pill.className = "run-state stopped";
+    } else {
+      label.textContent = "Live · Cloud";
+      pill.className = "run-state running";
+    }
+    return;
+  }
   const show = !!(d.mode && factory);
   pill.hidden = !show;
-  $("#factory-chip").hidden = !factory || !d.setup;
+  chipEl.hidden = !factory || !d.setup;
   if (factory) $("#factory-name").textContent = factory.name;
   $("#switch-factory").disabled = !local;
   if (!show) { act.hidden = true; return; }
@@ -1464,7 +1677,7 @@ function setMode(d) {
   act.textContent = d.running ? "Stop" : "Start";
 }
 
-// ---------- Main Poll Loop ----------
+// ---------- Main Snapshot Pipeline, Local HTTP Poll & Cloud WSS Stream ----------
 function finishBoot() {
   if (bootDone) return;
   bootDone = true;
@@ -1478,6 +1691,7 @@ function finishBoot() {
 }
 
 function render(d) {
+  renderCloudBanner(d);
   if (page === "overview") return;
   const state = d.state, dec = d.decision;
   $("#clock").hidden = !state;
@@ -1489,38 +1703,70 @@ function render(d) {
   $("#clock").textContent = clock(state.ts);
   if (page === "map") { renderMap(state); renderHero(dec, state); renderNext(dec, state); }
   else if (page === "stations") renderStations(state);
+  if (activeSheetKind === "ai") openAISheet();
+  else if (activeSheetKind === "log") openLogSheet();
 }
 
-setInterval(() => { if (!document.hidden && page === "setup" && !TrackEditor.isOpen()) loadSetup(); }, 1200);
+setInterval(() => { if (!cloudMode && !document.hidden && page === "setup" && !TrackEditor.isOpen()) loadSetup(); }, 1200);
+
+function applySnapshot(d) {
+  const parts = cloudMode ? { car: false, stations: false } : (d.sim_parts || { car: d.sim, stations: d.sim });
+  const first = !lastSnap;
+  const cloudKey = d.cloud ? `${d.cloud.configured}:${d.cloud.connected}:${d.cloud.bridge}:${d.cloud.error}` : "";
+  const prevCloudKey = lastSnap && lastSnap.cloud
+    ? `${lastSnap.cloud.configured}:${lastSnap.cloud.connected}:${lastSnap.cloud.bridge}:${lastSnap.cloud.error}` : "";
+  const was = [factory && factory.id, factory && factory.name, running, local, cloudKey].join("|");
+
+  if (cloudMode) {
+    factory = d.factory && d.factory.name ? d.factory : { id: "cloud", name: "Live Cloud View" };
+    running = d.running === true;
+    local = false;
+  } else {
+    factory = d.setup ? d.factory : { id: "", name: "" };
+    running = d.running !== false;
+    local = d.local !== false;
+  }
+
+  const nextLayout = d.layout || DEFAULT_LAYOUT;
+  const sig = JSON.stringify(nextLayout);
+  if (!layout || d.layout_version !== layoutVersion || sig !== layoutSig || parts.car !== simCar || parts.stations !== simStations) {
+    layout = nextLayout;
+    layoutVersion = d.layout_version;
+    layoutSig = sig;
+    simCar = parts.car;
+    simStations = parts.stations;
+    nodes = {};
+    obstacles.clear();
+    stationDomKey = "";
+    buildMap();
+    placeMap();
+  }
+
+  setMode(d);
+  lastSnap = d;
+  if (d.state) lastTs = d.state.ts;
+  const nowKey = [factory && factory.id, factory && factory.name, running, local, cloudKey].join("|");
+  if (first || was !== nowKey) route();
+  else {
+    if (cloudKey !== prevCloudKey) showIdle();
+    render(d);
+  }
+  renderRoo(d);
+  finishBoot();
+}
 
 let pollTimer = 0;
 async function poll() {
+  if (cloudMode) return;
   clearTimeout(pollTimer);
   if (document.hidden) { pollTimer = setTimeout(poll, 800); return; }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 2500);
   try {
     const r = await fetch("/api/snapshot", { cache: "no-store", signal: ctrl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const d = await r.json();
-    const parts = d.sim_parts || { car: d.sim, stations: d.sim };
-    const first = !lastSnap;
-    const was = [factory && factory.id, running, local].join("|");
-    factory = d.setup ? d.factory : { id: "", name: "" };
-    running = d.running !== false;
-    local = d.local !== false;
-    if (!layout || d.layout_version !== layoutVersion || parts.car !== simCar || parts.stations !== simStations) {
-      layout = d.layout; layoutVersion = d.layout_version;
-      simCar = parts.car; simStations = parts.stations;
-      nodes = {}; obstacles.clear(); stationDomKey = "";
-      buildMap(); placeMap();
-    }
-    setMode(d);
-    lastSnap = d;
-    if (d.state) lastTs = d.state.ts;
-    if (first || was !== [factory && factory.id, running, local].join("|")) route();
-    else render(d);
-    renderRoo(d);
-    finishBoot();
+    applySnapshot(d);
   } catch (e) {
     rooLogo.set("thinking");
     rooPet.set("thinking", "Reconnecting…");
@@ -1530,5 +1776,184 @@ async function poll() {
   }
   pollTimer = setTimeout(poll, 500);
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
-poll();
+
+let mqttClient = null;
+let cloudRaf = 0;
+
+function scheduleCloudRender() {
+  if (cloudRaf) return;
+  cloudRaf = requestAnimationFrame(() => {
+    cloudRaf = 0;
+    const bridgeOnline = cloudState.bridgeState !== null ? cloudState.bridgeState : cloudState.livePulseSeen;
+    const edgeActive = Boolean(cloudState.mqttConnected && bridgeOnline && cloudState.running);
+    applySnapshot({
+      state: edgeActive ? cloudState.state : null,
+      decision: edgeActive ? cloudState.decision : null,
+      layout: cloudState.layout || DEFAULT_LAYOUT,
+      layout_version: cloudState.layoutVersion,
+      sim: false,
+      sim_parts: { car: false, stations: false },
+      mode: cloudState.mode || { id: "real", name: "Real factory" },
+      setup: false,
+      running: edgeActive,
+      factory: cloudState.factory,
+      local: false,
+      cloud: {
+        configured: cloudState.configured,
+        connected: cloudState.mqttConnected,
+        bridge: bridgeOnline,
+        edge_running: cloudState.running,
+        error: cloudState.error,
+      },
+    });
+  });
+}
+
+function startCloudViewer(cfg) {
+  cloudMode = true;
+  local = false;
+  document.body.classList.add("cloud-viewer");
+
+  if (!cfg || !cfg.configured || !cfg.host || !cfg.username || !cfg.password) {
+    cloudState.configured = false;
+    scheduleCloudRender();
+    return;
+  }
+  if (!window.mqtt || typeof window.mqtt.connect !== "function") {
+    cloudState.configured = true;
+    cloudState.error = "MQTT browser client failed to load.";
+    scheduleCloudRender();
+    return;
+  }
+
+  cloudState.configured = true;
+  scheduleCloudRender();
+
+  const wsPort = Number(cfg.ws_port) || 8884;
+  const wsUrl = `wss://${cfg.host}:${wsPort}/mqtt`;
+  const clientId = `carkaroo-viewer-${Math.random().toString(16).slice(2, 10)}`;
+
+  mqttClient = window.mqtt.connect(wsUrl, {
+    clientId,
+    username: cfg.username,
+    password: cfg.password,
+    protocolVersion: 4,
+    clean: true,
+    keepalive: 30,
+    reconnectPeriod: 2500,
+    connectTimeout: 10000,
+  });
+
+  mqttClient.on("connect", () => {
+    cloudState.mqttConnected = true;
+    cloudState.error = "";
+    mqttClient.subscribe(
+      ["factory/ai/layout", "factory/ai/state", "factory/ai/decision", "factory/ai/bridge"],
+      { qos: 1 },
+      (err) => {
+        if (err) cloudState.error = "Broker ACL refused subscription.";
+        scheduleCloudRender();
+      }
+    );
+    scheduleCloudRender();
+  });
+
+  mqttClient.on("reconnect", () => {
+    cloudState.mqttConnected = false;
+    scheduleCloudRender();
+  });
+  mqttClient.on("close", () => {
+    cloudState.mqttConnected = false;
+    scheduleCloudRender();
+  });
+  mqttClient.on("offline", () => {
+    cloudState.mqttConnected = false;
+    scheduleCloudRender();
+  });
+  mqttClient.on("error", (err) => {
+    cloudState.error = err && err.message ? String(err.message) : "Could not connect to HiveMQ Cloud.";
+    scheduleCloudRender();
+  });
+
+  mqttClient.on("message", (topic, payload, packet) => {
+    let raw = "";
+    try {
+      raw = typeof payload === "string" ? payload : new TextDecoder("utf-8").decode(payload);
+    } catch (e) { return; }
+    const clean = raw.replace(/\0/g, "").trim();
+
+    if (topic === "factory/ai/bridge") {
+      cloudState.bridgeState = clean === "1" || clean.toLowerCase() === "true";
+      if (!cloudState.bridgeState) cloudState.livePulseSeen = false;
+      scheduleCloudRender();
+      return;
+    }
+
+    let msg;
+    try { msg = JSON.parse(clean); } catch (e) { return; }
+    if (!msg || typeof msg !== "object") return;
+
+    const isLive = Boolean(packet && !packet.retain);
+    if (isLive) cloudState.livePulseSeen = true;
+
+    if (topic === "factory/ai/layout") {
+      if (msg.layout && Array.isArray(msg.layout.nodes) && Array.isArray(msg.layout.edges)) {
+        cloudState.layout = msg.layout;
+        cloudState.layoutVersion = Number.isFinite(msg.layout_version) ? msg.layout_version : (cloudState.layoutVersion + 1);
+      }
+      cloudState.running = Boolean(msg.running);
+      if (!cloudState.running) {
+        cloudState.state = null;
+        cloudState.decision = null;
+      }
+      cloudState.factory = msg.factory || null;
+      if (msg.mode) cloudState.mode = msg.mode;
+      if (isLive && msg.running) cloudState.bridgeState = true;
+    } else if (topic === "factory/ai/state") {
+      cloudState.state = msg;
+      if (isLive) cloudState.bridgeState = true;
+    } else if (topic === "factory/ai/decision") {
+      cloudState.decision = msg;
+    }
+    scheduleCloudRender();
+  });
+}
+
+async function boot() {
+  const forceCloud = new URLSearchParams(location.search).get("cloud") === "1";
+  const hn = location.hostname.toLowerCase();
+  const isLocalHost = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hn)
+    || hn.endsWith(".localhost")
+    || hn.endsWith(".local")
+    || hn.endsWith(".lan")
+    || /^\d+\.\d+\.\d+\.\d+$/.test(hn);
+
+  let cfg = null;
+  if (forceCloud || !isLocalHost) {
+    try {
+      const r = await fetch("/api/cloud-config", { cache: "no-store" });
+      if (r.ok) cfg = await r.json();
+    } catch (e) {}
+  }
+
+  if (forceCloud || (cfg && cfg.cloud_only)) {
+    startCloudViewer(cfg);
+    return;
+  }
+  if (!isLocalHost && !cfg) {
+    try {
+      const snap = await fetch("/api/snapshot", { cache: "no-store" });
+      if (!snap.ok) {
+        startCloudViewer(null);
+        return;
+      }
+    } catch (e) {
+      startCloudViewer(null);
+      return;
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  poll();
+}
+boot();
