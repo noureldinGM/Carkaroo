@@ -761,7 +761,7 @@ function markEntered() {
 function wanted() {
   let want = location.hash.slice(1);
   if (cloudMode) {
-    if (want === "overview" || want.startsWith("lp-")) return "overview";
+    if (!want || want === "overview" || want.startsWith("lp-")) return "overview";
     if (want === "ai") { setTimeout(() => openAISheet(), 60); return "map"; }
     if (want === "history") { setTimeout(() => openLogSheet(), 60); return "map"; }
     if (want === "stations") return "stations";
@@ -1903,6 +1903,10 @@ function startCloudViewer(cfg) {
   cloudMode = true;
   local = false;
   document.body.classList.add("cloud-viewer");
+  // Always open on the Overview landing page first whenever the Vercel edition loads
+  if (location.hash && location.hash !== "#overview" && !location.hash.startsWith("#lp-")) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
 
   if (cfg && cfg.configured && cfg.provider === "supabase" && cfg.supabase_url && cfg.supabase_key) {
     startSupabaseViewer(cfg);
