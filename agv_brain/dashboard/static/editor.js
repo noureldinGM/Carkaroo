@@ -298,16 +298,23 @@ const TrackEditor = (() => {
     if (m.ok) close(true);
   }
 
+  function fillPickers() {
+    const rackVal = el.rack && el.rack.value;
+    const stVal = el.station && el.station.value;
+    el.rack.innerHTML = Object.entries(layout.materials).map(([m, i]) => `<option value="${esc(m)}">${esc(i.rack)} · ${esc(m)} ${esc(i.name)}</option>`).join("");
+    el.station.innerHTML = Object.entries(layout.stations).map(([id, s]) => `<option value="${esc(id)}">${esc(id)} · ${esc(s.name)}</option>`).join("");
+    if (rackVal && layout.materials[rackVal]) el.rack.value = rackVal;
+    if (stVal && layout.stations[stVal]) el.station.value = stVal;
+  }
+
   // ---------- open / close ----------
   function build() {
     const box = $("#editor");
-    const rackOpts = Object.entries(layout.materials).map(([m, i]) => `<option value="${esc(m)}">${esc(i.rack)} · ${esc(m)} ${esc(i.name)}</option>`).join("");
-    const stOpts = Object.entries(layout.stations).map(([id, s]) => `<option value="${esc(id)}">${esc(id)} · ${esc(s.name)}</option>`).join("");
     box.innerHTML = `
       <div class="ed-bar" role="toolbar" aria-label="Track tools">
         ${TOOLS.map(([id, name]) => `<button class="ghost small" data-tool="${id}" aria-pressed="false">${name}</button>`).join("")}
-        <span class="ed-pick" id="ed-rack-wrap" hidden><select id="ed-rack" aria-label="Rack for which material">${rackOpts}</select></span>
-        <span class="ed-pick" id="ed-station-wrap" hidden><select id="ed-station" aria-label="Which station">${stOpts}</select></span>
+        <span class="ed-pick" id="ed-rack-wrap" hidden><select id="ed-rack" aria-label="Rack for which material"></select></span>
+        <span class="ed-pick" id="ed-station-wrap" hidden><select id="ed-station" aria-label="Which station"></select></span>
         <button class="ghost small" id="ed-undo" title="Ctrl+Z">Undo</button>
       </div>
       <p class="ed-hint"><span id="ed-hint"></span> <span class="ed-coords" id="ed-coords"></span></p>
@@ -330,6 +337,7 @@ const TrackEditor = (() => {
       rack: $("#ed-rack"), station: $("#ed-station"), rackWrap: $("#ed-rack-wrap"), stationWrap: $("#ed-station-wrap"),
       edgeBox: $("#ed-edge"), problems: $("#ed-problems"), name: $("#ed-name"), nameErr: $("#ed-name-err"),
       save: $("#ed-save"), use: $("#ed-use") };
+    fillPickers();
     el.bar.querySelectorAll("[data-tool]").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
     $("#ed-undo").addEventListener("click", undo);
     el.svg.addEventListener("pointerdown", gridDown);
@@ -360,6 +368,12 @@ const TrackEditor = (() => {
 
   return {
     isOpen: () => open,
+    refresh() {
+      if (!open) return;
+      fillPickers();
+      draw();
+      check();
+    },
     open(raw, name) {
       track = { nodes: JSON.parse(JSON.stringify(raw.nodes || {})), edges: (raw.edges || []).map((e) => [...e]) };
       for (const n of Object.values(track.nodes)) { n.x = Number(n.x); n.y = Number(n.y); }

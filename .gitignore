@@ -20,6 +20,10 @@ config/factories/
 # Run logs (readings, decisions, events of each run)
 logs/
 
+# Realtek ameba-rtos SDK & build outputs (boot.bin, app.bin, CMake build tree)
+firmware/*/build_RTL8721Dx/
+firmware/ameba-rtos/
+
 # Vercel build output & local CLI state
 dist/
 .vercel/

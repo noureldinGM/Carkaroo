@@ -6,6 +6,9 @@ function cleanHost(raw) {
   return noProto.split("/")[0].split(":")[0].trim();
 }
 
+const DEFAULT_SUPABASE_URL = "https://jsvlrizkxscebyrjsegj.supabase.co";
+const DEFAULT_SUPABASE_KEY = "sb_publishable_-ngqj0OwkRnmTtFxI5B5Zw_Gh6fpNHW";
+
 module.exports = function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -17,19 +20,19 @@ module.exports = function handler(req, res) {
     return;
   }
 
-  const supabaseUrl = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
-  const supabaseKey = String(
+  const envSupabaseUrl = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  const envSupabaseKey = String(
     process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || ""
   ).trim();
-  if (supabaseUrl && supabaseKey) {
+  if (envSupabaseUrl && envSupabaseKey) {
     res.statusCode = 200;
     res.end(
       JSON.stringify({
         cloud_only: true,
         configured: true,
         provider: "supabase",
-        supabase_url: supabaseUrl,
-        supabase_key: supabaseKey,
+        supabase_url: envSupabaseUrl,
+        supabase_key: envSupabaseKey,
       })
     );
     return;
@@ -42,18 +45,32 @@ module.exports = function handler(req, res) {
   const wsPort = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : defaultPort;
   const username = String(process.env.HIVEMQ_VIEWER_USERNAME || "").trim();
   const password = String(process.env.HIVEMQ_VIEWER_PASSWORD || "");
-  const configured = Boolean(host && username && password);
+  if (host && username && password) {
+    res.statusCode = 200;
+    res.end(
+      JSON.stringify({
+        cloud_only: true,
+        configured: true,
+        provider: "mqtt",
+        host,
+        ws_port: wsPort,
+        username,
+        password,
+      })
+    );
+    return;
+  }
 
+  // Fallback to the public read-only Supabase Realtime project (same as config/mqtt.yaml)
+  // so any Vercel deployment (production, preview, or teammate fork) works out of the box.
   res.statusCode = 200;
   res.end(
     JSON.stringify({
       cloud_only: true,
-      configured,
-      provider: "mqtt",
-      host: configured ? host : "",
-      ws_port: wsPort,
-      username: configured ? username : "",
-      password: configured ? password : "",
+      configured: true,
+      provider: "supabase",
+      supabase_url: DEFAULT_SUPABASE_URL,
+      supabase_key: DEFAULT_SUPABASE_KEY,
     })
   );
 };

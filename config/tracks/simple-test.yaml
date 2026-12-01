@@ -1,0 +1,12 @@
+# Track drawn on the website (Setup page). Coordinates in cm, y grows downward.
+name: Simple test
+units: cm
+nodes:
+  W-A: {x: 0.0, y: 50.0, type: rack}
+  J1: {x: 70.0, y: 50.0, type: junction}
+  HOME: {x: 70.0, y: 100.0, type: dock}
+  S1: {x: 70.0, y: 0.0, type: station}
+edges:
+- [HOME, J1, 23.0]
+- [J1, W-A, 23.0]
+- [J1, S1]

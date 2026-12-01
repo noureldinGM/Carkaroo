@@ -234,7 +234,7 @@ const FactoryEditor = (() => {
       b.disabled = true; b.textContent = "Saving…";
       const r = await postJson("/api/factory/settings", { materials: draft.materials, stations: draft.stations });
       b.disabled = false;
-      if (!r.ok) { const err = $("#fe-err"); if (err) err.textContent = r.data.error || "Could not save."; render(); return; }
+      if (!r.ok) { render(); const err = $("#fe-err"); if (err) err.textContent = r.data.error || "Could not save."; return; }
       saved = JSON.stringify([draft.materials, draft.stations]);
       render();
       const probs = r.data.track_problems || [];

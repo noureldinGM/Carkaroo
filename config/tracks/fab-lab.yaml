@@ -1,0 +1,16 @@
+# Track drawn on the website (Setup page). Coordinates in cm, y grows downward.
+name: fab lab
+units: cm
+nodes:
+  W-B: {x: 150.0, y: 50.0, type: rack}
+  HOME: {x: 350.0, y: 100.0, type: dock}
+  J1: {x: 300.0, y: 100.0, type: junction}
+  J2: {x: 150.0, y: 100.0, type: junction}
+  S1: {x: 300.0, y: 50.0, type: station}
+  W-A: {x: 100.0, y: 100.0, type: rack}
+edges:
+- [HOME, J1, 13.5]
+- [J1, J2, 13.0]
+- [J2, W-B, 35.0]
+- [J2, W-A]
+- [J1, S1]

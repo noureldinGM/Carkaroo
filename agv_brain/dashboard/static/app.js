@@ -270,8 +270,8 @@ function renderRoo(d) {
   if (!d.running) {
     rooLogo.set("asleep");
     const msg = cloudMode && d.cloud
-      ? (!d.cloud.configured ? "Cloud viewer needs HiveMQ credentials."
-        : !d.cloud.connected ? "Connecting to HiveMQ Cloud…"
+      ? (!d.cloud.configured ? "Cloud viewer is not configured yet."
+        : !d.cloud.connected ? "Connecting to live cloud stream…"
         : !d.cloud.bridge ? "Edge laptop is offline right now."
         : "Edge laptop is online — waiting for Start.")
       : "Press Start in the top bar when ready.";
@@ -536,9 +536,9 @@ const LiveTour = (() => {
       cloudMode ? {
         sel: "#run-pill",
         title: "Live Edge Bridge Status",
-        desc: "Real-time MQTT over WebSockets mirror of the edge laptop.",
+        desc: "Real-time cloud mirror of the edge laptop.",
         bullets: [
-          "Streams live state from HiveMQ Cloud in read-only viewer mode.",
+          "Streams live state from Supabase Realtime in read-only viewer mode.",
           "Automatically detects whether the edge laptop is <b>Live</b>, on <b>Standby</b>, or <b>Offline</b>.",
         ],
       } : {
@@ -893,10 +893,10 @@ function showIdle() {
     const c = lastSnap.cloud;
     if (!c.configured) {
       title = "Cloud Viewer Not Configured";
-      sub = "Configure HiveMQ Cloud WebSocket viewer credentials to stream live stock levels.";
+      sub = "Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in environment variables to stream live stock levels.";
     } else if (!c.connected) {
-      title = c.error ? "Cloud Stream Disconnected" : "Connecting to HiveMQ Cloud…";
-      sub = c.error ? esc(c.error) : "Establishing secure WebSocket subscription to factory/ai/#.";
+      title = c.error ? "Cloud Stream Disconnected" : "Connecting to Live Cloud Stream…";
+      sub = c.error ? esc(c.error) : "Establishing secure connection to the live factory feed.";
     } else if (!c.bridge) {
       title = "Edge Laptop Offline";
       sub = "Live bin & warehouse telemetry resumes automatically as soon as localhost:8050 connects.";
@@ -1144,12 +1144,12 @@ function renderStoppedHero() {
     const c = lastSnap.cloud;
     if (!c.configured) {
       eyebrow = "Cloud Viewer";
-      title = "Broker Not Configured";
-      why = "Set <b>HIVEMQ_HOST</b>, <b>HIVEMQ_VIEWER_USERNAME</b>, and <b>HIVEMQ_VIEWER_PASSWORD</b> to connect.";
+      title = "Cloud Stream Not Configured";
+      why = "Set <b>SUPABASE_URL</b> and <b>SUPABASE_PUBLISHABLE_KEY</b> (or MQTT viewer credentials) to connect.";
     } else if (!c.connected) {
       eyebrow = "Cloud Viewer";
-      title = c.error ? "Broker Offline" : "Connecting to Cloud…";
-      why = c.error ? esc(c.error) : "Connecting to HiveMQ Cloud over secure WebSockets.";
+      title = c.error ? "Cloud Stream Offline" : "Connecting to Cloud…";
+      why = c.error ? esc(c.error) : "Connecting to the live cloud stream over HTTPS / WebSockets.";
     } else if (!c.bridge) {
       eyebrow = "Edge Offline";
       title = "Laptop Disconnected";
@@ -1157,7 +1157,7 @@ function renderStoppedHero() {
     } else {
       eyebrow = "Edge Online · Standby";
       title = "Dispatcher Stopped";
-      why = "The edge laptop is connected via HiveMQ Cloud. Press <b>Start</b> on <code>localhost:8050</code>.";
+      why = "The edge laptop is connected to the live cloud stream. Press <b>Start</b> on <code>localhost:8050</code>.";
     }
   }
   setHtml($("#hero"), `
@@ -1740,6 +1740,7 @@ function applySnapshot(d) {
     stationDomKey = "";
     buildMap();
     placeMap();
+    if (typeof TrackEditor !== "undefined" && TrackEditor.refresh) TrackEditor.refresh();
   }
 
   setMode(d);
@@ -1811,13 +1812,23 @@ function scheduleCloudRender() {
 
 let supabaseClient = null;
 let lastSupabaseRow = null;
+let lastSupabaseUpdatedAt = "";
+let lastSupabaseFreshLocalMs = 0;
+let supabaseRealtimeSubbed = false;
 
 function applySupabaseRow(row) {
   if (!row || typeof row !== "object") return;
   lastSupabaseRow = row;
-  const ageMs = row.updated_at ? Date.now() - Date.parse(row.updated_at) : Infinity;
-  const fresh = Number.isFinite(ageMs) && ageMs < 11000;
-  cloudState.bridgeState = Boolean(row.bridge_online && fresh);
+  const nowMs = Date.now();
+  const updatedStr = row.updated_at ? String(row.updated_at) : "";
+  if (updatedStr && updatedStr !== lastSupabaseUpdatedAt) {
+    if (lastSupabaseUpdatedAt) lastSupabaseFreshLocalMs = nowMs;
+    lastSupabaseUpdatedAt = updatedStr;
+  }
+  const ageMs = updatedStr ? nowMs - Date.parse(updatedStr) : Infinity;
+  const freshByClock = Number.isFinite(ageMs) && ageMs > -60000 && ageMs < 15000;
+  const freshByChange = lastSupabaseFreshLocalMs > 0 && (nowMs - lastSupabaseFreshLocalMs) < 12000;
+  cloudState.bridgeState = Boolean(row.bridge_online && (freshByChange || freshByClock));
   if (row.layout && Array.isArray(row.layout.nodes) && Array.isArray(row.layout.edges)) {
     cloudState.layout = row.layout;
     cloudState.layoutVersion = Number.isFinite(row.layout_version) ? row.layout_version : (cloudState.layoutVersion + 1);
@@ -1842,12 +1853,24 @@ async function fetchSupabaseInitial(sb) {
       .select("*")
       .eq("id", "default")
       .maybeSingle();
-    if (!error && data) {
+    if (!error) {
       cloudState.mqttConnected = true;
       cloudState.error = "";
-      applySupabaseRow(data);
+      if (data) applySupabaseRow(data);
+      else scheduleCloudRender();
+      return true;
     }
-  } catch (e) {}
+    if (!cloudState.mqttConnected) {
+      cloudState.error = error.message || "Could not reach live cloud stream.";
+      scheduleCloudRender();
+    }
+  } catch (e) {
+    if (!cloudState.mqttConnected) {
+      cloudState.error = "Could not reach live cloud stream.";
+      scheduleCloudRender();
+    }
+  }
+  return false;
 }
 
 function startSupabaseViewer(cfg) {
@@ -1881,18 +1904,25 @@ function startSupabaseViewer(cfg) {
     )
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
+        supabaseRealtimeSubbed = true;
         cloudState.mqttConnected = true;
         cloudState.error = "";
         fetchSupabaseInitial(supabaseClient);
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        cloudState.error = "Realtime WebSocket reconnecting…";
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        supabaseRealtimeSubbed = false;
+        // Fall back seamlessly to HTTPS polling instead of blocking the viewer
+        fetchSupabaseInitial(supabaseClient);
       }
       scheduleCloudRender();
     });
 
-  // Watch heartbeat freshness so sudden laptop Wi-Fi drops show Edge Offline within ~10s
+  // Watch heartbeat freshness & poll over HTTPS if WebSockets are blocked on this network
   setInterval(() => {
-    if (lastSupabaseRow) applySupabaseRow(lastSupabaseRow);
+    if (!supabaseRealtimeSubbed && supabaseClient) {
+      fetchSupabaseInitial(supabaseClient);
+    } else if (lastSupabaseRow) {
+      applySupabaseRow(lastSupabaseRow);
+    }
   }, 2500);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && supabaseClient) fetchSupabaseInitial(supabaseClient);
