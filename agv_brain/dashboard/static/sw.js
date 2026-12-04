@@ -2,7 +2,7 @@
 // while keeping all /api/* telemetry requests live from the local broker.
 "use strict";
 
-const CACHE = "carkaroo-shell-v12";
+const CACHE = "carkaroo-shell-v13";
 const SHELL = [
   "/",
   "/?pwa=1",
@@ -10,6 +10,7 @@ const SHELL = [
   "/static/style.css",
   "/static/vendor/mqtt.min.js",
   "/static/vendor/supabase.min.js",
+  "/static/eval.js",
   "/static/app.js",
   "/static/editor.js",
   "/static/factory.js",

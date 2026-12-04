@@ -21,6 +21,7 @@ from dataclasses import dataclass, replace
 from agv_brain import protocol as P
 from agv_brain.bus import Clock
 from agv_brain.dispatcher import Dispatcher
+from agv_brain.evaluation import GLOBAL_RESPONSE_LOG, ResponseTimeLogger
 from agv_brain.eventlog import EventLog
 from agv_brain.factory_map import Route
 from agv_brain.forecaster import ConsumptionForecaster
@@ -66,6 +67,8 @@ class Controller:
         self._alert_seen: dict[str, float] = {}
         self.events: deque = deque(maxlen=25)
         self.decision: dict | None = None
+        self.response_log = ResponseTimeLogger(maxlen=100)
+        self._pending_req_meta: dict | None = None
         self._last_preview = 0.0
         self._lock = threading.RLock()
         self._stop = threading.Event()
@@ -205,7 +208,16 @@ class Controller:
             now = self.clock.now()
             r = Request(f"manual-{material}@{station}-{now:.0f}", material, station, now)
             self.requests[r.id] = r
+            self._pending_req_meta = {
+                "label": self._label(material, station),
+                "source": "live-manual",
+                "t_req_wall": time.time(),
+                "t_req_perf": time.perf_counter(),
+            }
             self._event(f"Manual request: {self._label(material, station)}", "request")
+            # Evaluate AI destination choice immediately upon request arrival (excluding car travel)
+            if not (self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5):
+                self._preview(now)
 
     def on_refill(self, topic: str, msg: dict) -> None:
         """The warehouse has no sensor: a person reports a refill (the dashboard button).
@@ -250,7 +262,8 @@ class Controller:
             self._detect(now)
             if self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
                 self._dispatch(now)
-            elif self.requests and time.monotonic() - self._last_preview > self.preview_every_s:
+            elif self.requests and (self._pending_req_meta is not None
+                                    or time.monotonic() - self._last_preview > self.preview_every_s):
                 self._preview(now)
             self.bus.publish(P.AI_STATE, self.snapshot(now), retain=True)
 
@@ -288,20 +301,53 @@ class Controller:
         open_reqs = list(self.requests.values())
         if self.active and self.active.request:
             open_reqs.append(self.active.request)
+        t_wall = time.time()
+        t_perf = time.perf_counter()
         report = detect_needs(self.ctx, self.state, open_reqs)
+        added = []
         for need in report.needs:
             r = need.request
             if not self._is_open(r.station, r.material):
                 self.requests[r.id] = r
+                added.append(self._label(r.material, r.station))
                 self._event(f"Needs {self._label(r.material, r.station)}: {need.reason}", "request")
+        if added and self._pending_req_meta is None:
+            extra = f" [+{len(added) - 1} more]" if len(added) > 1 else ""
+            self._pending_req_meta = {
+                "label": added[0] + extra,
+                "source": "live-auto",
+                "t_req_wall": t_wall,
+                "t_req_perf": t_perf,
+            }
         for text in report.alerts:
             self._alert(text)
 
     def _decide(self, now: float):
         reqs = list(self.requests.values())
+        meta = self._pending_req_meta
+        self._pending_req_meta = None
+        t_req_wall = meta["t_req_wall"] if meta else time.time()
+        t0 = meta["t_req_perf"] if meta else time.perf_counter()
         decision = self.dispatcher.decide(self.state, reqs)
         jobs = [t.job for t in decision.tasks]
         msg = P.decision_message(self.ctx, decision, self.state.car, now, jobs, self.requests)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        t_dec_wall = t_req_wall + (elapsed_ms / 1000.0)
+        msg["response_ms"] = round(elapsed_ms, 2)
+        if meta and reqs:
+            top = decision.first.job if decision.first else (jobs[0] if jobs else None)
+            sel = self._label(top.material, top.station) if top else "Standby"
+            rec_kwargs = dict(
+                request_label=meta["label"],
+                selected=sel,
+                queue_size=len(reqs),
+                t_request_epoch=t_req_wall,
+                t_decision_epoch=t_dec_wall,
+                response_ms=elapsed_ms,
+                source=meta["source"],
+            )
+            self.response_log.record(**rec_kwargs)
+            GLOBAL_RESPONSE_LOG.record(**rec_kwargs)
         return decision, msg
 
     def _preview(self, now: float) -> None:
@@ -402,6 +448,7 @@ class Controller:
                              for r in self.requests.values()],
                 "blocked": [sorted(e) for e in self.blocked_at],
                 "stats": dict(self.stats), "alerts": list(self.alerts), "events": list(self.events),
+                "response_log": self.response_log.summary(limit=25),
             }
 
     def stop(self) -> None:

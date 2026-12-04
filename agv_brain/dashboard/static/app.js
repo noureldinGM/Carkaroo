@@ -21,7 +21,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const OUT = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const ANGLE = { N: -90, E: 0, S: 90, W: 180 };
 const SPUR = 26;
-const PAGES = ["login", "map", "stations", "setup"];
+const PAGES = ["login", "map", "stations", "setup", "eval"];
 const LIVE = new Set(["stations"]);
 
 let layout = null;
@@ -239,6 +239,7 @@ const rooPet = Roo.pet($("#roo-pet"), { secret: ".top .finish", cargo: lapCargo 
 let loginAt = 0;
 
 function pageLine(d, r) {
+  if (page === "eval" && window.EvalSuite) return window.EvalSuite.getRooLine();
   const st = d.state;
   if (page === "setup") {
     const off = setup && setup.devices ? setup.devices.filter((x) => !x.online) : [];
@@ -259,6 +260,12 @@ function renderRoo(d) {
   if (page === "overview") {
     landLogo.set("happy");
     rooPet.hide();
+    return;
+  }
+  if (page === "eval") {
+    rooLogo.set("happy");
+    rooPet.show();
+    rooPet.set("happy", window.EvalSuite ? window.EvalSuite.getRooLine() : "Ready for Capstone evaluation!");
     return;
   }
   if (!d.factory && d.setup) {
@@ -588,6 +595,17 @@ const LiveTour = (() => {
         ],
       });
     }
+    base.push({
+      sel: () => innerWidth <= 768 ? '.mobile-nav a[data-tab="eval"]' : '.tabs a[data-tab="eval"]',
+      page: "eval",
+      title: cloudMode ? "3. Capstone Test Plan & Evaluation" : "4. Capstone Test Plan & Evaluation",
+      desc: "Live verification suite for Capstone evaluation criteria.",
+      bullets: [
+        "<b>Test 2</b>: Live AI request-to-decision latency logger (&le; 2.0 s target).",
+        "<b>Test 4</b>: Side-by-side FIFO vs. AI financial downtime simulation (&ge; 20% cut).",
+        "<b>Test 6 &amp; Test 7</b>: Verified 97.8% ML accuracy report &amp; single-variable What-If sandbox.",
+      ],
+    });
     return base;
   }
   let idx = -1;
@@ -758,16 +776,26 @@ function markEntered() {
   try { sessionStorage.setItem("carkaroo-entered", "1"); } catch (e) {}
 }
 
+let pendingEvalSubTab = null;
+
 function wanted() {
   let want = location.hash.slice(1);
+  if (want.startsWith("eval-")) {
+    pendingEvalSubTab = want.slice(5);
+    want = "eval";
+  } else if (want === "tests") {
+    want = "eval";
+  }
   if (cloudMode) {
     if (!want || want === "overview" || want.startsWith("lp-")) return "overview";
+    if (want === "eval") return "eval";
     if (want === "ai") { setTimeout(() => openAISheet(), 60); return "map"; }
     if (want === "history") { setTimeout(() => openLogSheet(), 60); return "map"; }
     if (want === "stations") return "stations";
     return "map";
   }
   if ((!want && !isStandalonePwa()) || want === "overview" || want.startsWith("lp-")) return "overview";
+  if (want === "eval") return "eval";
   if (want === "enter") return factory ? "map" : "login";
   if (want === "now" || want === "try" || want === "start") want = "map";
   if (want === "ai") { setTimeout(() => openAISheet(), 60); want = "map"; }
@@ -844,7 +872,7 @@ function route() {
   if (`#${page}` !== location.hash) history.replaceState(null, "", `#${page}`);
   if (page !== before && before && before !== "overview") setTimeout(rooVisit, 40);
   document.body.classList.remove("booting");
-  document.body.classList.toggle("logged-out", !cloudMode && !factory);
+  document.body.classList.toggle("logged-out", !cloudMode && !factory && page !== "eval");
   document.querySelectorAll(".page").forEach((s) => { s.hidden = s.dataset.page !== page; });
   document.querySelectorAll(".tabs a, .mobile-nav a").forEach((a) =>
     a.dataset.tab === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -852,13 +880,30 @@ function route() {
   placeMap();
   showIdle();
   if (!cloudMode && page === "login") loadFactories();
+  if (page === "eval" && window.EvalSuite) {
+    const sub = pendingEvalSubTab;
+    pendingEvalSubTab = null;
+    window.EvalSuite.open(sub);
+  }
   render(lastSnap);
   if (!cloudMode && page === "setup") loadSetup();
   LiveTour.maybeAutoStart();
 }
 window.addEventListener("hashchange", route);
+window.addEventListener("carkaroo-eval-tab", () => { if (lastSnap) renderRoo(lastSnap); });
 document.addEventListener("click", (ev) => {
-  if (!ev.target.closest("#factory-chip")) $("#factory-chip").open = false;
+  if (!ev.target.closest("#factory-chip") && $("#factory-chip")) $("#factory-chip").open = false;
+  const more = $("#more-menu");
+  if (more && !ev.target.closest("#more-menu")) more.open = false;
+  const moreLink = ev.target.closest("#more-menu a");
+  if (moreLink && more) {
+    more.open = false;
+    if (moreLink.dataset.moreTab && page === "eval" && window.EvalSuite) {
+      ev.preventDefault();
+      window.EvalSuite.setSubTab(moreLink.dataset.moreTab);
+      renderRoo(lastSnap);
+    }
+  }
 });
 
 function setSetupTab(name) {
@@ -1746,6 +1791,7 @@ function applySnapshot(d) {
   setMode(d);
   lastSnap = d;
   if (d.state) lastTs = d.state.ts;
+  if (window.EvalSuite) window.EvalSuite.onSnapshot(d);
   const nowKey = [factory && factory.id, factory && factory.name, running, local, cloudKey].join("|");
   if (first || was !== nowKey) route();
   else {

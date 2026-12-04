@@ -60,6 +60,7 @@
       <div class="lp-nav-in">
         <span id="land-logo" class="brand"></span>
         <div class="lp-nav-links">
+          <a href="#eval" class="button ghost small">Test Plan</a>
           <button type="button" class="ghost small" id="land-theme">Dark</button>
           <a href="#enter" class="button go small">Open Control Room</a>
         </div>
@@ -201,6 +202,7 @@
           <p>Monitor Roo live on the factory floor, inspect AI priority rankings, draw custom 10 cm tracks, or connect simulated and real hardware right on this server.</p>
           <div class="lp-cta-row">
             <a href="#enter" class="button go lp-btn-big">Launch Control Room</a>
+            <a href="#eval" class="button ghost lp-btn-big">Test Plan &amp; Evaluation</a>
             <a href="#setup" class="button ghost lp-btn-big">Configure Factory</a>
           </div>
         </div>
@@ -222,7 +224,25 @@
         <a href="#map" data-tab="map">Live</a>
         <a href="#stations" data-tab="stations">Stock</a>
         <a href="#setup" data-tab="setup">Setup</a>
+        <a href="#eval" data-tab="eval">Evaluation</a>
       </nav>
+
+      <details id="more-menu" class="more-chip">
+        <summary>More</summary>
+        <div class="more-panel" role="menu">
+          <span class="more-kicker">Capstone Test Plan</span>
+          <a href="#eval" data-more-tab="t2">Evaluation Overview</a>
+          <a href="#eval-t2" data-more-tab="t2" class="more-sub">Test 2 · Response Time (&le; 2s)</a>
+          <a href="#eval-t4" data-more-tab="t4" class="more-sub">Test 4 · FIFO vs. AI Cost (&ge; 20%)</a>
+          <a href="#eval-t6" data-more-tab="t6" class="more-sub">Test 6 · Model Accuracy (&ge; 80%)</a>
+          <a href="#eval-t7" data-more-tab="t7" class="more-sub">Test 7 · Input–Output Sandbox</a>
+          <span class="more-sep" role="separator"></span>
+          <span class="more-kicker">Workspace</span>
+          <a href="#ai" class="more-ws">The AI, explained</a>
+          <a href="#history" class="more-ws">History &amp; Activity Log</a>
+          <a href="#overview">Landing Overview</a>
+        </div>
+      </details>
 
       <div class="status">
         <details id="factory-chip" class="factory-chip" hidden>
@@ -348,6 +368,26 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 4: TEST PLAN & EVALUATION -->
+    <section class="page" data-page="eval" aria-label="Test Plan and Evaluation" hidden>
+      <div class="sec-head eval-sec-head">
+        <div class="seg eval-tabs" role="tablist" aria-label="Capstone evaluation tests">
+          <button type="button" role="tab" data-eval-tab="t2" aria-selected="true">Test 2 · Response Time</button>
+          <button type="button" role="tab" data-eval-tab="t4" aria-selected="false">Test 4 · FIFO vs. AI Cost</button>
+          <button type="button" role="tab" data-eval-tab="t6" aria-selected="false">Test 6 · Model Accuracy</button>
+          <button type="button" role="tab" data-eval-tab="t7" aria-selected="false">Test 7 · Input–Output</button>
+        </div>
+        <div id="eval-head-badges" class="eval-head-badges" aria-label="Test criteria status"></div>
+      </div>
+
+      <div class="sec-stage eval-stage">
+        <div class="eval-pane" data-eval-pane="t2"></div>
+        <div class="eval-pane" data-eval-pane="t4" hidden></div>
+        <div class="eval-pane" data-eval-pane="t6" hidden></div>
+        <div class="eval-pane" data-eval-pane="t7" hidden></div>
+      </div>
+    </section>
   </main>
 
   <nav class="mobile-nav" id="mob-nav" aria-label="Mobile navigation">
@@ -355,6 +395,7 @@
     <a href="#map" data-tab="map">Live</a>
     <a href="#stations" data-tab="stations">Stock</a>
     <a href="#setup" data-tab="setup">Setup</a>
+    <a href="#eval" data-tab="eval">Tests</a>
   </nav>
 
   <div id="sheet-host"></div>
@@ -387,6 +428,7 @@
   <script src="/design/connect-video.js"></script>
   <script src="/static/vendor/mqtt.min.js"></script>
   <script src="/static/vendor/supabase.min.js"></script>
+  <script src="/static/eval.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/editor.js"></script>
   <script src="/static/factory.js"></script>

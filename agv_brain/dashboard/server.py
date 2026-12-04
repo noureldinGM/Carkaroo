@@ -303,6 +303,14 @@ class DashboardServer:
                 app = server.app
                 if path == "/api/cloud-config":
                     return self._json(200, cloud_config_json())
+                if path == "/api/eval/state":
+                    from agv_brain import evaluation as E
+                    return self._json(200, {
+                        "response_log": E.GLOBAL_RESPONSE_LOG.summary(limit=60),
+                        "report": E.get_model_evaluation_report(),
+                        "whatif_baseline": E.WHATIF_BASELINE,
+                        "default_loss_rates": E.DEFAULT_LOSS_RATES_EGP,
+                    })
                 if path == "/api/snapshot":
                     with server._lock:
                         data = {"state": server.state, "decision": server.decision}
@@ -371,6 +379,8 @@ class DashboardServer:
                 if not isinstance(body, dict):
                     return self._send(400, b'{"error": "send a JSON object"}')
                 app = server.app
+                if self.path.startswith("/api/eval/"):
+                    return self._eval_post(body)
                 if app and (self.path in ("/api/login", "/api/logout", "/api/run", "/api/stop", "/api/mode",
                                           "/api/factory/settings")
                             or self.path.startswith(("/api/device/", "/api/track/"))):
@@ -452,6 +462,40 @@ class DashboardServer:
                 except Exception as exc:
                     traceback.print_exc()
                     return self._json(500, {"error": f"Something went wrong: {exc}"})
+                return self._json(404, {"error": "not found"})
+
+            def _eval_post(self, body: dict):
+                from agv_brain import evaluation as E
+                try:
+                    if self.path == "/api/eval/benchmark":
+                        runs = int(_num(body.get("runs", 20), 1, 50, "The number of runs"))
+                        seed = None if body.get("seed") is None else int(_num(body["seed"], 0, 10_000_000, "The seed"))
+                        reset = bool(body.get("reset", False))
+                        return self._json(200, E.run_response_benchmark(n_runs=runs, seed=seed, reset_first=reset))
+                    if self.path == "/api/eval/response-reset":
+                        E.GLOBAL_RESPONSE_LOG.reset()
+                        if server.app and getattr(server.app, "session", None):
+                            ctrl = getattr(server.app.session, "controller", None)
+                            if ctrl and hasattr(ctrl, "response_log"):
+                                ctrl.response_log.reset()
+                        return self._json(200, E.GLOBAL_RESPONSE_LOG.summary())
+                    if self.path == "/api/eval/downtime":
+                        level = str(body.get("level", "all")).lower().strip()
+                        seed = int(_num(body.get("seed", 42), 0, 10_000_000, "The seed"))
+                        rates = body.get("loss_rates")
+                        if level == "all":
+                            return self._json(200, E.run_all_downtime_levels(loss_rates=rates, seed=seed))
+                        return self._json(200, E.run_downtime_trial(level=level, loss_rates=rates, seed=seed))
+                    if self.path == "/api/eval/whatif":
+                        st = str(body.get("station", "S3"))
+                        var = body.get("variable")
+                        val = None if body.get("value") is None else _num(body["value"], 0, 10_000, "The input value")
+                        return self._json(200, E.evaluate_what_if(focus_station=st, variable=var, value=val))
+                except ValueError as exc:
+                    return self._json(400, {"error": str(exc)})
+                except Exception as exc:
+                    traceback.print_exc()
+                    return self._json(500, {"error": f"Evaluation error: {exc}"})
                 return self._json(404, {"error": "not found"})
 
         self.httpd = ThreadingHTTPServer((host, port), Handler)
