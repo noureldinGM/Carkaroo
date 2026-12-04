@@ -152,7 +152,7 @@ ameba.py flash -p COM5
 
 Open the live serial monitor (1,500,000 baud):
 ```bat
-ameba.py monitor -p COM5
+ameba.py monitor -p COM5 -b 1500000
 ```
 
 Within a few seconds you should see:
