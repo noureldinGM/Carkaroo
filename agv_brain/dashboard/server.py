@@ -49,6 +49,7 @@ import os
 import re
 import socket
 import threading
+import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -247,8 +248,8 @@ def check_sim(body: dict, layout: dict, state: dict | None) -> dict:
 
 class DashboardServer:
     def __init__(self, bus, ctx: Context, host: str = "127.0.0.1", port: int = 8050,
-                 sim_controls: bool = False, app=None):
-        self.bus, self.sim_controls, self.app = bus, sim_controls, app
+                 sim_controls: bool = False, app=None, controller=None):
+        self.bus, self.sim_controls, self.app, self.controller = bus, sim_controls, app, controller
         self.ctx = ctx
         self.layout = layout_json(ctx)
         self.state: dict | None = None
@@ -305,11 +306,18 @@ class DashboardServer:
                     return self._json(200, cloud_config_json())
                 if path == "/api/eval/state":
                     from agv_brain import evaluation as E
+                    eval_ctx = E.resolve_context(app, server.ctx)
+                    ctrl = app.session.controller if (app and getattr(app, "session", None)) else server.controller
+                    with server._lock:
+                        live_st = server.state if (not app or app.running) else None
                     return self._json(200, {
-                        "response_log": E.GLOBAL_RESPONSE_LOG.summary(limit=60),
-                        "report": E.get_model_evaluation_report(),
-                        "whatif_baseline": E.WHATIF_BASELINE,
-                        "default_loss_rates": E.DEFAULT_LOSS_RATES_EGP,
+                        "running": bool(app.running if app else True),
+                        "factory": app.factory_info() if app else {"id": "standalone", "name": "Simulation"},
+                        "response_log": ctrl.response_log.summary(limit=60) if ctrl else E.ResponseTimeLogger().summary(),
+                        "station_rates": E.default_loss_rates_for_context(eval_ctx),
+                        "dataset_meta": E.get_dataset_and_model_metadata(),
+                        "live_session_accuracy": E.get_live_session_accuracy(app),
+                        "whatif": E.evaluate_what_if(eval_ctx, live_state=live_st),
                     })
                 if path == "/api/snapshot":
                     with server._lock:
@@ -466,31 +474,79 @@ class DashboardServer:
 
             def _eval_post(self, body: dict):
                 from agv_brain import evaluation as E
+                app = server.app
+                if not self.local:
+                    return self._json(403, {"error": "Live evaluation tests can only be run from the Control Room laptop."})
+                if app and not app.factory:
+                    return self._json(409, {"error": "Open a factory first to run live evaluation tests on it."})
+                eval_ctx = E.resolve_context(app, server.ctx)
+                ctrl = app.session.controller if (app and getattr(app, "session", None)) else server.controller
                 try:
-                    if self.path == "/api/eval/benchmark":
+                    if self.path == "/api/eval/live-request":
+                        if app and not app.running:
+                            return self._json(409, {"error": "Press Start in the top bar first so the AI controller is running."})
+                        layout = app.layout if app else server.layout
+                        with server._lock:
+                            state = server.state
+                        open_pairs = {(r.get("station"), r.get("material")) for r in (state or {}).get("requests") or []}
+                        candidates = [
+                            (sid, mid)
+                            for sid, st in sorted(layout["stations"].items())
+                            for mid in st["materials"]
+                            if (sid, mid) not in open_pairs
+                        ]
+                        if not candidates:
+                            return self._json(409, {"error": "All station bins already have an open request in the AI queue."})
+                        sid, mid = candidates[0]
+                        before_seq = ctrl.response_log.summary(limit=1)["count"] if ctrl else 0
+                        server.bus.publish(P.AI_REQUEST, {"station": sid, "material": mid}, qos=1)
+                        # Wait briefly for MQTT broker delivery to Controller.on_manual_request
+                        deadline = time.monotonic() + 0.4
+                        while ctrl and ctrl.response_log.summary(limit=1)["count"] <= before_seq and time.monotonic() < deadline:
+                            time.sleep(0.01)
+                        return self._json(200, {
+                            "sent": {"station": sid, "material": mid},
+                            "response_log": ctrl.response_log.summary(limit=60) if ctrl else E.ResponseTimeLogger().summary(),
+                        })
+
+                    if self.path == "/api/eval/response-burst":
+                        if not ctrl:
+                            return self._json(409, {"error": "Press Start in the top bar first so the live AI controller is active."})
                         runs = int(_num(body.get("runs", 20), 1, 50, "The number of runs"))
-                        seed = None if body.get("seed") is None else int(_num(body["seed"], 0, 10_000_000, "The seed"))
-                        reset = bool(body.get("reset", False))
-                        return self._json(200, E.run_response_benchmark(n_runs=runs, seed=seed, reset_first=reset))
+                        seed = None if body.get("seed") is None else int(_num(body["seed"], 0, 1_000_000_000, "The seed"))
+                        return self._json(200, E.run_live_response_burst(ctrl, n_runs=runs, seed=seed))
+
                     if self.path == "/api/eval/response-reset":
-                        E.GLOBAL_RESPONSE_LOG.reset()
-                        if server.app and getattr(server.app, "session", None):
-                            ctrl = getattr(server.app.session, "controller", None)
-                            if ctrl and hasattr(ctrl, "response_log"):
-                                ctrl.response_log.reset()
-                        return self._json(200, E.GLOBAL_RESPONSE_LOG.summary())
+                        if ctrl:
+                            ctrl.response_log.reset()
+                        return self._json(200, ctrl.response_log.summary() if ctrl else E.ResponseTimeLogger().summary())
+
                     if self.path == "/api/eval/downtime":
                         level = str(body.get("level", "all")).lower().strip()
-                        seed = int(_num(body.get("seed", 42), 0, 10_000_000, "The seed"))
+                        seed = None if body.get("seed") is None else int(_num(body["seed"], 0, 1_000_000_000, "The seed"))
                         rates = body.get("loss_rates")
                         if level == "all":
-                            return self._json(200, E.run_all_downtime_levels(loss_rates=rates, seed=seed))
-                        return self._json(200, E.run_downtime_trial(level=level, loss_rates=rates, seed=seed))
+                            return self._json(200, E.run_all_downtime_levels(eval_ctx, loss_rates=rates, seed=seed))
+                        return self._json(200, E.run_downtime_trial(eval_ctx, level=level, loss_rates=rates, seed=seed))
+
+                    if self.path == "/api/eval/accuracy":
+                        kind = str(body.get("model", "ranker")).lower().strip()
+                        default_n = 12 if kind == "risk" else 120
+                        max_n = 30 if kind == "risk" else 400
+                        samples = int(_num(body.get("samples", default_n), 5, max_n, "The sample count"))
+                        seed = None if body.get("seed") is None else int(_num(body["seed"], 0, 1_000_000_000, "The seed"))
+                        res = E.run_live_accuracy_evaluation(eval_ctx, model_kind=kind, n_samples=samples, seed=seed)
+                        res["live_session_accuracy"] = E.get_live_session_accuracy(app)
+                        return self._json(200, res)
+
                     if self.path == "/api/eval/whatif":
-                        st = str(body.get("station", "S3"))
+                        st = body.get("station")
                         var = body.get("variable")
                         val = None if body.get("value") is None else _num(body["value"], 0, 10_000, "The input value")
-                        return self._json(200, E.evaluate_what_if(focus_station=st, variable=var, value=val))
+                        use_live = bool(body.get("use_live", True))
+                        with server._lock:
+                            live_st = server.state if (use_live and (not app or app.running)) else None
+                        return self._json(200, E.evaluate_what_if(eval_ctx, focus_station=st, variable=var, value=val, live_state=live_st))
                 except ValueError as exc:
                     return self._json(400, {"error": str(exc)})
                 except Exception as exc:

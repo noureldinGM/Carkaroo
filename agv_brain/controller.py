@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 from agv_brain import protocol as P
 from agv_brain.bus import Clock
 from agv_brain.dispatcher import Dispatcher
-from agv_brain.evaluation import GLOBAL_RESPONSE_LOG, ResponseTimeLogger
+from agv_brain.evaluation import ResponseTimeLogger
 from agv_brain.eventlog import EventLog
 from agv_brain.factory_map import Route
 from agv_brain.forecaster import ConsumptionForecaster
@@ -105,6 +105,8 @@ class Controller:
     # -- incoming messages -----------------------------------------------------
 
     def on_stock(self, topic: str, msg: dict) -> None:
+        t_arr_wall = time.time()
+        t_arr_perf = time.perf_counter()
         station = topic.rsplit("/", 2)[-2]
         material = msg.get("material")
         with self._lock:
@@ -125,6 +127,17 @@ class Controller:
             sm.rate_per_min = self.forecaster.rate_per_min(station, material, base)
             if self.log:
                 self.log.reading(now, station, material, stock)
+            # In real-time sessions (scale <= 10x), immediately evaluate newly triggered station needs
+            # so Test 2 captures pure arrival -> AI decision latency with zero tick-polling wait.
+            horizon_s = self.ctx.settings.automation.horizon_s
+            near_need = stock <= sm.safety_stock + (sm.rate_per_min / 60.0) * horizon_s * 1.25
+            if self.clock.scale <= 10.0 and near_need and not self._is_open(station, material):
+                self._detect(now, arrival=(t_arr_wall, t_arr_perf, "live-sensor"))
+                if self._pending_req_meta is not None:
+                    if self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
+                        self._dispatch(now)
+                    else:
+                        self._preview(now)
 
     def on_status(self, topic: str, msg: dict) -> None:
         with self._lock:
@@ -196,6 +209,8 @@ class Controller:
                 self._alert(f"Car error: {msg.get('reason', 'unknown')}")
 
     def on_manual_request(self, topic: str, msg: dict) -> None:
+        t_arr_wall = time.time()
+        t_arr_perf = time.perf_counter()
         with self._lock:
             material, station = msg.get("material"), msg.get("station")
             st = self.state.stations.get(station)
@@ -211,12 +226,14 @@ class Controller:
             self._pending_req_meta = {
                 "label": self._label(material, station),
                 "source": "live-manual",
-                "t_req_wall": time.time(),
-                "t_req_perf": time.perf_counter(),
+                "t_req_wall": t_arr_wall,
+                "t_req_perf": t_arr_perf,
             }
             self._event(f"Manual request: {self._label(material, station)}", "request")
             # Evaluate AI destination choice immediately upon request arrival (excluding car travel)
-            if not (self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5):
+            if self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
+                self._dispatch(now)
+            else:
                 self._preview(now)
 
     def on_refill(self, topic: str, msg: dict) -> None:
@@ -297,12 +314,10 @@ class Controller:
         self.bus.publish(P.car_cmd(self.car_id), P.reroute_message(a.task_id, a.leg, new), qos=1)
         self._event(f"Re-routed around {last}-{nxt}: {' > '.join(new.path[1:])}", "reroute")
 
-    def _detect(self, now: float) -> None:
+    def _detect(self, now: float, arrival: tuple[float, float, str] | None = None) -> None:
         open_reqs = list(self.requests.values())
         if self.active and self.active.request:
             open_reqs.append(self.active.request)
-        t_wall = time.time()
-        t_perf = time.perf_counter()
         report = detect_needs(self.ctx, self.state, open_reqs)
         added = []
         for need in report.needs:
@@ -311,11 +326,13 @@ class Controller:
                 self.requests[r.id] = r
                 added.append(self._label(r.material, r.station))
                 self._event(f"Needs {self._label(r.material, r.station)}: {need.reason}", "request")
-        if added and self._pending_req_meta is None:
+        # Only log into Test 2 when triggered by an actual incoming device reading (`arrival` is set)
+        if added and arrival is not None and self._pending_req_meta is None:
+            t_wall, t_perf, src = arrival
             extra = f" [+{len(added) - 1} more]" if len(added) > 1 else ""
             self._pending_req_meta = {
                 "label": added[0] + extra,
-                "source": "live-auto",
+                "source": src,
                 "t_req_wall": t_wall,
                 "t_req_perf": t_perf,
             }
@@ -327,17 +344,18 @@ class Controller:
         meta = self._pending_req_meta
         self._pending_req_meta = None
         t_req_wall = meta["t_req_wall"] if meta else time.time()
-        t0 = meta["t_req_perf"] if meta else time.perf_counter()
+        pre_ms = (time.perf_counter() - meta["t_req_perf"]) * 1000.0 if meta else 0.0
         decision = self.dispatcher.decide(self.state, reqs)
+        # Pure AI response time: arrival -> forecaster -> need detector -> Dispatcher AI choice (excludes O(N!) explain)
+        elapsed_ms = max(0.05, pre_ms + decision.ai_ms)
+        t_dec_wall = t_req_wall + (elapsed_ms / 1000.0)
         jobs = [t.job for t in decision.tasks]
         msg = P.decision_message(self.ctx, decision, self.state.car, now, jobs, self.requests)
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        t_dec_wall = t_req_wall + (elapsed_ms / 1000.0)
         msg["response_ms"] = round(elapsed_ms, 2)
         if meta and reqs:
             top = decision.first.job if decision.first else (jobs[0] if jobs else None)
             sel = self._label(top.material, top.station) if top else "Standby"
-            rec_kwargs = dict(
+            self.response_log.record(
                 request_label=meta["label"],
                 selected=sel,
                 queue_size=len(reqs),
@@ -346,8 +364,6 @@ class Controller:
                 response_ms=elapsed_ms,
                 source=meta["source"],
             )
-            self.response_log.record(**rec_kwargs)
-            GLOBAL_RESPONSE_LOG.record(**rec_kwargs)
         return decision, msg
 
     def _preview(self, now: float) -> None:

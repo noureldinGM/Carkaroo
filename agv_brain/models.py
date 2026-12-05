@@ -195,6 +195,7 @@ class Decision:
     charge_route: "Route | None" = None
     alerts: list[str] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)
+    ai_ms: float = 0.0
 
     @property
     def first(self) -> PlannedTask | None:

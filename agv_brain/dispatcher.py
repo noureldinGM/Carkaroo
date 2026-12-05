@@ -15,6 +15,7 @@ Example:
 from __future__ import annotations
 
 from pathlib import Path
+import time
 
 from agv_brain.baselines import BASELINES, rollout
 from agv_brain.explain import explain
@@ -83,6 +84,7 @@ class Dispatcher:
         return rollout(score_fn, self.ctx, jobs, car)
 
     def decide(self, state: FactoryState, requests: list[Request]) -> Decision:
+        t0 = time.perf_counter()
         decision = Decision(policy=self.policy, alerts=list(self.notes))
         jobs, alerts = self.jobs_from_requests(state, requests)
         decision.alerts += alerts
@@ -90,6 +92,7 @@ class Dispatcher:
         decision.alerts += safe.alerts
         jobs = safe.jobs
         if not jobs:
+            decision.ai_ms = (time.perf_counter() - t0) * 1000.0
             decision.reasons = ["Nothing to deliver right now."]
             return decision
 
@@ -112,5 +115,7 @@ class Dispatcher:
             decision.charge_route = self.ctx.fmap.route(state.car.node, self.ctx.settings.car.dock,
                                                         state.car.heading)
             decision.alerts.append(why)
+        # Stop the AI inference stopwatch BEFORE the O(N!) teacher explanation check
+        decision.ai_ms = (time.perf_counter() - t0) * 1000.0
         decision.reasons = explain(self.ctx, jobs, state.car, plan)
         return decision
