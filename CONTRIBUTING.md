@@ -1,45 +1,42 @@
-# Working on Carkaroo
+# Contributing to Carkaroo
 
-A short map for whoever picks the project up next. The [README](README.md) explains what the project is. This page explains where things are and how to change them safely.
+A practical map for anyone working on or extending Carkaroo. See [README.md](README.md) for the project overview and results.
 
-## Status (November 2026)
+## Current Project Status
 
-- **Phase 0–2 done:** the AI (ML ranker), MQTT with a key per device, the website (login, Setup with the stations, track and device keys, Map, Stations, History, the AI explained under More) and the separate Carkaroo Simulator for practice.
-- **The website is a working test version, not the final design.** Its look will still change.
-- **Phase 3 next:** car firmware and station nodes ([firmware/README.md](firmware/README.md)), then calibration. See [docs/project-plan.md](docs/project-plan.md) for the checklist.
-- The poster and portfolio are designed in Canva by the team. `design/print/` only holds drafts and helper scripts for them.
+- **AI & Simulation (`agv_brain/`, `models/`, `reports/`):** Complete — Time-to-Empty quantile forecasting, calibrated shortage-risk classification, cost-aware ML ranker, real-factory KIT benchmarks, and live Test Plan evaluation tools.
+- **Web Dashboard & Cloud (`agv_brain/dashboard/`, `api/`, `vercel.json`):** Complete — Night Race UI, mobile PWA, authenticated MQTT broker, live simulator (`agv_brain/practice_server.py`), Supabase Realtime bridge, and Vercel deployment bundle (`scripts/build_vercel.mjs`).
+- **Hardware Firmware (`firmware/`):** Complete — Realtek Ameba-RTOS & Arduino firmware for the BW20-12F AGV car (`agv_car/`), offline bench tester (`bw20_test/`), and HX711 station nodes (`station_node/`).
+- **Presentation & Design (`design/`, `presentation/`):** Complete — Unified Night Race design tokens, live Roo character (`roo.js`), print/poster assets (`design/print/`), and interactive fullscreen web presentation (`presentation/`).
 
-## Where to change what
+## Where to Change What
 
-| I want to… | Look in |
+| Goal | File / Folder |
 |---|---|
-| change how the AI ranks deliveries | `agv_brain/features.py`, `agv_brain/ranker.py`, then `scripts/train_ranker.py` + `scripts/train_live.py` |
-| change the safety rules (stock, battery, blocked lines) | `agv_brain/safety.py` |
-| change the factory track, stations or materials | `config/factory_layout.yaml`, `config/materials.yaml`, or draw a track on the Setup page (saved in `config/tracks/`) |
-| change MQTT topics or messages | `agv_brain/protocol.py` **and** [docs/protocol.md](docs/protocol.md) (the firmware follows it) |
-| change the website | `agv_brain/dashboard/static/` (HTML/CSS/JS), API in `agv_brain/dashboard/server.py` |
-| change the Carkaroo Simulator (practice website) | `agv_brain/practice.py`, `agv_brain/practice_server.py`, `agv_brain/practice_static/` |
-| change colors, fonts, logo, Roo | `design/` (tokens.css is the source; see [design/README.md](design/README.md)) |
-| run or extend the evaluation | `scripts/evaluate.py`, `scripts/evaluate_real_layouts.py` → `reports/` |
+| Tune AI ranking features or model | `agv_brain/features.py`, `agv_brain/ranker.py`, then `scripts/train_ranker.py` + `scripts/train_live.py` |
+| Adjust hard safety constraints | `agv_brain/safety.py` |
+| Edit factory layouts, stations, or materials | `config/factory_layout.yaml`, `config/materials.yaml`, or the Setup track editor |
+| Update MQTT topics or payloads | `agv_brain/protocol.py`, [docs/protocol.md](docs/protocol.md), and `firmware/agv_car/mqtt_protocol.h` |
+| Edit the live dashboard | `agv_brain/dashboard/static/` and `agv_brain/dashboard/server.py` |
+| Edit the virtual simulator | `agv_brain/practice.py`, `agv_brain/practice_server.py`, `agv_brain/practice_static/` |
+| Update car or station firmware | `firmware/agv_car/`, `firmware/station_node/`, [firmware/README.md](firmware/README.md) |
+| Edit Night Race tokens, logo, or Roo | `design/` (see [design/README.md](design/README.md)) |
+| Edit the interactive presentation | `presentation/index.html`, `presentation/styles.css`, `presentation/app.js` |
+| Re-run evaluation benchmarks | `scripts/evaluate.py`, `scripts/evaluate_real_layouts.py`, `scripts/evaluate_risk.py` |
 
-## Everyday commands (Windows)
+## Everyday Commands (Windows)
 
 ```bash
 .venv\Scripts\python scripts\run_app.py
-```
-```bash
 .venv\Scripts\python scripts\run_simulator.py
-```
-```bash
 .venv\Scripts\python -m pytest
+node scripts/build_vercel.mjs
 ```
 
-The MQTT tests need port 1883 free or a running broker. If `run_app.py` is running, its locked broker refuses the tests: stop the app first.
+Note: MQTT tests require port `1883` to be free. Stop `run_app.py` before running `pytest`.
 
-## Git and GitHub
+## Git & Public Repository Hygiene
 
-- `main` is always working. Do new work on a branch, open a pull request, and merge when the tests pass. GitHub runs the tests on every pull request (`.github/workflows/tests.yml`).
-- Delete a branch once its pull request is merged.
-- Never commit secrets: `config/*.local.yaml`, `.env`, keys or passwords. `.gitignore` already blocks the usual ones. See [docs/security.md](docs/security.md).
-- Generated files stay out of git: `data/generated/` (rebuild with the scripts) and `logs/` (run logs).
-- Big binary files: only add images that the website or the reports really use.
+- Keep `main` always passing CI (`.github/workflows/tests.yml`).
+- Never commit secrets (`config/*.local.yaml`, `.env`, keys, or credentials) — `.gitignore` blocks them automatically (see [docs/security.md](docs/security.md)).
+- Keep generated artifacts (`data/generated/`, `logs/`, `dist/`, firmware build trees) out of git.

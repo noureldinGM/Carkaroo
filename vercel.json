@@ -9,6 +9,11 @@
       "source": "/design",
       "destination": "/design/",
       "permanent": true
+    },
+    {
+      "source": "/presentation",
+      "destination": "/presentation/",
+      "permanent": true
     }
   ],
   "headers": [

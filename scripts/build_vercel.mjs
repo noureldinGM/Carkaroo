@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATIC_SRC = path.join(ROOT, "agv_brain", "dashboard", "static");
 const DESIGN_SRC = path.join(ROOT, "design");
+const PRESENTATION_SRC = path.join(ROOT, "presentation");
 const OUT = path.join(ROOT, "dist");
 
 // Match server.py's allowlist of web file types (never copy Python scripts or secret files)
@@ -34,9 +35,12 @@ for (const rootFile of ["index.html", "manifest.json", "sw.js"]) {
   fs.copyFileSync(path.join(STATIC_SRC, rootFile), path.join(OUT, rootFile));
 }
 
-// /static/* and /design/*
+// /static/*, /design/*, and /presentation/*
 copyFiltered(STATIC_SRC, path.join(OUT, "static"));
 copyFiltered(DESIGN_SRC, path.join(OUT, "design"));
+if (fs.existsSync(PRESENTATION_SRC)) {
+  copyFiltered(PRESENTATION_SRC, path.join(OUT, "presentation"));
+}
 
 // Ensure vendor bundles are present with pinned SHA-256 integrity
 const VENDORS = [

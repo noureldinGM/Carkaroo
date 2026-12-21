@@ -1,178 +1,188 @@
-# Carkaroo: AI dispatcher for a factory line-follower car
+<p align="center">
+  <img src="design/logo/carkaroo-logo.svg" alt="Carkaroo" width="320" />
+</p>
 
-**Carkaroo** = car + kangaroo: like a kangaroo with its pouch, our car **Roo** carries boxes to the stations before they run out.
+<h1 align="center">Carkaroo: Predictive AI + Autonomous Factory AGV</h1>
 
-A small automated guided vehicle (AGV) carries material boxes around a factory floor. Every station weighs its own bins, so the system always knows how much stock is left. When stations need material, an **AI running on the laptop** decides **which delivery goes first** and sends the car a route it can follow, junction by junction.
+<p align="center">
+  <strong>Car + Kangaroo.</strong> A kangaroo carries what matters in its pouch; our autonomous car <strong>Roo</strong> predicts factory shortages before they happen and delivers materials before any production line can stop.
+</p>
 
-> Grade 12 Capstone 2026/2027, *Information Technology and Artificial Intelligence Applications*, industrial pathway (fully automated production lines).
+<p align="center">
+  <strong>Alexandria STEM School</strong> &middot; Grade 12 Capstone (2026/2027) &middot; <strong>Group 12328</strong><br/>
+  Abdelrahman Adel &middot; Arsany Nasser &middot; Nour El-dein Mohamed
+</p>
 
-## How it works
+---
 
-1. **Sensing:** load cells under each station's bins report the stock. The car has IR line sensors, an ultrasonic obstacle sensor and a servo fork.
-2. **Forecasting:** the AI learns each station's usage rate from the readings.
-3. **Automatic requests:** when a station will reach its safety stock before a delivery could arrive (plus a look-ahead), the AI creates the request itself. No operator is needed.
-4. **Deciding what goes first:** a machine-learning ranker looks at:
-   - time until each station runs out;
-   - trip time to the rack and the station;
-   - station criticality;
-   - waiting time;
-   - what would happen to the *other* requests.
+## Why Carkaroo?
 
-   It picks the delivery that keeps production running. Hard safety rules come first: warehouse stock, room for a box, battery, and blocked lines.
-5. **Routing:** the path planner turns the route into one command per junction (`STRAIGHT`, `LEFT`, `RIGHT`, `UTURN`, `STOP`), followed by `LIFT` or `LOWER` for the fork.
-6. **Explaining:** every decision comes with reasons and a "what if the other one went first" comparison.
-7. **Live dashboard:** a web page on the laptop shows the AI's choice, why, the queue, the car on the factory map, and the station stock, live ([docs/dashboard.md](docs/dashboard.md)).
+One empty bin can freeze an entire assembly line. Traditional replenishment (fixed schedules, Kanban cards, or First-Come-First-Served queues) reacts *after* demand spikes hit.
 
-See [docs/architecture.md](docs/architecture.md) for the diagrams.
+**Carkaroo** flips factory logistics from reactive to predictive:
 
-## Results (simulation, situations the model never saw)
+1. **Predict** — Supervised machine learning forecasts each workstation's **Time-to-Empty** (`P20 / P50 / P80` quantiles) and calibrated **Shortage Risk** before material runs out.
+2. **Optimize** — A cost-aware dispatcher evaluates delivery sequences in milliseconds to minimize total expected production loss, respecting hard safety constraints (warehouse stock, payload capacity, battery, and blocked lanes).
+3. **Deliver** — Route instructions (`STRAIGHT`, `LEFT`, `RIGHT`, `UTURN`, `STOP`, `LIFT`, `LOWER`) stream wirelessly over MQTT/Wi-Fi to **Roo**, our **1,130 EGP** physical AGV powered by an Ai-Thinker BW20-12F microcontroller.
 
-| | ML ranker | Weighted rules (hand-made) | First come, first served | Exact optimizer |
-|---|---|---|---|---|
-| Picks the best delivery: our track (1000 situations) | **91.6 %** | 61.3 % | 26.2 % | 100 % |
-| Picks the best delivery: 200 new factory layouts | **91.1 %** | 57.7 % | 27.3 % | 100 % |
-| Picks the best delivery: live operation (40 one-hour runs) | **83.8 %** | 46.8 % | 37.7 % | 100 % |
-| Picks the best delivery: 14 **real** factories (KIT data set) | **85.6 %** | 41.7 % | 26.6 % | 100 % |
-| Extra cost vs the optimal plan (live operation) | **0.8 %** | 10.3 % | 22.9 % | 0 % |
-| Decision time | ~10–20 ms | < 0.1 ms | < 0.1 ms | grows with n! |
+---
 
-The ML ranker cuts production stop time by **42 %** compared with first come, first served. Its accuracy clears the capstone's **80 %** target in all four tests: our track, factories it has never seen, live operation (where it runs the factory itself), and 14 real factories from German industry. It was trained on our track, 400 random factory layouts, 300 large random factories at real-factory scale, and 18,000 situations from live operation (DAgger), so a new or changed track needs no retraining. The real factories are never used for training. Full reports: [reports/evaluation.md](reports/evaluation.md) and [reports/real_layouts.md](reports/real_layouts.md).
+## Headline Results
+
+### Physical Prototype & Capstone Evaluation (Poster Benchmarks)
+
+| Metric | Carkaroo | Baseline / Target |
+|---|---|---|
+| **Real AGV Delivery Accuracy** | **93.3%** (14 / 15 physical trips) | Target >= 80% |
+| **Average Decision Response Time** | **23.76 ms** (0.07 ms min / 43.13 ms max) | Target <= 100 ms |
+| **Factory Loss Reduction vs Classic FIFO** | **-87.5%** (-58.9% vs Least-TTE) | 24 factory-scale sim runs |
+| **Time-to-Empty Forecast Error (MdAPE)** | **25%** | 44% classic formula |
+| **Shortage-Risk Classifier Accuracy** | **90.9%** at 0.50 (or **96.3% recall** at 0.29) | Calibrated probabilities |
+| **IR Line-Following Stability** | **4 / 4 levels passed** | Straight, slight turn, sharp turn, long curve |
+| **Total Hardware Prototype Cost** | **1,130 EGP** | Budget-friendly physical AGV |
+
+### Generalization Across Unseen & Real Industrial Factories
+
+| Benchmark (Exact Optimizer = 100%) | ML Ranker | Weighted Rules | First Come, First Served |
+|---|---|---|---|
+| **Our Track** (1,000 unseen situations) | **91.6%** | 61.3% | 26.2% |
+| **200 Unseen Random Factories** | **91.1%** | 57.7% | 27.3% |
+| **Live Operation** (40 one-hour runs) | **83.8%** (0.8% extra cost) | 46.8% | 37.7% |
+| **14 Real German Factories** (KIT IEEE Dataset) | **85.6%** | 41.7% | 26.6% |
+
+The ML ranker cuts simulated line-stop time by **42%** vs First-Come-First-Served and generalizes straight onto 14 real industrial layouts (KIT AGV dataset, never seen in training) with zero retraining. Full reports: [reports/evaluation.md](reports/evaluation.md), [reports/real_layouts.md](reports/real_layouts.md), and [reports/risk_model.md](reports/risk_model.md).
 
 ![Accuracy by number of requests](reports/accuracy_by_requests.png)
 
-**Second model: shortage risk.** For each station, the probability that it runs out before a box sent now could arrive, while demand changes with shifts, production orders, surges and downtime (simulated). On test timelines it never saw it is right **97.8 %** of the time (factories never seen: 97.7 %), against 96.9 % for a formula using the production plan and 92.4 % for "stock ÷ rate < arrival time". It gives calibrated probabilities (Brier 0.017). The ranker still decides; the risk explains the urgency. Report: [reports/risk_model.md](reports/risk_model.md). Both models can be trained step by step in Google Colab, with nothing to install on a PC: [open the notebook in Colab](https://colab.research.google.com/github/noureldinGM/Capstone-AVG/blob/main/notebooks/carkaroo_ai_colab.ipynb) ([notebooks/carkaroo_ai_colab.ipynb](notebooks/carkaroo_ai_colab.ipynb); setup steps at its top).
+---
 
-## Quick start (Windows)
+## What Is Inside This Repo
+
+- **Live Web Dashboard & Mobile PWA** (`agv_brain/dashboard/`, deployed to Vercel): real-time factory map, AI decision explainer, live Capstone Test Plan & Evaluation sandbox (response-time logger, FIFO vs AI cost comparison, what-if simulator), Supabase Realtime cloud bridge, HiveMQ/EMQX WebSocket viewer, and Roo the live animated mascot.
+- **Interactive Night Race Presentation** (`presentation/`): full-screen exhibition deck following the Carkaroo design system with a giant animated Roo driving along the poster agenda track between slides, an interactive live AI decision simulator, and a Roo v2.0 upgrade garage.
+- **Carkaroo Simulator** (`scripts/run_simulator.py`): standalone virtual car and station simulator that speaks the exact same authenticated MQTT protocol as the physical hardware.
+- **Physical AGV & Station Firmware** (`firmware/`): complete Realtek Ameba-RTOS C and Arduino firmware for the Ai-Thinker BW20-12F-Kit car (`agv_car/`), offline bench tester (`bw20_test/`), and HX711 load-cell station nodes (`station_node/`).
+- **Night Race Design System** (`design/`): shared CSS/JSON/JS design tokens, live SVG logos, Roo mood engine (`roo.js` / `roo.css`), and print assets (`design/print/`).
+- **Google Colab Training Notebook** ([notebooks/carkaroo_ai_colab.ipynb](notebooks/carkaroo_ai_colab.ipynb)): train and evaluate both AI models step by step in the browser — [Open in Colab](https://colab.research.google.com/github/noureldinGM/Carkaroo/blob/main/notebooks/carkaroo_ai_colab.ipynb).
+
+---
+
+## Quick Start (Windows)
 
 ```bash
 python -m venv .venv
-```
-```bash
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
-Start the Carkaroo website (MQTT broker with device keys, the AI, the website at http://localhost:8050). Log in with the factory's name, build it on the **Setup** page (stations, track, device keys) and press Start:
+
+### 1. Run the Full Carkaroo App (Broker + AI + Live Dashboard)
+
 ```bash
 .venv\Scripts\python scripts\run_app.py
 ```
-No car or stations yet? The **Carkaroo Simulator** (http://localhost:8060) is a separate website that pretends to be them and logs in with the same keys ([how](docs/dashboard.md#practise-with-the-simulator)):
+
+Open `http://localhost:8050`, log in with your factory name, configure stations or draw a track on **Setup**, and hit **Start**.
+
+### 2. Practice Without Hardware (Virtual Car + Stations)
+
 ```bash
 .venv\Scripts\python scripts\run_simulator.py
 ```
-For developers, a quick simulated factory without a broker or the website:
+
+Open `http://localhost:8060` and connect with the same device keys from Setup.
+
+### 3. Open the Interactive Presentation
+
+Open `presentation/index.html` in any browser (or serve it locally):
+
 ```bash
-.venv\Scripts\python scripts\run_factory_sim.py
+.venv\Scripts\python -m http.server 8077 --directory presentation
 ```
 
-Or one decision in the terminal:
+Press `F` for clean fullscreen mode, `Space` / arrow keys to drive Roo along the agenda track, `M` for the track map, and `R` to replay.
+
+### 4. Run a Quick Terminal AI Decision Demo
+
 ```bash
 .venv\Scripts\python scripts\demo.py
 ```
 
-The trained model is in `models/ranker.joblib`, so both work right away. To rebuild everything from scratch (about 15 minutes):
+Try live what-if overrides:
+- `--stock S3:B=8` — change a bin sensor reading and watch the priority flip
+- `--block J2-J5` — place an obstacle so Roo reroutes automatically
+- `--battery 15` — trigger automatic safety docking to charge first
+- `--policy fifo` — compare Carkaroo's ML ranker against First-Come-First-Served
+
+---
+
+## Hardware Architecture (1,130 EGP Prototype)
+
+| Component | Qty | Role | Cost |
+|---|---|---|---|
+| Ai-Thinker BW20-12F-Kit (Wi-Fi + BLE 5.0) | 1 | Onboard AGV controller (Realtek Ameba SDK) | 450 EGP |
+| 4WD Car Chassis Kit + 4 DC Motors | 1 + 4 | Differential-drive mobility platform | 440 EGP |
+| Calibrated IR Line Sensors | 3 | Track following & junction detection | 75 EGP |
+| L298N Dual H-Bridge Motor Driver | 1 | Motor PWM speed control & braking | 75 EGP |
+| LM2596S Buck Converter (5V) | 1 | Clean regulated microcontroller power | 45 EGP |
+| Breadboard + Jumper Wires | 1 + 20 | Circuit assembly & prototyping | 45 EGP |
+| **Total** | | | **1,130 EGP** |
+
+*Station nodes use HX711 + load cells on BW20 boards; optional HC-SR04 ultrasonic and servo fork lift wiring are documented in [firmware/README.md](firmware/README.md).*
+
+---
+
+## Repository Structure
+
+```text
+Carkaroo/
+├── agv_brain/        Core AI engine: map, forecaster, shortage risk, ML ranker, optimizer,
+│                     safety rules, MQTT broker/controller, simulator, and web dashboard
+├── api/              Vercel serverless endpoint for live cloud config
+├── config/           Factory layouts, materials, station specs, and MQTT settings
+├── data/             Sample training datasets and 30 real KIT industrial layouts (CC BY 4.0)
+├── design/           "Night Race" design system (tokens, SVG logos, live Roo moods, print drafts)
+├── docs/             Architecture, protocol, calibration, dashboard, ML rubric, security, setup guide
+├── firmware/         BW20-12F car firmware, bench tester, HX711 station nodes, and host tools
+├── models/           Pre-trained ML ranker & risk models (ready to run out of the box)
+├── notebooks/        Step-by-step Google Colab training & evaluation notebook
+├── presentation/     Interactive fullscreen Night Race web presentation
+├── reports/          Evaluation metrics, CSV benchmarks, and generated charts
+├── scripts/          App launchers, dataset generators, trainers, evaluators, and Vercel builder
+├── tests/            Automated pytest verification suite
+└── vercel.json       Static bundle routing, CSP security headers, and PWA configuration
+```
+
+---
+
+## Rebuild Models & Run Tests
+
+The trained models are committed in `models/`, so everything runs immediately. To regenerate data, retrain from scratch, evaluate, and run the test suite:
 
 ```bash
 .venv\Scripts\python scripts\generate_dataset.py
-```
-```bash
 .venv\Scripts\python scripts\train_ranker.py
-```
-```bash
 .venv\Scripts\python scripts\train_live.py
-```
-```bash
 .venv\Scripts\python scripts\evaluate.py
-```
-```bash
 .venv\Scripts\python scripts\evaluate_real_layouts.py
-```
-```bash
 .venv\Scripts\python -m pytest
 ```
 
-## Demo
+To build the static Vercel bundle (including `/design/` and `/presentation/`):
 
-`python scripts/demo.py` reads the (simulated) station sensors and decides by itself:
-
-```
-=== Needs detected automatically ===
-- A -> S1: S1 (Assembly line 1) has 10 A left, uses 3.0/min: safety level in 80 s, empty in 3.3 min; a delivery takes ~51 s.
-- B -> S3: S3 (Packaging) has 2 B left, uses 2.0/min: safety level in 0 s, empty in 60 s; a delivery takes ~39 s.
-
-=== AI decision (policy: ml) ===
-1. B -> S3 (Packaging)   done in 39 s   score 1.00
-2. A -> S1 (Assembly line 1)   done in 1.8 min   score 0.00
-
-Why:
- * Go first: B -> S3 (Packaging). It has 2 units left and runs out in 60 s; the trip takes 39 s (criticality 2).
- * If A -> S1 (Assembly line 1) went first instead: S3 would stop 42 s longer (cost +92).
- * The exact optimizer agrees with this choice.
-
-=== Commands sent to the car for task 1 (one per junction) ===
-to rack W-B    path HOME > J1 > J2 > W-B
-            commands STRAIGHT, RIGHT, LEFT, STOP, then LIFT (servo fork up)
-to S3         path W-B > J2 > J5 > S3
-            commands UTURN, STRAIGHT, STRAIGHT, STOP, then LOWER (servo fork down)
+```bash
+node scripts/build_vercel.mjs
 ```
 
-Other things to try:
-- `--request A:S1 --request B:S3`: manual requests, "bring A and B at the same time"
-- `--stock S3:B=8`: change a sensor reading and watch the decision change
-- `--block J2-J5`: an obstacle blocks a line, so the car re-routes
-- `--battery 15`: the car charges first
-- `--policy fifo`: compare with a simple rule
-- `python scripts/sensitivity.py` sweeps a stock level and shows where the decision flips (`reports/sensitivity.png`)
+---
 
-## Project layout
+## Documentation Index
 
-New to the project? Start with [CONTRIBUTING.md](CONTRIBUTING.md): where everything is and how to work on it.
-
-```
-agv_brain/            the AI: map, forecaster, need detector, safety, simulator,
-                      random and real layouts, optimizer, features, ML ranker, explainer,
-                      dispatcher, controller, message bus, broker, simulated car and stations
-agv_brain/dashboard/  the website (server.py + static/ pages, served by the AI)
-config/               factory track, materials/stations/car settings, MQTT settings
-                      (*.local.yaml = device keys and saved mode: secret, never in git)
-scripts/              run_app (everything), demo, dataset, training, evaluation, broker tools
-models/               trained ranker
-data/sample/          sample of the training dataset (the full one is regenerated)
-data/external/        the 30 real KIT factory layouts (CC BY 4.0, see its README)
-design/               Carkaroo design system: tokens, logos, Roo, style guide;
-                      design/print/ = poster and portfolio drafts (kept by the team)
-reports/              evaluation reports and charts
-docs/                 architecture, plan, protocol, requirements, dataset, ML rubric,
-                      calibration, dashboard, security
-firmware/             car firmware notes (BW20-12F-Kit), to be written in Phase 3
-tests/                pytest suite (MQTT tests skip when no broker is running)
-```
-
-## Hardware
-
-| Part | Role |
-|---|---|
-| Ai-Thinker BW20-12F-Kit (dual-band Wi-Fi + BLE 5.0) | car controller |
-| IR sensor array | line following and junction detection |
-| HC-SR04 ultrasonic | obstacle detection |
-| Servo | fork lift |
-| Load cell + HX711 per bin, on Ai-Thinker boards | station stock sensing |
-| Laptop | edge computer: MQTT broker + AI |
-| HiveMQ Cloud (planned) | cloud data and dashboard |
-
-## Real car and cloud
-
-The AI and the website only talk MQTT ([docs/protocol.md](docs/protocol.md)), so the real car and stations plug in without changes. Run `scripts/run_app.py`, choose **Real car** on the Setup page, and put the car's key (Setup → Devices → Connect) in its firmware. Every device has its own key, and the broker refuses anyone else. Draw your real track in the Setup page's editor; no retraining is needed.
-
-This needs Mosquitto (`winget install --id EclipseFoundation.Mosquitto -e`). Its Windows service only listens on the laptop, so stop it once as administrator (`Stop-Service mosquitto`, `Set-Service mosquitto -StartupType Manual`); see [docs/dashboard.md](docs/dashboard.md). For the cloud bridge, see [docs/project-plan.md](docs/project-plan.md), Phase 2.
-
-## Documents
-- [Project plan and roadmap](docs/project-plan.md)
-- [Live dashboard](docs/dashboard.md)
-- [Carkaroo design system](design/README.md): colors, logo, type, 3D and slide rules (live style guide at http://localhost:8050/design/)
-- [Architecture](docs/architecture.md)
-- [Communication protocol (MQTT)](docs/protocol.md)
-- [Measurable design requirements](docs/design-requirements.md)
-- [Dataset](docs/dataset.md) and [ML rubric](docs/ml-rubric.md)
-- [Sensor calibration](docs/calibration.md)
-- [Security](docs/security.md): how the website and the broker are protected
-- [Working on the project](CONTRIBUTING.md): where things are, branches, tests
-- [Firmware notes](firmware/README.md)
+- [Architecture & Data Flow](docs/architecture.md)
+- [Friend Setup & Flashing Guide](docs/FRIEND_SETUP_GUIDE.md)
+- [Live Dashboard & Simulator Guide](docs/dashboard.md)
+- [Car & Station Firmware (BW20-12F)](firmware/README.md)
+- [MQTT Communication Protocol](docs/protocol.md)
+- [Measurable Design Requirements](docs/design-requirements.md)
+- [Dataset](docs/dataset.md) & [ML Rubric](docs/ml-rubric.md)
+- [Sensor Calibration](docs/calibration.md) & [Security Model](docs/security.md)
+- [Night Race Design System](design/README.md) & [Interactive Presentation](presentation/README.md)
+- [Contributing Guide](CONTRIBUTING.md)
