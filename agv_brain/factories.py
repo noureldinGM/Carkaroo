@@ -227,3 +227,11 @@ def list_factories() -> list[dict]:
                 f = load(p.name)
                 out.append({"id": f["id"], "name": f["name"]})
     return out
+
+
+def delete(factory_id: str) -> None:
+    """Delete a saved factory folder from config/factories/."""
+    fid = factory_id if exists(factory_id) else slug(clean_name(factory_id))
+    if not exists(fid):
+        raise FileNotFoundError(f"no factory named {factory_id!r}")
+    shutil.rmtree(folder(fid))

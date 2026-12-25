@@ -3,861 +3,769 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Carkaroo — Night Race Presentation | Team 12328</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700;1,800&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <title>Carkaroo — Exhibition Deck | Team 12328</title>
+  <link rel="stylesheet" href="fonts.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=32" />
 </head>
-<body>
-  <!-- Top Finish Strip -->
-  <div class="finish-strip finish-top" aria-hidden="true"></div>
+<body class="on-slide-1">
+  <div class="finish-trim" aria-hidden="true"></div>
 
-  <!-- Top Telemetry HUD -->
-  <header class="hud-top">
-    <button class="hud-brand" id="btn-home" title="Back to Start Grid (Home)">
-      <span class="carkar-word">Carkar</span>
-      <svg class="hud-eyes" viewBox="0 0 64 46" aria-hidden="true">
-        <path class="logo-ant" d="M 6 15 Q 32 -4 58 15" />
-        <g class="eye-unit">
-          <circle class="eye-ring" cx="16" cy="31" r="13" />
-          <circle class="eye-w" cx="16" cy="31" r="9.2" />
-          <g class="eye-pupil"><circle cx="17.5" cy="31.5" r="4.8" fill="#121314" /><circle cx="19" cy="29.5" r="1.6" fill="#fff" /></g>
-          <rect class="eye-lid" x="6" y="21" width="20" height="20" rx="9" />
-        </g>
-        <g class="eye-unit">
-          <circle class="eye-ring" cx="48" cy="31" r="13" />
-          <circle class="eye-w" cx="48" cy="31" r="9.2" />
-          <g class="eye-pupil"><circle cx="49.5" cy="31.5" r="4.8" fill="#121314" /><circle cx="51" cy="29.5" r="1.6" fill="#fff" /></g>
-          <rect class="eye-lid" x="38" y="21" width="20" height="20" rx="9" />
-        </g>
-      </svg>
-      <span class="hud-underline"></span>
-    </button>
+  <!-- Official Main-Website Mouse-Tracking Logo (Hidden on Slide 1 so NEVER doubled!) -->
+  <button class="brand-mark-btn" id="btn-home" type="button" title="Back to Slide 1">
+    <span id="hud-logo"></span>
+  </button>
 
-    <div class="hud-center">
-      <span class="hud-pill" id="hud-section-pill">START GRID</span>
-      <span class="hud-counter" id="hud-counter">01 / 12</span>
-    </div>
+  <!-- Subtle Act Indicator (hidden on Slide 1 and in Presenting View) -->
+  <div class="act-pill" id="act-pill"><b>ACT 1</b> &middot; PROBLEM</div>
 
-    <div class="hud-actions">
-      <button class="hud-btn" id="btn-map" title="Open Race Agenda Map (M)">
-        <span class="dot-y"></span> MAP
-      </button>
-      <button class="hud-btn" id="btn-speed" title="Toggle Roo drive speed">
-        <span id="speed-label">NORMAL</span>
-      </button>
-      <button class="hud-btn" id="btn-fullscreen" title="Toggle Fullscreen (F)">
-        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
-        FULLSCREEN
-      </button>
-    </div>
-  </header>
+  <!-- Main Presentation Stage -->
+  <main class="deck" id="deck">
 
-  <!-- Main Slide Stage -->
-  <main class="deck-stage" id="deck-stage">
-
-    <!-- ==================== SLIDE 0: START GRID ==================== -->
-    <section class="slide active" data-slide="0" data-label="START GRID">
-      <div class="bg-grid"></div>
-      <div class="slide-inner hero-layout">
-        <div class="hero-copy anim-up" style="--d:0">
-          <div class="eyebrow-tag">ALEXANDRIA STEM SCHOOL · G.12 · GROUP 12328</div>
-          <div class="hero-logo-wrap">
-            <span class="hero-carkar">Carkar</span>
-            <svg class="hero-eyes" viewBox="0 0 88 64" aria-hidden="true">
-              <path class="logo-ant" d="M 8 20 Q 44 -5 80 20" stroke-width="6.5" />
-              <g class="eye-unit">
-                <circle class="eye-ring" cx="23" cy="43" r="18" />
-                <circle class="eye-w" cx="23" cy="43" r="13" />
-                <g class="eye-pupil"><circle cx="25" cy="43.8" r="6.8" fill="#121314" /><circle cx="27.5" cy="40.5" r="2.3" fill="#fff" /></g>
-                <rect class="eye-lid" x="9" y="29" width="28" height="28" rx="13" />
-              </g>
-              <g class="eye-unit">
-                <circle class="eye-ring" cx="65" cy="43" r="18" />
-                <circle class="eye-w" cx="65" cy="43" r="13" />
-                <g class="eye-pupil"><circle cx="67" cy="43.8" r="6.8" fill="#121314" /><circle cx="69.5" cy="40.5" r="2.3" fill="#fff" /></g>
-                <rect class="eye-lid" x="51" y="29" width="28" height="28" rx="13" />
-              </g>
-            </svg>
-            <div class="hero-yellow-bar"></div>
+    <!-- ==================== SLIDE 1: CARKAROO: FEWER LINE STOPS. ==================== -->
+    <section class="slide slide-1 active" data-slide="1" data-act="1" data-act-name="PROBLEM" id="slide-1">
+      <div class="slide-wrap">
+        <div class="s1-stage">
+          <div class="s1-gantry" id="s1-gantry" aria-hidden="true">
+            <span class="s1-light" id="l1"></span>
+            <span class="s1-light" id="l2"></span>
+            <span class="s1-light" id="l3"></span>
           </div>
-          <p class="hero-tagline">Predictive AI + Autonomous AGV. <span>Zero Line Stops.</span></p>
-          <div class="team-pills">
-            <span class="team-chip">Abdelrahman Adel</span>
-            <span class="team-chip">Arsany Nasser</span>
-            <span class="team-chip">Nour El-dein Mohamed</span>
+
+          <div class="s1-hero-grid">
+            <div class="s1-copy">
+              <div class="s1-logo-reveal" id="s1-logo-reveal" style="--reveal: 100%">
+                <div id="hero-logo"></div>
+              </div>
+              <h1 class="s1-headline">Carkaroo: <span>fewer line stops.</span></h1>
+              <div class="s1-meta"><b>Alexandria STEM School</b> &middot; Team 12328 &middot; Abdelrahman &middot; Arsany &middot; Nour</div>
+              <button class="s1-launch-cue" id="btn-launch" type="button">LAUNCH &gt;&gt;&gt;</button>
+            </div>
+
+            <div class="s1-roo-lane">
+              <div class="s1-roo-drive" id="s1-roo-drive">
+                <div id="s1-roo-actor"></div>
+              </div>
+            </div>
           </div>
-          <div class="hero-cta-row">
-            <button class="btn-go" id="btn-start-race">START THE RACE &gt;&gt;&gt;</button>
-            <button class="btn-ghost" id="btn-boop-hero">BOOP ROO</button>
+
+          <div class="road-deck" aria-hidden="true">
+            <div class="road-dashes"></div>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="hero-roo-stage anim-pop" style="--d:1">
-          <div class="roo-speech-bubble" id="hero-bubble">Tap me to rev! Ready for Lap 1?</div>
-          <div class="hero-roo-clicker" id="hero-roo" title="Click Roo!">
-            <svg class="hero-roo-svg" viewBox="-26 -18 96 54" aria-label="Roo the Carkaroo car">
-              <g class="roo-speed-lines">
-                <path d="M-22 9 H-6 M-18 15 H-3 M-22 21 H-8" />
-              </g>
-              <g class="roo-chassis">
-                <path class="roo-ant" d="M10 6 C 10 -3, 21 -3, 22 6" />
-                <rect class="roo-body" x="2" y="6" width="44" height="19" rx="6" />
-                <rect class="roo-stripe" x="3.5" y="13.5" width="35" height="4.2" rx="1" />
-                <path class="roo-seam" d="M7 9.8 H28" />
-                <rect class="roo-head" x="35" y="0.5" width="17" height="13" rx="3.2" />
-                <g class="eye-unit">
-                  <circle class="roo-eye-w" cx="40.2" cy="7" r="3.6" />
-                  <g class="eye-pupil"><circle cx="41.1" cy="7.2" r="1.6" fill="#121314" /><circle cx="41.7" cy="6.4" r="0.55" fill="#fff" /></g>
-                  <rect class="eye-lid roo-lid" x="36.2" y="3" width="8" height="8" rx="3.6" />
+    <!-- ==================== SLIDE 2: ONE EMPTY BIN STOPS THE LINE. ==================== -->
+    <section class="slide slide-2" data-slide="2" data-act="1" data-act-name="PROBLEM" id="slide-2">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">One empty bin <span class="hl-r">stops the line.</span></h2>
+        </header>
+
+        <div class="s2-scene">
+          <div class="s2-factory-grid">
+            <!-- Living 3D Roo waiting at dock -> turns SAD with tear when bin empties! -->
+            <div class="s2-roo-dock">
+              <div class="s2-dock-tag" id="s2-dock-tag">ROO WAITING</div>
+              <div id="s2-roo-actor"></div>
+            </div>
+
+            <!-- Interactive Factory Conveyor + Bin -->
+            <div class="s2-line-stage">
+              <div class="s2-status-banner" id="s2-status-banner">
+                <span class="s2-status-dot"></span>
+                <span id="s2-status-txt">LINE RUNNING</span>
+              </div>
+
+              <svg class="factory-svg" viewBox="0 0 860 390" aria-label="Factory assembly line and material bin">
+                <line x1="20" y1="36" x2="840" y2="36" stroke="rgba(255,255,255,.12)" stroke-width="4" />
+
+                <circle class="beacon-halo" cx="315" cy="94" r="34" />
+                <circle class="status-beacon" cx="315" cy="94" r="14" stroke="#090b10" stroke-width="3" />
+
+                <rect x="200" y="122" width="230" height="148" rx="16" fill="#141925" stroke="rgba(255,255,255,.22)" stroke-width="3" />
+                <text x="315" y="154" text-anchor="middle" fill="#cbd5e1" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="26">STATION 1</text>
+
+                <rect x="242" y="168" width="146" height="74" rx="10" fill="#090b10" stroke="rgba(255,255,255,.28)" stroke-width="2.5" />
+                <rect class="bin-fill-rect" x="246" y="174" width="138" height="64" rx="7" fill="#10b981" />
+                <text id="s2-bin-lbl" x="315" y="212" text-anchor="middle" fill="#090b10" font-family="JetBrains Mono" font-weight="800" font-size="20">BIN FULL</text>
+
+                <rect x="580" y="150" width="190" height="120" rx="16" fill="#141925" stroke="rgba(255,255,255,.16)" stroke-width="2.5" />
+                <text x="675" y="218" text-anchor="middle" fill="#7c8699" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="26">STATION 2</text>
+
+                <g clip-path="url(#beltClip)">
+                  <defs><clipPath id="beltClip"><rect x="40" y="268" width="780" height="50" /></clipPath></defs>
+                  <g class="belt-part p1"><rect x="50" y="276" width="54" height="34" rx="6" fill="#f6c21c" stroke="#090b10" stroke-width="2.5" /></g>
+                  <g class="belt-part p2"><rect x="50" y="276" width="54" height="34" rx="6" fill="#f6c21c" stroke="#090b10" stroke-width="2.5" /></g>
+                  <g class="belt-part p3"><rect x="50" y="276" width="54" height="34" rx="6" fill="#f6c21c" stroke="#090b10" stroke-width="2.5" /></g>
                 </g>
-                <g class="eye-unit">
-                  <circle class="roo-eye-w" cx="47.4" cy="7" r="3.6" />
-                  <g class="eye-pupil"><circle cx="48.3" cy="7.2" r="1.6" fill="#121314" /><circle cx="48.9" cy="6.4" r="0.55" fill="#fff" /></g>
-                  <rect class="eye-lid roo-lid" x="43.4" y="3" width="8" height="8" rx="3.6" />
-                </g>
-              </g>
-              <g class="roo-wheel">
-                <circle class="roo-tire" cx="13" cy="26" r="7.8" />
-                <circle class="roo-hub" cx="13" cy="26" r="3.7" />
-                <path class="roo-spoke" d="M13 22.8 V29.2 M9.8 26 H16.2" />
-              </g>
-              <g class="roo-wheel">
-                <circle class="roo-tire" cx="35" cy="26" r="7.8" />
-                <circle class="roo-hub" cx="35" cy="26" r="3.7" />
-                <path class="roo-spoke" d="M35 22.8 V29.2 M31.8 26 H38.2" />
-              </g>
-            </svg>
-          </div>
-          <div class="hero-track-floor">
-            <div class="hero-track-tape"></div>
-            <div class="hero-track-yellow"></div>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- ==================== SLIDE 1: AGENDA — THE RACE PATH ==================== -->
-    <section class="slide" data-slide="1" data-label="AGENDA PATH">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>RACE AGENDA</div>
-          <h2 class="slide-title">Follow <span class="hl-yellow">Roo</span> along our poster track</h2>
-        </div>
+                <rect x="30" y="310" width="800" height="34" rx="17" fill="#182030" stroke="rgba(255,255,255,.28)" stroke-width="3" />
+                <line class="belt-tread" x1="54" y1="327" x2="806" y2="327" stroke="#7c8699" stroke-width="5" stroke-linecap="round" />
 
-        <div class="nr-panel agenda-map-card anim-pop" style="--d:1">
-          <svg class="agenda-svg" id="agenda-map-svg" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMid meet">
-            <defs>
-              <pattern id="checker-sm" width="12" height="12" patternUnits="userSpaceOnUse">
-                <rect width="6" height="6" fill="#121314" /><rect x="6" y="6" width="6" height="6" fill="#121314" />
-                <rect x="6" width="6" height="6" fill="#fff" /><rect y="6" width="6" height="6" fill="#fff" />
-              </pattern>
-            </defs>
-            <rect x="14" y="14" width="1172" height="412" rx="14" fill="#0d1016" stroke="#2c3547" stroke-width="2" stroke-dasharray="8 8" />
-            <path id="agenda-track-base"
-              d="M 90 98 L 1030 98 Q 1120 98 1120 162 Q 1120 226 1030 226 L 170 226 Q 80 226 80 290 Q 80 354 170 354 L 1090 354"
-              fill="none" stroke="#1e2432" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" />
-            <path
-              d="M 90 98 L 1030 98 Q 1120 98 1120 162 Q 1120 226 1030 226 L 170 226 Q 80 226 80 290 Q 80 354 170 354 L 1090 354"
-              fill="none" stroke="#f6c21c" stroke-width="5" stroke-dasharray="16 12" stroke-linecap="round" />
-
-            <rect x="58" y="76" width="16" height="44" fill="url(#checker-sm)" stroke="#f6c21c" stroke-width="2" />
-            <rect x="1108" y="332" width="18" height="44" fill="url(#checker-sm)" stroke="#f6c21c" stroke-width="2" />
-
-            <g id="agenda-nodes"></g>
-
-            <!-- Mini Roo parked cleanly at Start -->
-            <g id="agenda-parked-roo" transform="translate(96, 82)">
-              <g class="agenda-roo-bob">
-                <rect x="-20" y="-14" width="40" height="17" rx="5" fill="#2a2d31" stroke="#fff" stroke-width="1.8" />
-                <rect x="-17" y="-7" width="30" height="4" fill="#f6c21c" />
-                <path d="M-13 -14 C -13 -22, -3 -22, -2 -14" fill="none" stroke="#f6c21c" stroke-width="2.6" stroke-linecap="round" />
-                <rect x="11" y="-18" width="14" height="11" rx="2.5" fill="#8b9096" stroke="#fff" stroke-width="1.5" />
-                <circle cx="15.5" cy="-12.5" r="3" fill="#fff" /><circle cx="21.5" cy="-12.5" r="3" fill="#fff" />
-                <circle cx="16.3" cy="-12.3" r="1.3" fill="#121314" /><circle cx="22.3" cy="-12.3" r="1.3" fill="#121314" />
-                <circle cx="-10" cy="4" r="6" fill="#121314" stroke="#9aa3b2" stroke-width="1.2" /><circle cx="-10" cy="4" r="2.8" fill="#f6c21c" />
-                <circle cx="10" cy="4" r="6" fill="#121314" stroke="#9aa3b2" stroke-width="1.2" /><circle cx="10" cy="4" r="2.8" fill="#f6c21c" />
-              </g>
-            </g>
-          </svg>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 2: ABSTRACT ==================== -->
-    <section class="slide" data-slide="2" data-label="01 · ABSTRACT">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>01 · ABSTRACT</div>
-          <h2 class="slide-title">Predict. Optimize. <span class="hl-yellow">Deliver.</span></h2>
-        </div>
-
-        <div class="abstract-body">
-          <div class="pillar-grid-3">
-            <div class="nr-panel pillar-card anim-up" style="--d:1">
-              <div class="icon-box">
-                <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
-              </div>
-              <h3>PREDICT</h3>
-              <div class="micro-tag">ML forecasts Time-to-Empty &amp; Risk</div>
-            </div>
-            <div class="nr-panel pillar-card anim-up" style="--d:2">
-              <div class="icon-box">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-              </div>
-              <h3>OPTIMIZE</h3>
-              <div class="micro-tag">Ranks deliveries by lowest factory loss</div>
-            </div>
-            <div class="nr-panel pillar-card anim-up" style="--d:3">
-              <div class="icon-box">
-                <svg viewBox="0 0 24 24"><rect x="3" y="8" width="15" height="9" rx="2"/><circle cx="7" cy="18" r="2"/><circle cx="15" cy="18" r="2"/><path d="M18 11h3v4h-3"/></svg>
-              </div>
-              <h3>DELIVER</h3>
-              <div class="micro-tag">Wireless AGV Roo resupplies stations</div>
-            </div>
-          </div>
-
-          <div class="kpi-strip-3">
-            <div class="kpi-tile anim-pop" style="--d:4">
-              <div class="kpi-val" data-count="25" data-suffix="%">25%</div>
-              <div class="kpi-label">TTE Forecast Error</div>
-              <div class="kpi-sub">vs 44% formula</div>
-            </div>
-            <div class="kpi-tile kpi-gold anim-pop" style="--d:5">
-              <div class="kpi-val" data-count="87.5" data-prefix="−" data-suffix="%" data-decimals="1">−87.5%</div>
-              <div class="kpi-label">Factory Loss Cut</div>
-              <div class="kpi-sub">vs classic FIFO</div>
-            </div>
-            <div class="kpi-tile anim-pop" style="--d:6">
-              <div class="kpi-val" data-count="93.3" data-suffix="%" data-decimals="1">93.3%</div>
-              <div class="kpi-label">Real AGV Success</div>
-              <div class="kpi-sub">14 / 15 trips</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 3: INTRODUCTION ==================== -->
-    <section class="slide" data-slide="3" data-label="02 · INTRODUCTION">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>02 · INTRODUCTION</div>
-          <h2 class="slide-title">One empty bin <span class="hl-yellow">stops the whole line.</span></h2>
-        </div>
-
-        <div class="intro-grid">
-          <div class="nr-panel pad intro-left anim-left" style="--d:1">
-            <div>
-              <div class="panel-tag">EGYPT MANUFACTURING TFP VS OECD</div>
-              <div class="tfp-big">
-                <div class="tfp-row">
-                  <span class="tfp-yr">2010</span>
-                  <div class="tfp-track"><div class="tfp-fill tfp-2010" style="--w:90%">90%</div></div>
-                </div>
-                <div class="tfp-row">
-                  <span class="tfp-yr">2023</span>
-                  <div class="tfp-track"><div class="tfp-fill tfp-2023" style="--w:66%">66%</div></div>
-                </div>
-              </div>
-              <div class="tfp-note">−24 point productivity drop</div>
-            </div>
-
-            <div class="gap-pills">
-              <div class="gap-row">Kanban &amp; fixed schedules fail on demand spikes</div>
-              <div class="gap-row">Enterprise AGVs cost too much for prototypes</div>
-              <div class="gap-row win">Carkaroo: Affordable ML + Physical AGV</div>
-            </div>
-          </div>
-
-          <div class="nr-panel pad intro-sim anim-right" style="--d:2">
-            <div class="panel-tag">REACTIVE FIFO VS PREDICTIVE CARKAROO</div>
-            <svg class="race-compare-svg" viewBox="0 0 560 300" aria-label="FIFO vs Carkaroo visual comparison">
-              <!-- Lane 1: FIFO -->
-              <rect x="12" y="16" width="536" height="122" rx="14" fill="#0d1016" stroke="#2c3547" stroke-width="2" />
-              <text x="28" y="42" fill="#ef4444" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="22">CLASSIC FIFO — REACTIVE</text>
-              <line x1="40" y1="95" x2="430" y2="95" stroke="#2c3547" stroke-width="10" stroke-linecap="round" />
-              <!-- Slow FIFO Cart -->
-              <g class="sim-fifo-crawl">
-                <rect x="-24" y="-12" width="48" height="22" rx="5" fill="#475569" stroke="#cbd5e1" stroke-width="2" />
-                <text x="0" y="3" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="10" font-weight="800">FIFO</text>
-                <circle cx="-12" cy="13" r="6" fill="#121314" stroke="#94a3b8" stroke-width="1.5" />
-                <circle cx="12" cy="13" r="6" fill="#121314" stroke="#94a3b8" stroke-width="1.5" />
-              </g>
-              <!-- Stopped Station -->
-              <rect x="440" y="44" width="94" height="78" rx="10" fill="#2a1215" stroke="#ef4444" stroke-width="3" class="blink-stop" />
-              <text x="487" y="76" text-anchor="middle" fill="#ef4444" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="24">STOPPED</text>
-              <text x="487" y="102" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="12" font-weight="700">STOCK: 0%</text>
-
-              <!-- Lane 2: Carkaroo -->
-              <rect x="12" y="156" width="536" height="128" rx="14" fill="#0d1016" stroke="#f6c21c" stroke-width="2.5" />
-              <text x="28" y="182" fill="#f6c21c" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="22">CARKAROO AI — PREDICTIVE</text>
-              <line x1="40" y1="232" x2="430" y2="232" stroke="#1e2432" stroke-width="12" stroke-linecap="round" />
-              <line x1="40" y1="232" x2="430" y2="232" stroke="#f6c21c" stroke-width="4" stroke-dasharray="14 10" stroke-linecap="round" />
-              <!-- Fast Roo -->
-              <g class="sim-roo-glide">
-                <rect x="-26" y="-12" width="52" height="22" rx="6" fill="#2a2d31" stroke="#fff" stroke-width="2" />
-                <rect x="-23" y="-3" width="38" height="5" fill="#f6c21c" />
-                <rect x="16" y="-17" width="16" height="12" rx="3" fill="#8b9096" stroke="#fff" stroke-width="1.5" />
-                <circle cx="21" cy="-11" r="3" fill="#fff" /><circle cx="27" cy="-11" r="3" fill="#fff" />
-                <circle cx="22" cy="-11" r="1.3" fill="#121314" /><circle cx="28" cy="-11" r="1.3" fill="#121314" />
-                <circle cx="-13" cy="13" r="7" fill="#121314" stroke="#fff" stroke-width="1.2" /><circle cx="-13" cy="13" r="3.2" fill="#f6c21c" />
-                <circle cx="13" cy="13" r="7" fill="#121314" stroke="#fff" stroke-width="1.2" /><circle cx="13" cy="13" r="3.2" fill="#f6c21c" />
-              </g>
-              <!-- Running Station -->
-              <rect x="440" y="184" width="94" height="78" rx="10" fill="#0d261e" stroke="#34d399" stroke-width="3" />
-              <text x="487" y="216" text-anchor="middle" fill="#34d399" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="24">RUNNING</text>
-              <text x="487" y="242" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono" font-size="12" font-weight="700">ON TIME</text>
-            </svg>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 4: MATERIALS & BUILD ==================== -->
-    <section class="slide" data-slide="4" data-label="03 · MATERIALS">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>03 · MATERIALS &amp; BUILD</div>
-          <h2 class="slide-title">Meet <span class="hl-yellow">Roo</span> — Real AGV for 1,130 EGP</h2>
-        </div>
-
-        <div class="build-grid">
-          <div class="nr-panel blueprint-panel anim-left" style="--d:1">
-            <div class="blueprint-head">
-              <span class="panel-tag" style="margin:0">CLICK HARDWARE PARTS</span>
-              <span class="hud-pill" id="hw-active-name">AI THINKER BW20 · 450 EGP</span>
-            </div>
-            <svg class="hw-svg" viewBox="0 0 460 260" aria-label="Roo Hardware Blueprint">
-              <rect x="106" y="72" width="248" height="116" rx="24" fill="#2a2d31" stroke="#ffffff" stroke-width="3" />
-              <rect x="114" y="120" width="200" height="20" rx="5" fill="#f6c21c" />
-              <rect x="128" y="42" width="54" height="24" rx="7" fill="#121314" stroke="#8b9096" stroke-width="2" />
-              <rect x="276" y="42" width="54" height="24" rx="7" fill="#121314" stroke="#8b9096" stroke-width="2" />
-              <rect x="128" y="194" width="54" height="24" rx="7" fill="#121314" stroke="#8b9096" stroke-width="2" />
-              <rect x="276" y="194" width="54" height="24" rx="7" fill="#121314" stroke="#8b9096" stroke-width="2" />
-              <rect x="336" y="94" width="48" height="72" rx="12" fill="#8b9096" stroke="#ffffff" stroke-width="2.5" />
-              <circle cx="366" cy="115" r="11" fill="#fff" stroke="#121314" stroke-width="2" /><circle cx="369" cy="115" r="4.5" fill="#121314" />
-              <circle cx="366" cy="145" r="11" fill="#fff" stroke="#121314" stroke-width="2" /><circle cx="369" cy="145" r="4.5" fill="#121314" />
-
-              <g class="hw-spot active" data-hw="bw20"><circle class="spot-pulse" cx="218" cy="108" r="18"/><circle class="spot-core" cx="218" cy="108" r="11"/><text x="218" y="113" text-anchor="middle">1</text></g>
-              <g class="hw-spot" data-hw="ir"><circle class="spot-pulse" cx="392" cy="130" r="18"/><circle class="spot-core" cx="392" cy="130" r="11"/><text x="392" y="135" text-anchor="middle">2</text></g>
-              <g class="hw-spot" data-hw="motors"><circle class="spot-pulse" cx="155" cy="54" r="17"/><circle class="spot-core" cx="155" cy="54" r="11"/><text x="155" y="59" text-anchor="middle">3</text></g>
-              <g class="hw-spot" data-hw="l298n"><circle class="spot-pulse" cx="158" cy="158" r="17"/><circle class="spot-core" cx="158" cy="158" r="11"/><text x="158" y="163" text-anchor="middle">4</text></g>
-              <g class="hw-spot" data-hw="reg"><circle class="spot-pulse" cx="274" cy="160" r="17"/><circle class="spot-core" cx="274" cy="160" r="11"/><text x="274" y="165" text-anchor="middle">5</text></g>
-            </svg>
-            <div class="hw-detail-bar" id="hw-detail-bar">
-              <strong>BW20-12F Brain:</strong> Wi-Fi controller + Realtek Ameba SDK + Web Pause.
-            </div>
-          </div>
-
-          <div class="nr-panel pad bom-panel anim-right" style="--d:2">
-            <div class="panel-tag">BILL OF MATERIALS</div>
-            <div class="bom-list">
-              <button class="bom-row active" data-hw="bw20"><span class="bom-num">1</span><span class="bom-name">AI Thinker BW20-12F</span><span class="bom-cost">450 EGP</span></button>
-              <button class="bom-row" data-hw="motors"><span class="bom-num">3</span><span class="bom-name">4WD Kit + 4 DC Motors</span><span class="bom-cost">440 EGP</span></button>
-              <button class="bom-row" data-hw="ir"><span class="bom-num">2</span><span class="bom-name">3× IR Line Sensors</span><span class="bom-cost">75 EGP</span></button>
-              <button class="bom-row" data-hw="l298n"><span class="bom-num">4</span><span class="bom-name">L298N Motor Driver</span><span class="bom-cost">75 EGP</span></button>
-              <button class="bom-row" data-hw="reg"><span class="bom-num">5</span><span class="bom-name">LM2596S 5V Regulator</span><span class="bom-cost">45 EGP</span></button>
-              <button class="bom-row" data-hw="bw20"><span class="bom-num">+</span><span class="bom-name">Breadboard + 20 Jumpers</span><span class="bom-cost">45 EGP</span></button>
-            </div>
-            <div class="bom-total"><span>TOTAL COST</span><strong>1,130 EGP</strong></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 5: REDESIGNED LIVE METHODS SIMULATOR ==================== -->
-    <section class="slide" data-slide="5" data-label="04 · HOW IT WORKS">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head head-row anim-up" style="--d:0">
-          <div>
-            <div class="slanted-banner"><span class="banner-check"></span>04 · METHODS — LIVE DECISION DEMO</div>
-            <h2 class="slide-title">How <span class="hl-yellow">Carkaroo</span> chooses in 23.76 ms</h2>
-          </div>
-          <button class="btn-go btn-sm" id="btn-sim-surge">SIMULATE SURGE</button>
-        </div>
-
-        <div class="methods-stage">
-          <!-- Step 1: Clickable Live Stations -->
-          <div class="nr-panel sim-col anim-left" style="--d:1">
-            <div class="sim-step-num">01 · WATCH STATIONS</div>
-            <div class="sim-stations" id="sim-stations">
-              <button class="st-card" data-st="0">
-                <div class="st-top">
-                  <span class="st-name"><span class="mat-badge mat-a">A</span> STATION 1</span>
-                  <span class="st-risk low" id="st-risk-0">12% RISK</span>
-                </div>
-                <div class="st-bar"><div class="st-fill" id="st-fill-0" style="width:74%"></div></div>
-                <div class="st-meta"><span id="st-tte-0">TTE: 185 s</span><span id="st-cost-0">LOSS: LOW</span></div>
-              </button>
-
-              <button class="st-card winner" data-st="1">
-                <div class="st-top">
-                  <span class="st-name"><span class="mat-badge mat-b">B</span> STATION 2</span>
-                  <span class="st-risk high" id="st-risk-1">91% RISK</span>
-                </div>
-                <div class="st-bar"><div class="st-fill crit" id="st-fill-1" style="width:18%"></div></div>
-                <div class="st-meta"><span id="st-tte-1">TTE: 42 s</span><span id="st-cost-1">LOSS: CRITICAL</span></div>
-              </button>
-
-              <button class="st-card" data-st="2">
-                <div class="st-top">
-                  <span class="st-name"><span class="mat-badge mat-c">C</span> STATION 3</span>
-                  <span class="st-risk med" id="st-risk-2">48% RISK</span>
-                </div>
-                <div class="st-bar"><div class="st-fill warn" id="st-fill-2" style="width:45%"></div></div>
-                <div class="st-meta"><span id="st-tte-2">TTE: 98 s</span><span id="st-cost-2">LOSS: MEDIUM</span></div>
-              </button>
-            </div>
-            <div class="sim-hint">CLICK ANY STATION TO MAKE IT RUN LOW</div>
-          </div>
-
-          <!-- Step 2: AI Brain + Optimizer -->
-          <div class="nr-panel sim-col brain-col anim-pop" style="--d:2">
-            <div class="sim-step-num">02 · AI + OPTIMIZER</div>
-            <div class="brain-stack">
-              <div class="brain-box">
-                <h4>TTE PREDICTOR</h4>
-                <p>Estimates empty time (P20 / P50 / P80)</p>
-              </div>
-              <div class="brain-arrow">v</div>
-              <div class="brain-box">
-                <h4>SHORTAGE CLASSIFIER</h4>
-                <p>Scores risk of running dry before arrival</p>
-              </div>
-              <div class="brain-arrow">v</div>
-              <div class="brain-box">
-                <h4>LOSS OPTIMIZER</h4>
-                <p>Picks the delivery that saves most money</p>
-              </div>
-            </div>
-            <div class="brain-decision">
-              <span>DISPATCH PRIORITY #1</span>
-              <strong id="sim-winner-lbl">STATION 2 (MAT B)</strong>
-            </div>
-          </div>
-
-          <!-- Step 3: Wireless Dispatch to Roo -->
-          <div class="nr-panel sim-col anim-right" style="--d:3">
-            <div class="sim-step-num">03 · WIRELESS TO ROO</div>
-            <svg class="dispatch-svg" viewBox="0 0 380 280" aria-label="Live Roo Dispatch Track">
-              <!-- Track branches -->
-              <path d="M 65 140 L 170 140 L 170 50 L 315 50" fill="none" stroke="#2c3547" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M 170 140 L 315 140" fill="none" stroke="#2c3547" stroke-width="12" stroke-linecap="round" />
-              <path d="M 170 140 L 170 230 L 315 230" fill="none" stroke="#2c3547" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />
-              <!-- Active Yellow Route -->
-              <path id="sim-active-route" d="M 65 140 L 315 140" fill="none" stroke="#f6c21c" stroke-width="6" stroke-dasharray="10 8" stroke-linecap="round" stroke-linejoin="round" />
-
-              <!-- Station Pads -->
-              <g id="pad-0"><rect x="302" y="28" width="66" height="44" rx="10" fill="#1a202c" stroke="#3566a8" stroke-width="3"/><text x="335" y="56" text-anchor="middle" fill="#fff" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="22">S1</text></g>
-              <g id="pad-1"><rect x="302" y="118" width="66" height="44" rx="10" fill="#f6c21c" stroke="#fff" stroke-width="3"/><text x="335" y="146" text-anchor="middle" fill="#0b0d11" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="22">S2</text></g>
-              <g id="pad-2"><rect x="302" y="208" width="66" height="44" rx="10" fill="#1a202c" stroke="#b35a1f" stroke-width="3"/><text x="335" y="236" text-anchor="middle" fill="#fff" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="22">S3</text></g>
-
-              <!-- Moving Roo -->
-              <g id="sim-dispatch-roo" transform="translate(235, 140)">
-                <rect x="-24" y="-12" width="48" height="22" rx="6" fill="#2a2d31" stroke="#fff" stroke-width="2" />
-                <rect x="-21" y="-3" width="35" height="5" fill="#f6c21c" />
-                <rect x="14" y="-16" width="15" height="11" rx="3" fill="#8b9096" stroke="#fff" stroke-width="1.5" />
-                <circle cx="19" cy="-10.5" r="2.8" fill="#fff" /><circle cx="25" cy="-10.5" r="2.8" fill="#fff" />
-                <circle cx="20" cy="-10.5" r="1.2" fill="#121314" /><circle cx="26" cy="-10.5" r="1.2" fill="#121314" />
-                <circle cx="-12" cy="12" r="6.5" fill="#121314" stroke="#fff" stroke-width="1.2" /><circle cx="-12" cy="12" r="3" fill="#f6c21c" />
-                <circle cx="12" cy="12" r="6.5" fill="#121314" stroke="#fff" stroke-width="1.2" /><circle cx="12" cy="12" r="3" fill="#f6c21c" />
-              </g>
-            </svg>
-            <div class="sim-hint" id="sim-cmd-readout">WI-FI CMD: GO STRAIGHT -&gt; S2 (42 s WINDOW)</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 6: RESULTS ==================== -->
-    <section class="slide" data-slide="6" data-label="05 · RESULTS">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>05 · RESULTS</div>
-          <h2 class="slide-title">Built fast. <span class="hl-yellow">Proven by data.</span></h2>
-        </div>
-
-        <div class="results-body">
-          <div class="results-kpi-grid">
-            <div class="kpi-tile kpi-gold anim-pop" style="--d:1">
-              <div class="kpi-val" data-count="93.3" data-suffix="%" data-decimals="1">93.3%</div>
-              <div class="kpi-label">Real AGV Accuracy</div>
-              <div class="kpi-sub">14 / 15 physical trips</div>
-            </div>
-            <div class="kpi-tile anim-pop" style="--d:2">
-              <div class="kpi-val" data-count="23.76" data-suffix=" ms" data-decimals="2">23.76 ms</div>
-              <div class="kpi-label">Avg Response Time</div>
-              <div class="kpi-sub">0.07 ms min · 43.13 ms max</div>
-            </div>
-            <div class="kpi-tile kpi-gold anim-pop" style="--d:3">
-              <div class="kpi-val" data-count="87.5" data-prefix="−" data-suffix="%" data-decimals="1">−87.5%</div>
-              <div class="kpi-label">Factory Loss vs FIFO</div>
-              <div class="kpi-sub">−58.9% vs Least-TTE</div>
-            </div>
-            <div class="kpi-tile anim-pop" style="--d:4">
-              <div class="kpi-val" data-count="90.9" data-suffix="%" data-decimals="1">90.9%</div>
-              <div class="kpi-label">Risk Classifier Acc</div>
-              <div class="kpi-sub">89.3% Prec · 90.4% Recall</div>
-            </div>
-            <div class="kpi-tile anim-pop" style="--d:5">
-              <div class="kpi-val" data-count="25" data-suffix="%">25%</div>
-              <div class="kpi-label">TTE Error (MdAPE)</div>
-              <div class="kpi-sub">Classic formula: 44%</div>
-            </div>
-            <div class="kpi-tile anim-pop" style="--d:6">
-              <div class="kpi-val">4 / 4</div>
-              <div class="kpi-label">Track Levels Passed</div>
-              <div class="kpi-sub">Straight · Curve · Sharp</div>
-            </div>
-          </div>
-
-          <div class="nr-panel race-bars-card anim-up" style="--d:7">
-            <div class="race-bar-row">
-              <span class="rb-lbl">Classic Reorder + FIFO</span>
-              <div class="rb-track"><div class="rb-fill rb-red" style="--w:100%">100% BASELINE LOSS</div></div>
-            </div>
-            <div class="race-bar-row">
-              <span class="rb-lbl">Least Time-to-Empty</span>
-              <div class="rb-track"><div class="rb-fill rb-chrome" style="--w:30.4%">30.4%</div></div>
-            </div>
-            <div class="race-bar-row">
-              <span class="rb-lbl" style="color:var(--signal)">Carkaroo (ML + Optimizer)</span>
-              <div class="rb-track"><div class="rb-fill rb-yellow" style="--w:12.5%"></div><span class="rb-after">12.5% (−87.5% LOSS REDUCTION)</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 7: ANALYSIS & STEM ==================== -->
-    <section class="slide" data-slide="7" data-label="06 · ANALYSIS">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>06 · ANALYSIS &amp; LEARNING TRANSFER</div>
-          <h2 class="slide-title">Recall tuning, speed &amp; <span class="hl-yellow">STEM core.</span></h2>
-        </div>
-
-        <div class="analysis-body">
-          <div class="analysis-grid">
-            <div class="nr-panel pad anim-left" style="--d:1">
-              <div class="panel-row-head">
-                <div class="panel-tag">THRESHOLD SWITCHER</div>
-                <div class="thresh-toggle" id="thresh-toggle">
-                  <button class="t-btn active" data-mode="050">0.50 BALANCED</button>
-                  <button class="t-btn" data-mode="029">0.29 HIGH RECALL</button>
-                </div>
-              </div>
-              <div class="metric-bars">
-                <div class="m-bar-row"><span>Accuracy</span><div class="m-track"><div class="m-fill" id="bar-acc" style="width:90.9%"></div></div><strong id="val-acc">90.9%</strong></div>
-                <div class="m-bar-row"><span>Recall</span><div class="m-track"><div class="m-fill m-yellow" id="bar-rec" style="width:90.4%"></div></div><strong id="val-rec">90.4%</strong></div>
-                <div class="m-bar-row"><span>Precision</span><div class="m-track"><div class="m-fill m-chrome" id="bar-prec" style="width:89.3%"></div></div><strong id="val-prec">89.3%</strong></div>
-              </div>
-              <p class="thresh-note" id="thresh-note">0.50 Default: balanced accuracy with low false alarms.</p>
-            </div>
-
-            <div class="nr-panel pad anim-right" style="--d:2">
-              <div class="panel-tag">20-RUN LATENCY TELEMETRY</div>
-              <svg class="spark-svg" viewBox="0 0 440 135" aria-label="20 run response time graph">
-                <line x1="20" y1="68" x2="420" y2="68" stroke="#f6c21c" stroke-width="2" stroke-dasharray="7 5" />
-                <rect x="20" y="6" width="114" height="22" rx="5" fill="#f6c21c" />
-                <text x="77" y="21" text-anchor="middle" fill="#0b0d11" font-size="11.5" font-family="JetBrains Mono" font-weight="800">AVG 23.76 ms</text>
-                <polyline class="spark-line" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                  points="20,78 40,56 60,70 80,44 100,64 120,94 140,54 160,68 180,32 200,74 220,58 240,82 260,48 280,66 300,108 320,62 340,76 360,54 380,68 400,60 420,66" />
-                <circle cx="180" cy="32" r="5.5" fill="#ef4444" />
-                <text x="192" y="34" fill="#fca5a5" font-size="11" font-family="JetBrains Mono" font-weight="800">MAX 43.13 ms</text>
-                <circle cx="300" cy="108" r="5.5" fill="#34d399" />
-                <text x="312" y="114" fill="#6ee7b7" font-size="11" font-family="JetBrains Mono" font-weight="800">MIN 0.07 ms</text>
+                <line x1="120" y1="344" x2="120" y2="386" stroke="#475569" stroke-width="8" stroke-linecap="round" />
+                <line x1="430" y1="344" x2="430" y2="386" stroke="#475569" stroke-width="8" stroke-linecap="round" />
+                <line x1="740" y1="344" x2="740" y2="386" stroke="#475569" stroke-width="8" stroke-linecap="round" />
               </svg>
-              <div class="insight-callout">
-                <strong>14 / 15 Trips:</strong> 1 IR misread triggered auto-alert &amp; safe restart.
+            </div>
+          </div>
+          <div class="s2-floor-line" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: PRODUCTIVITY FELL FROM 90% TO 66% OF THE OECD AVERAGE. ==================== -->
+    <section class="slide slide-3" data-slide="3" data-act="1" data-act-name="PROBLEM" id="slide-3">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">Productivity fell from <span class="hl-g">90%</span> to <span class="hl-r">66%</span> of the OECD average.</h2>
+          <p class="sub-kicker">Egypt manufacturing labour productivity</p>
+        </header>
+
+        <div class="s3-stage">
+          <div class="s3-numbers-row">
+            <div class="s3-stat">
+              <span class="s3-year">2010</span>
+              <div class="s3-giant">90%</div>
+            </div>
+
+            <div class="s3-arrow-wrap" aria-hidden="true">
+              <svg class="s3-arrow-svg" viewBox="0 0 180 110">
+                <path class="s3-trend-line" d="M 12 24 L 84 36 L 160 86" />
+                <polygon id="s3-arrow-head" points="168,92 146,89 159,72" fill="#7c8699" />
+              </svg>
+            </div>
+
+            <div class="s3-stat right">
+              <span class="s3-year">2023</span>
+              <div class="s3-giant" id="s3-counter">90%</div>
+              <div class="s3-delta">-24 percentage points</div>
+            </div>
+          </div>
+
+          <div class="s3-benchmark">
+            <div class="s3-bar-track">
+              <div class="s3-bar-2010"></div>
+              <div class="s3-bar-2023"></div>
+            </div>
+            <div class="s3-bar-labels">
+              <span>0%</span>
+              <span>OECD AVERAGE (100%)</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="s3-source">
+          Source: OECD (2026), Productivity Review of Egypt, Focusing on the Manufacturing Sector.
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: EXISTING TOOLS REACT, THEY DON'T WEIGH COST. ==================== -->
+    <section class="slide slide-4" data-slide="4" data-act="1" data-act-name="PROBLEM" id="slide-4">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">Existing tools react, <span class="hl-y">they don't weigh cost.</span></h2>
+        </header>
+
+        <div class="s4-stage">
+          <div class="s4-lane">
+            <div class="tool-col">
+              <div class="tool-icon">
+                <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+              </div>
+              <div class="tool-name">Kanban</div>
+              <div class="tool-limit">Fixed reorder</div>
+            </div>
+
+            <div class="tool-col">
+              <div class="tool-icon">
+                <svg viewBox="0 0 24 24"><path d="M4 7h12M4 12h12M4 17h12"/><path d="M18 10l3 2-3 2"/></svg>
+              </div>
+              <div class="tool-name">FIFO</div>
+              <div class="tool-limit">Arrival order</div>
+            </div>
+
+            <div class="tool-col">
+              <div class="tool-icon">
+                <svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V8l5 3V8l5 3V5h4v15"/></svg>
+              </div>
+              <div class="tool-name">Siemens</div>
+              <div class="tool-limit">Enterprise cost</div>
+            </div>
+
+            <div class="tool-col">
+              <div class="tool-icon">
+                <svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 3v5h5"/></svg>
+              </div>
+              <div class="tool-name">Research</div>
+              <div class="tool-limit">No low-cost AGV</div>
+            </div>
+
+            <div class="gap-slot" id="s4-gap">
+              <div class="gap-label">Predict + Cost-Aware AGV</div>
+              <div class="gap-placeholder">THE GAP</div>
+              <div class="gap-roo-wrap">
+                <div id="s4-roo-actor"></div>
+              </div>
+            </div>
+          </div>
+          <div class="s4-road" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: MEET ROO. (SHELL OPENS -> PARTS EXTRACT OUT!) ==================== -->
+    <section class="slide slide-5" data-slide="5" data-act="2" data-act-name="THE MACHINE" id="slide-5">
+      <div class="s5-arena-floor" aria-hidden="true"></div>
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">Meet <span class="hl-y">Roo.</span></h2>
+        </header>
+
+        <div class="s5-stage" id="s5-stage">
+          <!-- Precision hairline trace connecting the exact board inside Roo to the right showcase bay -->
+          <svg class="s5-trace-svg" id="s5-trace-svg" aria-hidden="true">
+            <path class="s5-trace-line" id="s5-trace-line" d="" />
+            <circle class="s5-trace-pulse" id="s5-trace-pulse" cx="0" cy="0" r="10" />
+            <circle class="s5-trace-origin" id="s5-trace-origin" cx="0" cy="0" r="5" />
+          </svg>
+
+          <!-- Left: Live Interactive 3D Roo -> Shell Lifts -> Real 3D Hardware Lifts Out! -->
+          <div class="cutaway-stage">
+            <div class="s5-3d-wrap" id="s5-3d-wrap" aria-label="Interactive 3D Carkaroo hardware model"></div>
+            <div class="s5-3d-hint">DRAG TO ROTATE 3D CAR</div>
+          </div>
+
+          <!-- Right: Live Cost Counter + Clean Extraction Pedestal (ZERO overlap!) -->
+          <div class="s5-right">
+            <div class="s5-cost-bar">
+              <div class="s5-cost-num" id="s5-cost-num">0 EGP</div>
+              <div class="s5-cost-sub">
+                <b>ON-CAR CONFIRMED</b><br/>
+                Batteries: TBD
+              </div>
+            </div>
+
+            <div class="extract-bay" id="s5-extract-bay">
+              <div class="extract-idle" id="s5-extract-idle">
+                <strong id="s5-idle-title">Built for a real factory floor.</strong>
+                <span id="s5-idle-sub">Press to lift Roo's shell and inspect each component inside.</span>
+              </div>
+              <div class="extract-content" id="s5-extract-content">
+                <div class="extract-img-pedestal" id="extract-img-pedestal"></div>
+                <div class="extract-meta">
+                  <span class="extract-kicker" id="extract-kicker">CENTER DECK · CONTROLLER</span>
+                  <h3 class="extract-name" id="extract-name">Ai-Thinker BW20-12F</h3>
+                  <p class="extract-role" id="extract-role">Dual-band Wi-Fi microcontroller running Roo's firmware.</p>
+                  <div class="extract-price" id="extract-price">+ 450 EGP</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="part-rail" id="part-rail">
+              <button class="p-tab" type="button" data-part-idx="0"><span>BW20-12F</span><strong>450</strong></button>
+              <button class="p-tab" type="button" data-part-idx="1"><span>4WD + Motors</span><strong>440</strong></button>
+              <button class="p-tab" type="button" data-part-idx="2"><span>3x IR</span><strong>75</strong></button>
+              <button class="p-tab" type="button" data-part-idx="3"><span>L298N</span><strong>75</strong></button>
+              <button class="p-tab" type="button" data-part-idx="4"><span>LM2596S</span><strong>45</strong></button>
+              <button class="p-tab" type="button" data-part-idx="5"><span>Breadboard</span><strong>45</strong></button>
+            </div>
+
+            <div class="tbd-strip">
+              <span>On-car subtotal: <b>1,130 EGP</b></span>
+              <span>6 confirmed modules &middot; <b>Ready to run</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: ROO GOES WHERE THE LOSS WOULD BE BIGGEST. ==================== -->
+    <section class="slide slide-6" data-slide="6" data-act="2" data-act-name="THE MACHINE" id="slide-6">
+      <div class="s6-arena-floor" aria-hidden="true"></div>
+      <div class="slide-wrap">
+        <header class="headline-block s6-head-row">
+          <div>
+            <h2 class="headline">Roo goes where the <span class="hl-y">loss would be biggest.</span></h2>
+          </div>
+          <span class="sim-tag-pill">SIMULATION &middot; SIMULATED STOCK READINGS (NO LOAD CELLS)</span>
+        </header>
+
+        <div class="s6-flow-grid">
+          <!-- Left: Judge picks a station -->
+          <div class="s6-stations" id="s6-stations">
+            <button class="st-choice" type="button" data-st-idx="0">
+              <div class="st-choice-top">
+                <span class="st-choice-name">1 &middot; Station 1</span>
+                <span class="st-badge">1x PRIORITY &middot; CLOSEST</span>
+              </div>
+              <div class="st-bar danger"><span style="width:14%"></span></div>
+              <div class="st-metrics"><span>TTE <b>38–52 s</b></span><span>Risk <b>88%</b></span><span>Loss <b>420/min</b></span></div>
+            </button>
+
+            <button class="st-choice" type="button" data-st-idx="1">
+              <div class="st-choice-top">
+                <span class="st-choice-name">2 &middot; Station 2</span>
+                <span class="st-badge crit">3x BOTTLENECK</span>
+              </div>
+              <div class="st-bar danger"><span style="width:18%"></span></div>
+              <div class="st-metrics"><span>TTE <b>34–48 s</b></span><span>Risk <b>92%</b></span><span>Loss <b>1,260/min</b></span></div>
+            </button>
+
+            <button class="st-choice" type="button" data-st-idx="2">
+              <div class="st-choice-top">
+                <span class="st-choice-name">3 &middot; Station 3</span>
+                <span class="st-badge">2x PRIORITY</span>
+              </div>
+              <div class="st-bar ok"><span style="width:46%"></span></div>
+              <div class="st-metrics"><span>TTE <b>95–130 s</b></span><span>Risk <b>31%</b></span><span>Loss <b>210/min</b></span></div>
+            </button>
+          </div>
+
+          <!-- Center: System A Pipeline -->
+          <div class="s6-pipeline">
+            <div class="pipe-node"><strong>TTE + Risk ML</strong><span>P20–P80 &middot; Calibrated Risk</span></div>
+            <div class="pipe-arrow">&darr;</div>
+            <div class="pipe-node"><strong>Cost Planner</strong><span>Minimizes Expected Loss</span></div>
+            <div class="pipe-arrow">&darr;</div>
+            <div class="pipe-node"><strong>Wi-Fi &rarr; Roo</strong><span>BW20-12F Route Command</span></div>
+            <button class="s6-planner-btn" id="btn-run-planner" type="button">LET PLANNER PICK &gt;&gt;</button>
+          </div>
+
+          <!-- Right: Live Dispatch Track + Living 3D Roo -->
+          <div class="s6-dispatch-stage">
+            <div class="s6-verdict" id="s6-verdict">Pick a station (<b>1–3</b>), then let the <b>Planner</b> decide.</div>
+            <div class="s6-track-wrap">
+              <svg class="s6-track-svg" viewBox="0 0 540 320" aria-label="Overhead factory track dispatch diagram">
+                <defs>
+                  <linearGradient id="s6HeadBeam" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="rgba(254,243,199,0.42)" />
+                    <stop offset="100%" stop-color="rgba(246,194,28,0)" />
+                  </linearGradient>
+                  <clipPath id="t-rl"><rect x="-39.5" y="-32.2" width="24.5" height="10.4" rx="4.5" /></clipPath>
+                  <clipPath id="t-fl"><rect x="8.5"   y="-32.2" width="24.5" height="10.4" rx="4.5" /></clipPath>
+                  <clipPath id="t-rr"><rect x="-39.5" y="21.8"  width="24.5" height="10.4" rx="4.5" /></clipPath>
+                  <clipPath id="t-fr"><rect x="8.5"   y="21.8"  width="24.5" height="10.4" rx="4.5" /></clipPath>
+                </defs>
+
+                <!-- Silky-smooth cubic S-curve asphalt lane beds -->
+                <path d="M 92 160 L 182 160 C 254 160, 260 56, 338 56 L 434 56" fill="none" stroke="#1e2536" stroke-width="34" stroke-linecap="round" />
+                <path d="M 92 160 L 434 160" fill="none" stroke="#1e2536" stroke-width="34" stroke-linecap="round" />
+                <path d="M 92 160 L 182 160 C 254 160, 260 264, 338 264 L 434 264" fill="none" stroke="#1e2536" stroke-width="34" stroke-linecap="round" />
+
+                <!-- Center IR guide tape lines -->
+                <path d="M 92 160 L 182 160 C 254 160, 260 56, 338 56 L 434 56" fill="none" stroke="rgba(124,134,153,.42)" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" />
+                <path d="M 92 160 L 434 160" fill="none" stroke="rgba(124,134,153,.42)" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" />
+                <path d="M 92 160 L 182 160 C 254 160, 260 264, 338 264 L 434 264" fill="none" stroke="rgba(124,134,153,.42)" stroke-width="4" stroke-dasharray="10 10" stroke-linecap="round" />
+
+                <!-- Active highlighted route path (driven by getPointAtLength!) -->
+                <path id="s6-active-route" d="M 128 160 L 386 160" fill="none" stroke="transparent" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+
+                <!-- Smooth split junction node -->
+                <circle cx="182" cy="160" r="8" fill="#0d111a" stroke="rgba(246,194,28,.55)" stroke-width="2.5" />
+
+                <!-- Dock & Station Bays -->
+                <rect x="14" y="130" width="76" height="60" rx="10" fill="#141925" stroke="#7c8699" stroke-width="2.5" />
+                <text x="52" y="165" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono" font-size="14" font-weight="800">DOCK</text>
+
+                <g id="s6-pad-0">
+                  <rect x="436" y="30" width="90" height="52" rx="10" fill="#141925" stroke="#7c8699" stroke-width="2.5" />
+                  <text x="481" y="62" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="24">S1</text>
+                </g>
+                <g id="s6-pad-1">
+                  <rect x="436" y="134" width="90" height="52" rx="10" fill="#141925" stroke="#ef4444" stroke-width="2.5" />
+                  <text x="481" y="166" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="24">S2</text>
+                </g>
+                <g id="s6-pad-2">
+                  <rect x="436" y="238" width="90" height="52" rx="10" fill="#141925" stroke="#10b981" stroke-width="2.5" />
+                  <text x="481" y="270" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="24">S3</text>
+                </g>
+
+                <!-- Dynamic Tire Motion Puffs Layer -->
+                <g id="s6-puffs"></g>
+
+                <!-- TRUE TOP-DOWN 3D ROO WITH ROLLING RUBBER TIRE TREADS! -->
+                <g id="s6-top-roo" transform="translate(128, 160) rotate(0)">
+                  <polygon points="36,-14 114,-34 114,-2 36,-4" fill="url(#s6HeadBeam)" />
+                  <polygon points="36,4 114,2 114,34 36,14" fill="url(#s6HeadBeam)" />
+                  <ellipse cx="0" cy="2" rx="44" ry="30" fill="rgba(0,0,0,0.62)" />
+                  <image class="s6-top-roo-img" href="assets/roo-top.png" x="-46" y="-34" width="92" height="68" preserveAspectRatio="xMidYMid meet" />
+                  <!-- Live Scrolling Rubber Tire Tread Ribs (Driven 1-to-1 by road distance & differential turn!) -->
+                  <g clip-path="url(#t-rl)"><line class="s6-tread left"  x1="-46" y1="-27" x2="-10" y2="-27" stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
+                  <g clip-path="url(#t-fl)"><line class="s6-tread left"  x1="2"   y1="-27" x2="38"  y2="-27" stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
+                  <g clip-path="url(#t-rr)"><line class="s6-tread right" x1="-46" y1="27"  x2="-10" y2="27"  stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
+                  <g clip-path="url(#t-fr)"><line class="s6-tread right" x1="2"   y1="27"  x2="38"  y2="27"  stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: WE TESTED FOUR THINGS. ==================== -->
+    <section class="slide slide-7" data-slide="7" data-act="2" data-act-name="THE MACHINE" id="slide-7">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">We tested <span class="hl-y">four things.</span></h2>
+        </header>
+
+        <div class="s7-grid">
+          <!-- Left: Borderless Video Frame (assets/test-video.mp4 + IndexedDB upload) -->
+          <div>
+            <div class="s7-video-stage">
+              <video id="s7-video" controls playsinline preload="metadata"></video>
+              <div class="s7-video-empty show" id="s7-video-empty">
+                <strong>ADD YOUR TEST DEMO VIDEO</strong>
+                <span>Drop assets/test-video.mp4 or click Upload below (saved offline)</span>
+                <label class="s7-upload-btn" for="s7-video-input">UPLOAD VIDEO (U)</label>
+              </div>
+            </div>
+            <div class="s7-video-controls">
+              <span id="s7-video-src">SOURCE: assets/test-video.mp4</span>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <input id="s7-video-input" type="file" accept="video/*" hidden />
+                <label class="s7-upload-btn" for="s7-video-input">UPLOAD</label>
+                <button class="s7-reset-btn" id="s7-video-reset" type="button" hidden>RESET</button>
               </div>
             </div>
           </div>
 
-          <div class="lt-strip anim-up" style="--d:3">
-            <button class="lt-chip active"><strong>ST3.02</strong><span>Regression &amp; TTE Forecast</span></button>
-            <button class="lt-chip"><strong>PH.3.04</strong><span>Sensors, BW20 &amp; AI</span></button>
-            <button class="lt-chip"><strong>CH.3.01</strong><span>Accuracy &amp; Scientific Method</span></button>
-            <button class="lt-chip"><strong>ME.3.01</strong><span>Forces, Equilibrium &amp; Torque</span></button>
+          <!-- Right: 4 Live-Lighting Test Icons (No invented targets!) -->
+          <div class="s7-tests-list" id="s7-tests-list">
+            <button class="test-icon-row lit" type="button" data-test-idx="0">
+              <span class="test-icon-badge">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+              </span>
+              <div>
+                <div class="test-icon-title">System accuracy</div>
+                <div class="test-icon-sub">15 physical delivery trips</div>
+              </div>
+            </button>
+
+            <button class="test-icon-row" type="button" data-test-idx="1">
+              <span class="test-icon-badge">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+              </span>
+              <div>
+                <div class="test-icon-title">Decision time</div>
+                <div class="test-icon-sub">20 logged requests (request to decision)</div>
+              </div>
+            </button>
+
+            <button class="test-icon-row" type="button" data-test-idx="2">
+              <span class="test-icon-badge">
+                <svg viewBox="0 0 24 24"><path d="M4 18c4 0 4-12 8-12s4 12 8 12"/></svg>
+              </span>
+              <div>
+                <div class="test-icon-title">Line following</div>
+                <div class="test-icon-sub">Straight, slight turn, sharp turn, long curve</div>
+              </div>
+            </button>
+
+            <button class="test-icon-row" type="button" data-test-idx="3">
+              <span class="test-icon-badge">
+                <svg viewBox="0 0 24 24"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-7"/></svg>
+              </span>
+              <div>
+                <div class="test-icon-title">Factory loss</div>
+                <div class="test-icon-sub">24 simulated runs vs Classic (reorder + FIFO)</div>
+              </div>
+            </button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 8: CONCLUSIONS ==================== -->
-    <section class="slide" data-slide="8" data-label="07 · CONCLUSIONS">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>07 · CONCLUSIONS</div>
-          <h2 class="slide-title">Proactive AI beats <span class="hl-yellow">reactive delivery.</span></h2>
-        </div>
+    <!-- ==================== SLIDE 8: WHAT THE TESTS SHOWED. (4 FLIP CARDS) ==================== -->
+    <section class="slide slide-8" data-slide="8" data-act="3" data-act-name="PROOF" id="slide-8">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">What the tests <span class="hl-y">showed.</span></h2>
+        </header>
 
-        <div class="conclusion-grid">
-          <div class="nr-panel conc-card anim-up" style="--d:1">
-            <div class="conc-big">−87.5%</div>
-            <h3>PROACTIVE WINS</h3>
-            <p>Predictive ML + cost optimizer crushes FIFO losses.</p>
-          </div>
-          <div class="nr-panel conc-card anim-up" style="--d:2">
-            <div class="conc-big">93.3%</div>
-            <h3>HARDWARE PROVEN</h3>
-            <p>Physical AGV Roo validated live for 1,130 EGP.</p>
-          </div>
-          <div class="nr-panel conc-card anim-up" style="--d:3">
-            <div class="conc-big">23.76 ms</div>
-            <h3>FACTORY READY</h3>
-            <p>Fast, scalable foundation for smart industrial lines.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== SLIDE 9: ENHANCED ROO v2.0 GARAGE ==================== -->
-    <section class="slide" data-slide="9" data-label="08 · ROO v2.0">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head head-row anim-up" style="--d:0">
-          <div>
-            <div class="slanted-banner"><span class="banner-check"></span>08 · RECOMMENDATIONS — ROO v2.0</div>
-            <h2 class="slide-title">Interactive Garage: <span class="hl-yellow">Upgrade Roo</span></h2>
-          </div>
-          <button class="btn-go btn-sm" id="btn-upgrade-all">INSTALL ALL 6</button>
-        </div>
-
-        <div class="v2-layout anim-pop" style="--d:1">
-          <!-- Large High-Detail Visual Garage Blueprint -->
-          <div class="nr-panel v2-garage">
-            <div class="v2-hud-row">
-              <span class="panel-tag" style="margin:0">LIVE HARDWARE UPGRADE BLUEPRINT</span>
-              <div class="v2-meter"><div class="v2-meter-fill" id="v2-meter-fill"></div></div>
+        <div class="s8-cards-grid" id="s8-cards">
+          <button class="flip-card" type="button" data-flip-idx="0">
+            <div class="flip-inner">
+              <div class="flip-face flip-front">
+                <span class="flip-tag">TEST 1 &middot; SYSTEM ACCURACY</span>
+                <h3 class="flip-q">Did Roo reach the intended station?</h3>
+                <span class="flip-front-foot">15 physical delivery trips &rarr;</span>
+              </div>
+              <div class="flip-face flip-back">
+                <span class="flip-tag">SYSTEM ACCURACY</span>
+                <div class="flip-num">93.3%</div>
+                <div class="flip-res-label">14 of 15 trips completed</div>
+                <div class="flip-res-note">1 failure traced to an IR misread</div>
+              </div>
             </div>
+          </button>
 
-            <svg class="v2-svg" viewBox="-12 0 584 326" aria-label="Roo v2.0 Interactive CAD Blueprint">
-              <!-- Ground Track Line -->
-              <line x1="25" y1="252" x2="535" y2="252" stroke="#2c3547" stroke-width="8" stroke-linecap="round" />
-              <line x1="25" y1="252" x2="535" y2="252" stroke="#f6c21c" stroke-width="2.5" stroke-dasharray="14 10" />
+          <button class="flip-card" type="button" data-flip-idx="1">
+            <div class="flip-inner">
+              <div class="flip-face flip-front">
+                <span class="flip-tag">TEST 2 &middot; DECISION TIME</span>
+                <h3 class="flip-q">How fast does the AI decide?</h3>
+                <span class="flip-front-foot">20 logged requests &rarr;</span>
+              </div>
+              <div class="flip-face flip-back">
+                <span class="flip-tag">DECISION TIME (REQUEST &rarr; DECISION)</span>
+                <div class="flip-num">23.76 ms</div>
+                <div class="flip-res-label">Average laptop decision time</div>
+                <div class="flip-res-note">Range: 0.07 ms to 43.13 ms (20-run chart in Backup)</div>
+              </div>
+            </div>
+          </button>
 
-              <!-- MOD 1: MULTI-AGV FLEET (2 Wingman Roos + Lane Reservation Paths) -->
-              <g class="v2-mod" id="mod-fleet">
-                <path d="M 48 84 H 178" stroke="#f6c21c" stroke-width="2.5" stroke-dasharray="6 5" />
-                <g class="fleet-bob" transform="translate(106, 74) scale(0.95)">
-                  <rect x="-24" y="-12" width="48" height="20" rx="6" fill="#2a2d31" stroke="#f6c21c" stroke-width="2" />
-                  <rect x="-20" y="-3" width="34" height="4.5" fill="#f6c21c" />
-                  <rect x="14" y="-16" width="14" height="10" rx="2.5" fill="#8b9096" stroke="#fff" stroke-width="1.3" />
-                  <circle cx="19" cy="-11" r="2.4" fill="#fff" /><circle cx="24" cy="-11" r="2.4" fill="#fff" />
-                  <circle cx="-12" cy="11" r="6" fill="#121314" stroke="#f6c21c" /><circle cx="12" cy="11" r="6" fill="#121314" stroke="#f6c21c" />
-                </g>
-                <rect x="46" y="18" width="118" height="22" rx="5" fill="#f6c21c" />
-                <text x="105" y="33" text-anchor="middle" fill="#0b0d11" font-family="JetBrains Mono" font-size="11" font-weight="800">FLEET SYNC #02</text>
+          <button class="flip-card" type="button" data-flip-idx="2">
+            <div class="flip-inner">
+              <div class="flip-face flip-front">
+                <span class="flip-tag">TEST 3 &middot; LINE FOLLOWING</span>
+                <h3 class="flip-q">Does Roo hold every turn?</h3>
+                <span class="flip-front-foot">4 track difficulties &rarr;</span>
+              </div>
+              <div class="flip-face flip-back">
+                <span class="flip-tag">LINE FOLLOWING</span>
+                <div class="flip-num">4 / 4</div>
+                <div class="flip-res-label">All four track levels passed</div>
+                <div class="flip-res-note">Straight &middot; slight turn &middot; sharp turn &middot; long curve</div>
+              </div>
+            </div>
+          </button>
 
-                <g class="fleet-bob" transform="translate(465, 76) scale(0.9)">
-                  <rect x="-24" y="-12" width="48" height="20" rx="6" fill="#2a2d31" stroke="#f6c21c" stroke-width="2" />
-                  <rect x="-20" y="-3" width="34" height="4.5" fill="#f6c21c" />
-                  <circle cx="-12" cy="11" r="6" fill="#121314" stroke="#f6c21c" /><circle cx="12" cy="11" r="6" fill="#121314" stroke="#f6c21c" />
-                </g>
-                <text x="465" y="48" text-anchor="middle" fill="#f6c21c" font-family="JetBrains Mono" font-size="10.5" font-weight="800">LANE RESERVED</text>
-              </g>
+          <button class="flip-card accent-y" type="button" data-flip-idx="3">
+            <div class="flip-inner">
+              <div class="flip-face flip-front">
+                <span class="flip-tag">TEST 4 &middot; FACTORY LOSS</span>
+                <h3 class="flip-q">Does it cut factory downtime loss?</h3>
+                <span class="flip-front-foot">24 factory-scale runs &rarr;</span>
+              </div>
+              <div class="flip-face flip-back">
+                <span class="flip-tag">FACTORY LOSS REDUCTION</span>
+                <div class="flip-num">-87.5%</div>
+                <div class="flip-res-label">Less loss than Classic (reorder + FIFO)</div>
+                <div class="flip-res-note">Also 58.9% less loss than Least-TTE</div>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
 
-              <!-- MOD 5: 360 SERVO ULTRASONIC RADAR -->
-              <g class="v2-mod" id="mod-radar">
-                <circle cx="256" cy="128" r="88" fill="none" stroke="rgba(246,194,28,.45)" stroke-width="2" stroke-dasharray="8 6" />
-                <circle cx="256" cy="128" r="56" fill="none" stroke="rgba(246,194,28,.25)" stroke-width="1.5" />
-                <g class="radar-sweep">
-                  <path d="M 256 128 L 325 74 A 88 88 0 0 1 344 134 Z" fill="rgba(246,194,28,.28)" />
-                  <line x1="256" y1="128" x2="344" y2="128" stroke="#f6c21c" stroke-width="2.5" />
-                </g>
-                <!-- Turret on Roo Roof -->
-                <rect x="242" y="122" width="28" height="16" rx="4" fill="#8b9096" stroke="#f6c21c" stroke-width="2" />
-                <circle cx="251" cy="130" r="3.5" fill="#0b0d11" /><circle cx="261" cy="130" r="3.5" fill="#0b0d11" />
-                <circle cx="322" cy="84" r="5" fill="#ef4444" />
-                <text x="334" y="88" fill="#fca5a5" font-family="JetBrains Mono" font-size="10.5" font-weight="800">360 DEG SCAN</text>
-              </g>
+    <!-- ==================== SLIDE 9: 87.5% LESS FACTORY LOSS THAN CLASSIC. (5-CART RACE) ==================== -->
+    <section class="slide slide-9" data-slide="9" data-act="3" data-act-name="PROOF" id="slide-9">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline"><span class="hl-y">87.5% less factory loss</span> than Classic.</h2>
+          <p class="sub-kicker">Distance = factory loss avoided vs. Classic (reorder point + FIFO) across 24 simulated runs</p>
+        </header>
 
-              <!-- BASE HIGH-DETAIL HERO ROO -->
-              <g id="v2-base-roo">
-                <!-- Curved Yellow Antenna -->
-                <path d="M 200 144 C 200 108, 240 108, 242 144" fill="none" stroke="#f6c21c" stroke-width="8" stroke-linecap="round" />
-                <!-- Main Chassis -->
-                <rect x="148" y="144" width="218" height="82" rx="22" fill="#2a2d31" stroke="#ffffff" stroke-width="3.5" />
-                <rect x="155" y="176" width="174" height="18" rx="4" fill="#f6c21c" />
-                <line x1="170" y1="160" x2="290" y2="160" stroke="#646b78" stroke-width="3" stroke-linecap="round" />
-                <!-- Front Eye Head -->
-                <rect x="312" y="120" width="76" height="58" rx="14" fill="#8b9096" stroke="#ffffff" stroke-width="3.2" />
-                <circle cx="336" cy="149" r="15" fill="#ffffff" stroke="#0b0d11" stroke-width="2.5" />
-                <circle cx="367" cy="149" r="15" fill="#ffffff" stroke="#0b0d11" stroke-width="2.5" />
-                <circle cx="340" cy="149" r="6.8" fill="#0b0d11" /><circle cx="342" cy="146" r="2.2" fill="#fff" />
-                <circle cx="371" cy="149" r="6.8" fill="#0b0d11" /><circle cx="373" cy="146" r="2.2" fill="#fff" />
-                <!-- Rear Wheel -->
-                <g transform="translate(202, 234)">
-                  <circle r="32" fill="#121314" stroke="#cbd5e1" stroke-width="3" />
-                  <circle r="15" fill="#f6c21c" stroke="#121314" stroke-width="2" />
-                  <path d="M0 -14 V14 M-14 0 H14" stroke="#121314" stroke-width="3" />
-                </g>
-                <!-- Front Wheel -->
-                <g transform="translate(318, 234)">
-                  <circle r="32" fill="#121314" stroke="#cbd5e1" stroke-width="3" />
-                  <circle r="15" fill="#f6c21c" stroke="#121314" stroke-width="2" />
-                  <path d="M0 -14 V14 M-14 0 H14" stroke="#121314" stroke-width="3" />
-                </g>
-              </g>
+        <div class="s9-race-stage" id="s9-race-stage">
+          <div class="race-lane" data-pct="0">
+            <div class="race-name">Classic<small>Reorder point + FIFO</small></div>
+            <div class="race-strip"><div class="race-trail"></div><div class="race-racer"><span class="race-cart-pill">FIFO</span></div></div>
+            <div class="race-val"><div class="race-pct">0.0%</div><div class="race-cost">162,674 loss</div></div>
+          </div>
 
-              <!-- MOD 2: CAMERA VISION (Lens + Glowing FOV Cone) -->
-              <g class="v2-mod" id="mod-cam">
-                <polygon points="392,130 538,80 538,195" fill="rgba(246,194,28,.24)" class="cam-pulse" />
-                <line x1="392" y1="130" x2="538" y2="80" stroke="#f6c21c" stroke-width="2" stroke-dasharray="6 4" />
-                <line x1="392" y1="130" x2="538" y2="195" stroke="#f6c21c" stroke-width="2" stroke-dasharray="6 4" />
-                <rect x="334" y="100" width="58" height="22" rx="6" fill="#f6c21c" stroke="#0b0d11" stroke-width="2.5" />
-                <circle cx="378" cy="111" r="6.5" fill="#0b0d11" /><circle cx="378" cy="111" r="2.5" fill="#34d399" />
-                <text x="480" y="142" text-anchor="middle" fill="#f6c21c" font-family="JetBrains Mono" font-size="12" font-weight="800">VISION AI</text>
-                <text x="480" y="158" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="10.5" font-weight="700">NO TAPE</text>
-              </g>
+          <div class="race-lane" data-pct="51.8">
+            <div class="race-name">Nearest Station<small>Shortest travel</small></div>
+            <div class="race-strip"><div class="race-trail"></div><div class="race-racer"><span class="race-cart-pill">NEAR</span></div></div>
+            <div class="race-val"><div class="race-pct">51.8%</div><div class="race-cost">78,377 loss</div></div>
+          </div>
 
-              <!-- MOD 3: FRONT-WHEEL STEERING -->
-              <g class="v2-mod" id="mod-steer">
-                <path d="M 278 286 Q 320 308 368 278" fill="none" stroke="#f6c21c" stroke-width="4" stroke-linecap="round" />
-                <polygon points="374,274 360,274 367,286" fill="#f6c21c" />
-                <polygon points="272,282 286,282 279,294" fill="#f6c21c" />
-                <rect x="298" y="218" width="40" height="32" rx="8" fill="none" stroke="#f6c21c" stroke-width="3" class="steer-wiggle" />
-                <text x="322" y="310" text-anchor="middle" fill="#f6c21c" font-family="JetBrains Mono" font-size="12" font-weight="800">ACKERMANN STEER</text>
-              </g>
+          <div class="race-lane" data-pct="69.6">
+            <div class="race-name">Least TTE First<small>Earliest empty</small></div>
+            <div class="race-strip"><div class="race-trail"></div><div class="race-racer"><span class="race-cart-pill">TTE</span></div></div>
+            <div class="race-val"><div class="race-pct">69.6%</div><div class="race-cost">49,524 loss</div></div>
+          </div>
 
-              <!-- MOD 4: VOLTAGE SENSOR + BATTERY DISPLAY -->
-              <g class="v2-mod" id="mod-batt">
-                <rect x="164" y="154" width="112" height="44" rx="8" fill="#0b0d11" stroke="#34d399" stroke-width="3" />
-                <text x="220" y="175" text-anchor="middle" fill="#34d399" font-family="JetBrains Mono" font-size="13.5" font-weight="800">12.4V · 98%</text>
-                <rect x="178" y="183" width="84" height="8" rx="3" fill="#1e293b" />
-                <rect x="178" y="183" width="79" height="8" rx="3" fill="#34d399" />
-              </g>
+          <div class="race-lane" data-pct="77.7">
+            <div class="race-name">Planner + Naive<small>Cost planner only</small></div>
+            <div class="race-strip"><div class="race-trail"></div><div class="race-racer"><span class="race-cart-pill">PLAN</span></div></div>
+            <div class="race-val"><div class="race-pct">77.7%</div><div class="race-cost">36,196 loss</div></div>
+          </div>
 
-              <!-- MOD 6: METAL GEARS + SUSPENSION SPRINGS -->
-              <g class="v2-mod" id="mod-metal">
-                <!-- Animated Coil Springs above Wheels -->
-                <path d="M 202 196 l -10 5 l 20 6 l -20 6 l 20 6 l -10 5" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" />
-                <path d="M 318 196 l -10 5 l 20 6 l -20 6 l 20 6 l -10 5" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" />
-                <!-- Interlocking Metal Gears -->
-                <g class="gear-spin" transform="translate(112, 224)">
-                  <circle r="18" fill="#475569" stroke="#f6c21c" stroke-width="3" stroke-dasharray="6 4" />
-                  <circle r="7" fill="#0b0d11" stroke="#fff" stroke-width="2" />
-                </g>
-                <g class="gear-spin rev" transform="translate(142, 240)">
-                  <circle r="13" fill="#64748b" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="5 3" />
-                  <circle r="5" fill="#0b0d11" />
-                </g>
-                <text x="114" y="274" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono" font-size="11" font-weight="800">METAL GEARS + SPRINGS</text>
+          <div class="race-lane carkaroo" data-pct="87.5">
+            <div class="race-name">Carkaroo<small>ML forecast + cost planner</small></div>
+            <div class="race-strip"><div class="race-trail"></div><div class="race-racer"><img class="race-roo-img" src="assets/roo-top.png" alt="Roo winning the factory loss race" /></div></div>
+            <div class="race-val"><div class="race-pct">87.5%</div><div class="race-cost">20,347 loss</div></div>
+          </div>
+        </div>
+
+        <footer class="s9-foot">
+          <span>Simulated factory-scale comparison (24 runs, Poster Table 3)</span>
+          <span>Carkaroo beats Least-TTE by an additional <b>58.9%</b></span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: IT FORECASTS BETTER THAN THE FORMULA. ==================== -->
+    <section class="slide slide-10" data-slide="10" data-act="3" data-act-name="PROOF" id="slide-10">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">It forecasts <span class="hl-y">better than the formula.</span></h2>
+        </header>
+
+        <div class="s10-grid">
+          <!-- Left: Native Dark SVG TTE Error Comparison -->
+          <div class="s10-col">
+            <div class="s10-left-head">
+              <span class="s10-kicker">TIME-TO-EMPTY ERROR (MdAPE &middot; LOWER IS BETTER)</span>
+            </div>
+            <svg class="s10-svg" viewBox="0 0 420 270" aria-label="TTE forecast error 44% formula vs 25% Carkaroo">
+              <line x1="20" y1="220" x2="400" y2="220" stroke="rgba(255,255,255,.18)" stroke-width="2" />
+              <!-- 44% Formula Bar -->
+              <rect x="64" y="54" width="110" height="166" rx="10" fill="#475569" />
+              <text x="119" y="42" text-anchor="middle" fill="#cbd5e1" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="42">44%</text>
+              <text x="119" y="248" text-anchor="middle" fill="#7c8699" font-family="JetBrains Mono" font-weight="800" font-size="16">FORMULA</text>
+              <!-- 25% Carkaroo Bar -->
+              <rect x="242" y="126" width="110" height="94" rx="10" fill="#f6c21c" />
+              <text x="297" y="114" text-anchor="middle" fill="#f6c21c" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="48">25%</text>
+              <text x="297" y="248" text-anchor="middle" fill="#f6c21c" font-family="JetBrains Mono" font-weight="800" font-size="16">CARKAROO</text>
+            </svg>
+            <div class="s10-takeaway"><b>Nearly half the forecast error</b> compared with stock / rate.</div>
+          </div>
+
+          <!-- Right: Native Dark SVG Shortage-Risk Classifier + 0.50 / 0.29 Threshold Switch -->
+          <div class="s10-col">
+            <div class="thresh-bar">
+              <span class="s10-kicker">SHORTAGE-RISK CLASSIFIER (POSTER TABLE 4)</span>
+              <div class="thresh-switch" id="s10-thresh-switch">
+                <button class="th-opt active" type="button" data-th="050">0.50 DEFAULT</button>
+                <button class="th-opt" type="button" data-th="029">0.29 ALARM</button>
+              </div>
+            </div>
+            <svg class="s10-svg" id="s10-risk-svg" viewBox="0 0 660 286" aria-label="Shortage-risk classifier metrics by threshold"></svg>
+            <div class="thresh-callout" id="s10-callout">
+              <span>Shortages caught (Recall): <b>90.4%</b></span>
+              <span>Precision: <b>89.3%</b></span>
+              <span>Accuracy: <b>90.9%</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: ONE FAILED TRIP SHOWED OUR LIMIT. (14/15 TRACK REPLAY) ==================== -->
+    <section class="slide slide-11" data-slide="11" data-act="3" data-act-name="PROOF" id="slide-11">
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">One failed trip <span class="hl-r">showed our limit.</span></h2>
+        </header>
+
+        <div class="s11-grid">
+          <div class="s11-mat">
+            <div class="s11-alert-pill" id="s11-alert-pill">TRIP #15 &middot; RUNNING</div>
+            <svg class="s11-svg" viewBox="0 0 680 370" aria-label="14/15 track replay showing IR misread and deviation">
+              <defs>
+                <linearGradient id="s11Beam" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(254,243,199,0.42)" />
+                  <stop offset="100%" stop-color="rgba(246,194,28,0)" />
+                </linearGradient>
+                <clipPath id="s11-rl"><rect x="-39.5" y="-32.2" width="24.5" height="10.4" rx="4.5" /></clipPath>
+                <clipPath id="s11-fl"><rect x="8.5"   y="-32.2" width="24.5" height="10.4" rx="4.5" /></clipPath>
+                <clipPath id="s11-rr"><rect x="-39.5" y="21.8"  width="24.5" height="10.4" rx="4.5" /></clipPath>
+                <clipPath id="s11-fr"><rect x="8.5"   y="21.8"  width="24.5" height="10.4" rx="4.5" /></clipPath>
+              </defs>
+
+              <!-- Intended Curved Track Lane -->
+              <path d="M 62 246 L 190 246 C 310 246, 330 120, 460 120 L 600 120" fill="none" stroke="#1e2536" stroke-width="40" stroke-linecap="round" />
+              <path d="M 62 246 L 190 246 C 310 246, 330 120, 460 120 L 600 120" fill="none" stroke="rgba(16,185,129,.65)" stroke-width="5" stroke-dasharray="10 10" stroke-linecap="round" />
+
+              <!-- IR Misread Glare Zone -->
+              <circle cx="318" cy="184" r="34" fill="rgba(239,68,68,0.16)" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="6 5" />
+              <text x="318" y="138" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono" font-size="13.5" font-weight="800">WRONG IR READING</text>
+
+              <!-- Actual Deviation Path (Roo leaves the tape!) -->
+              <path id="s11-fail-path" d="M 86 246 L 190 246 C 258 246, 290 212, 318 184 C 362 142, 420 226, 488 286" fill="none" stroke="transparent" stroke-width="6" />
+              <path id="s11-deviation-mark" d="M 318 184 C 362 142, 420 226, 488 286" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-dasharray="8 8" opacity="0" />
+
+              <!-- Intended Station Target -->
+              <rect x="576" y="92" width="84" height="56" rx="10" fill="#141925" stroke="#10b981" stroke-width="2.5" />
+              <text x="618" y="126" text-anchor="middle" fill="#10b981" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="24">TARGET</text>
+
+              <!-- Top-Down 3D Roo Replaying Trip #15 -->
+              <g id="s11-top-roo" transform="translate(86, 246) rotate(0)">
+                <polygon points="36,-14 114,-34 114,-2 36,-4" fill="url(#s11Beam)" />
+                <polygon points="36,4 114,2 114,34 36,14" fill="url(#s11Beam)" />
+                <ellipse cx="0" cy="2" rx="44" ry="30" fill="rgba(0,0,0,0.62)" />
+                <image class="s6-top-roo-img" href="assets/roo-top.png" x="-46" y="-34" width="92" height="68" preserveAspectRatio="xMidYMid meet" />
+                <g clip-path="url(#s11-rl)"><line class="s11-tread" x1="-46" y1="-27" x2="-10" y2="-27" stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
+                <g clip-path="url(#s11-fl)"><line class="s11-tread" x1="2"   y1="-27" x2="38"  y2="-27" stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
+                <g clip-path="url(#s11-rr)"><line class="s11-tread" x1="-46" y1="27"  x2="-10" y2="27"  stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
+                <g clip-path="url(#s11-fr)"><line class="s11-tread" x1="2"   y1="27"  x2="38"  y2="27"  stroke="rgba(226,232,240,0.34)" stroke-width="9" stroke-dasharray="3 4.5" /></g>
               </g>
             </svg>
-
-            <div class="v2-status" id="v2-status">0 / 6 UPGRADES INSTALLED — CLICK CHIPS TO BUILD ROO v2.0</div>
           </div>
 
-          <!-- 6 Clean Upgrade Cards -->
-          <div class="v2-controls">
-            <button class="upg-chip" data-upg="fleet">
-              <span class="upg-num">01</span>
-              <div><div class="upg-title">MULTI-AGV FLEET</div><div class="upg-sub">Lane reservation &amp; swarm dispatch</div></div>
-              <span class="upg-state">ADD</span>
-            </button>
-            <button class="upg-chip" data-upg="cam">
-              <span class="upg-num">02</span>
-              <div><div class="upg-title">CAMERA VISION</div><div class="upg-sub">Drive anywhere without floor tape</div></div>
-              <span class="upg-state">ADD</span>
-            </button>
-            <button class="upg-chip" data-upg="steer">
-              <span class="upg-num">03</span>
-              <div><div class="upg-title">FRONT STEERING</div><div class="upg-sub">Smooth mechanical turning</div></div>
-              <span class="upg-state">ADD</span>
-            </button>
-            <button class="upg-chip" data-upg="batt">
-              <span class="upg-num">04</span>
-              <div><div class="upg-title">BATTERY DISPLAY</div><div class="upg-sub">Live voltage sensor &amp; OLED meter</div></div>
-              <span class="upg-state">ADD</span>
-            </button>
-            <button class="upg-chip" data-upg="radar">
-              <span class="upg-num">05</span>
-              <div><div class="upg-title">360° ULTRASONIC</div><div class="upg-sub">Servo turret full-circle avoidance</div></div>
-              <span class="upg-state">ADD</span>
-            </button>
-            <button class="upg-chip" data-upg="metal">
-              <span class="upg-num">06</span>
-              <div><div class="upg-title">METAL GEARS &amp; SPRINGS</div><div class="upg-sub">High-torque durability &amp; stability</div></div>
-              <span class="upg-state">ADD</span>
-            </button>
+          <div class="s11-side">
+            <div class="s11-ratio"><span>14</span> / 15 <small>(93.3%)</small></div>
+            <div class="trip-dots-grid" id="s11-trip-dots"></div>
+            <div class="s11-cause">
+              <b>Wrong IR reading</b> mislocalized Roo, sent it off the tape, and triggered a restart alert.
+            </div>
+            <button class="s11-replay-btn" id="btn-s11-replay" type="button">REPLAY FAILURE</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 10: CREDITS ==================== -->
-    <section class="slide" data-slide="10" data-label="09 · CREDITS">
-      <div class="bg-grid"></div>
-      <div class="slide-inner">
-        <div class="slide-head anim-up" style="--d:0">
-          <div class="slanted-banner"><span class="banner-check"></span>09 · REFERENCES · THANKS · TEAM</div>
-          <h2 class="slide-title">Built on science. <span class="hl-yellow">Team 12328.</span></h2>
-        </div>
+    <!-- ==================== SLIDE 12: NEXT: ROO v2.0. (REAL-CAR 3D UPGRADE GARAGE) ==================== -->
+    <section class="slide slide-12" data-slide="12" data-act="3" data-act-name="PROOF" id="slide-12">
+      <div class="s12-arena-floor" aria-hidden="true"></div>
+      <div class="slide-wrap">
+        <header class="headline-block">
+          <h2 class="headline">Next: <span class="hl-y">Roo v2.0.</span></h2>
+        </header>
 
-        <div class="credits-grid">
-          <div class="nr-panel pad anim-left" style="--d:1; display:flex; flex-direction:column;">
-            <div class="panel-tag">LITERATURE CITED</div>
-            <ul class="ref-list">
-              <li>De Ryck et al. (2020)<em>AGV Control Algorithms · J. Mfg. Systems</em></li>
-              <li>Friedman (2001)<em>Gradient Boosting Machines · Annals of Statistics</em></li>
-              <li>Koenker &amp; Bassett (1978)<em>Regression Quantiles · Econometrica</em></li>
-              <li>Liu et al. (2025)<em>ML Stockout Prediction · J. Digital Economy</em></li>
-              <li>Silva Filho et al. (2023)<em>Classifier Calibration · Machine Learning</em></li>
-            </ul>
+        <div class="s12-grid">
+          <div class="s12-turntable">
+            <div class="s12-3d-wrap" id="s12-3d-wrap" aria-label="Interactive 3D Carkaroo v2.0 upgrade model"></div>
+            <div class="s5-3d-hint">DRAG TO ROTATE 3D v2.0 CAR</div>
+
+            <div class="v2-meter-row">
+              <span id="v2-count-lbl">0 / 6 UPGRADES</span>
+              <div class="v2-bar"><div class="v2-bar-fill" id="v2-bar-fill"></div></div>
+            </div>
           </div>
 
-          <div class="credits-right">
-            <div class="nr-panel pad anim-right" style="--d:2">
-              <div class="panel-tag">ACKNOWLEDGMENTS</div>
-              <div class="thanks-chips">
-                <span class="t-pill">Mr. Mahmoud Salah <small>Principal</small></span>
-                <span class="t-pill">Ms. Nora <small>Capstone Teacher</small></span>
-                <span class="t-pill">Experts, Doctors &amp; Engineers</span>
-              </div>
-            </div>
-
-            <div class="nr-panel pad anim-right" style="--d:3">
-              <div class="panel-tag">CONTACT TEAM 12328</div>
-              <div class="contact-list">
-                <div class="contact-row"><strong>Arsany Nasser</strong><span>arsani.1224008@stemalex.moe.edu.eg</span></div>
-                <div class="contact-row"><strong>Abdelrahman Adel</strong><span>abdel.1224017@stemalex.moe.edu.eg</span></div>
-                <div class="contact-row"><strong>Nour-Eldin Mohamed</strong><span>noureldin.1224037@stemalex.moe.edu.eg</span></div>
-              </div>
-            </div>
+          <div class="s12-rail" id="s12-rail">
+            <button class="upg-item" type="button" data-upg="fleet"><span class="upg-k">1</span><div><div class="upg-t">Multi-AGV Fleet</div><div class="upg-d">Divide deliveries and reserve track lanes</div></div><span class="upg-s">OFF</span></button>
+            <button class="upg-item" type="button" data-upg="cam"><span class="upg-k">2</span><div><div class="upg-t">Camera Vision <span class="upg-link-tag">FIXES SLIDE 11</span></div><div class="upg-d">Replace IR tape with camera guidance</div></div><span class="upg-s">OFF</span></button>
+            <button class="upg-item" type="button" data-upg="steer"><span class="upg-k">3</span><div><div class="upg-t">Front-Wheel Steering</div><div class="upg-d">Mechanical steering instead of skid-steer</div></div><span class="upg-s">OFF</span></button>
+            <button class="upg-item" type="button" data-upg="batt"><span class="upg-k">4</span><div><div class="upg-t">Voltage Sensor &amp; Display</div><div class="upg-d">Live battery readout before shutdown</div></div><span class="upg-s">OFF</span></button>
+            <button class="upg-item" type="button" data-upg="radar"><span class="upg-k">5</span><div><div class="upg-t">Optical Wheel Encoders</div><div class="upg-d">Closed-loop odometry &amp; speed control</div></div><span class="upg-s">OFF</span></button>
+            <button class="upg-item" type="button" data-upg="metal"><span class="upg-k">6</span><div><div class="upg-t">Metal Gears &amp; Springs</div><div class="upg-d">Higher torque durability and smooth ride</div></div><span class="upg-s">OFF</span></button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== SLIDE 11: FULLSCREEN FACTORY CHASE FINALE ==================== -->
-    <section class="slide slide-bleed" data-slide="11" data-label="10 · THE END">
-      <div class="finale-stage">
-        <div class="finale-photo-wrap">
-          <img class="finale-bg-img" src="assets/finale-chase.jpg" alt="Team 12328 as factory workers chasing Roo" />
+    <!-- ==================== SLIDE 13: THE END. (FINALE CHASE + BIG TOP QR) ==================== -->
+    <section class="slide slide-13" data-slide="13" data-act="3" data-act-name="PROOF" id="slide-13">
+      <div class="finale-wrap">
+        <img class="finale-img" src="assets/finale-chase.jpg" alt="Team 12328 as factory workers chasing Roo" />
+        <div class="finale-grad" aria-hidden="true"></div>
+        <div class="chase-bubble cb-team">ROO!! WAIT FOR US!!</div>
+        <div class="chase-bubble cb-roo">CATCH ME IF YOU CAN!!</div>
+
+        <!-- Prominent Scannable Offline QR Code at Top-Right -->
+        <div class="finale-qr-top">
+          <div class="qr-meta-top">
+            <span class="qr-kicker">TRY LIVE WEB APP</span>
+            <strong>carkaroo.vercel.app</strong>
+            <span>Scan with your phone camera</span>
+          </div>
+          <div class="qr-box-lg">
+            <img src="assets/qr-carkaroo.svg" alt="QR code for carkaroo.vercel.app" />
+          </div>
         </div>
-        <div class="finale-vignette" aria-hidden="true"></div>
 
-        <!-- Static Comic Chase Callouts -->
-        <div class="chase-callout callout-team">ROO!! WAIT FOR US!!</div>
-        <div class="chase-callout callout-roo">CATCH ME IF YOU CAN!!</div>
-
-        <!-- Bottom Overlay Title (Replay: R key, Boost/Next Slide: keyboard) -->
-        <div class="finale-overlay-bottom">
-          <div class="finale-title-block">
-            <h2 class="finale-giant">THE END</h2>
-            <div class="finale-sub">TEAM 12328 · CARKAROO · THANK YOU · ANY QUESTIONS?</div>
+        <div class="finale-bar">
+          <div>
+            <h2 class="finale-h">The <span>End.</span></h2>
+            <div class="finale-sub">TEAM 12328 &middot; CARKAROO &middot; ANY QUESTIONS?</div>
           </div>
         </div>
       </div>
@@ -865,118 +773,132 @@
 
   </main>
 
-  <!-- ==================== BIG ROO PATH TRANSITION OVERLAY ==================== -->
-  <div class="transition-stage" id="transition-stage" aria-hidden="true">
-    <div class="trans-bg-grid"></div>
-    <div class="trans-header">
-      <div class="trans-badge" id="trans-from-to">START -&gt; AGENDA</div>
-      <div class="trans-sub">ROO IS DRIVING TO NEXT CHECKPOINT</div>
-    </div>
+  <!-- ==================== BIG ROO TRACK DRIVE OVERLAY (BETWEEN ACTS + FINALE FINISH LINE) ==================== -->
+  <div class="act-drive-overlay" id="act-drive" aria-hidden="true">
+    <div class="act-cinema-bar top" aria-hidden="true"></div>
+    <div class="act-cinema-bar bottom" aria-hidden="true"></div>
+    <div class="act-drive-kicker" id="act-drive-kicker">NEXT STAGE</div>
+    <div class="act-drive-title" id="act-drive-title">ACT 2 &middot; <span>THE MACHINE</span></div>
+    <div class="act-drive-track" id="act-drive-track">
+      <!-- Checkered Finish Gate (Lights up on Finale transition into Slide 13) -->
+      <div class="act-finish-gate" id="act-finish-gate" aria-hidden="true">
+        <div class="act-finish-banner">MISSION COMPLETE</div>
+        <div class="act-finish-arch">
+          <span class="act-finish-pole"></span>
+          <span class="act-finish-ribbon left"></span>
+          <span class="act-finish-ribbon right"></span>
+          <span class="act-finish-pole"></span>
+        </div>
+      </div>
 
-    <div class="trans-track-wrap">
-      <svg class="trans-svg" id="trans-svg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <pattern id="checker-trans" width="14" height="14" patternUnits="userSpaceOnUse">
-            <rect width="7" height="7" fill="#121314" /><rect x="7" y="7" width="7" height="7" fill="#121314" />
-            <rect x="7" width="7" height="7" fill="#fff" /><rect y="7" width="7" height="7" fill="#fff" />
-          </pattern>
-        </defs>
-        <path id="trans-path"
-          d="M 80 115 L 1030 115 Q 1125 115 1125 182 Q 1125 250 1030 250 L 170 250 Q 75 250 75 318 Q 75 385 170 385 L 1110 385"
-          fill="none" stroke="#181b22" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" />
-        <path
-          d="M 80 115 L 1030 115 Q 1125 115 1125 182 Q 1125 250 1030 250 L 170 250 Q 75 250 75 318 Q 75 385 170 385 L 1110 385"
-          fill="none" stroke="#363d4d" stroke-width="3.5" stroke-dasharray="16 14" stroke-linecap="round" />
-        <path id="trans-progress"
-          d="M 80 115 L 1030 115 Q 1125 115 1125 182 Q 1125 250 1030 250 L 170 250 Q 75 250 75 318 Q 75 385 170 385 L 1110 385"
-          fill="none" stroke="#f6c21c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
-
-        <rect x="46" y="92" width="16" height="46" fill="url(#checker-trans)" stroke="#f6c21c" stroke-width="2" />
-        <rect x="1126" y="362" width="18" height="46" fill="url(#checker-trans)" stroke="#f6c21c" stroke-width="2" />
-
-        <g id="trans-nodes"></g>
-
-        <!-- Funny Vector FIFO Snail -->
-        <g id="gag-snail" opacity="0" transform="translate(600, 250)">
-          <ellipse cx="0" cy="4" rx="16" ry="8" fill="#94a3b8" stroke="#121314" stroke-width="2" />
-          <circle cx="-4" cy="-3" r="10" fill="#cbd5e1" stroke="#121314" stroke-width="2" />
-          <path d="M-4 -3 m-4 0 a4 4 0 1 0 8 0 a3 3 0 1 0 -6 0" fill="none" stroke="#121314" stroke-width="1.5" />
-          <line x1="12" y1="-2" x2="17" y2="-11" stroke="#121314" stroke-width="2" />
-          <circle cx="17" cy="-12" r="2.2" fill="#121314" />
-          <rect x="-24" y="-27" width="44" height="15" rx="4" fill="#ef4444" />
-          <text x="-2" y="-17" text-anchor="middle" fill="#fff" font-size="9.5" font-family="JetBrains Mono" font-weight="800">FIFO</text>
-        </g>
-
-        <g id="roo-puffs"></g>
-
-        <!-- GIANT ANIMATED ROO ON TRACK -->
-        <g id="big-roo-driver" transform="translate(80, 115)">
-          <g id="big-roo-flip">
-            <g class="trans-speed-lines">
-              <path d="M-98 -12 H-58 M-90 0 H-52 M-100 12 H-62" stroke="#f6c21c" stroke-width="4.5" stroke-linecap="round" />
-            </g>
-            <g class="trans-roo-bob" transform="translate(-48, -38) scale(2.05)">
-              <path d="M10 6 C 10 -3, 21 -3, 22 6" fill="none" stroke="#f6c21c" stroke-width="2.6" stroke-linecap="round" />
-              <rect x="2" y="6" width="44" height="19" rx="6" fill="#2a2d31" stroke="#f8fafc" stroke-width="1.6" />
-              <rect x="3.5" y="13.5" width="35" height="4.4" rx="1" fill="#f6c21c" />
-              <path d="M7 9.8 H28" stroke="#646b78" stroke-width="1.2" stroke-linecap="round" />
-              <rect x="35" y="0.5" width="17" height="13" rx="3.2" fill="#8b9096" stroke="#f8fafc" stroke-width="1.5" />
-              <circle cx="40.2" cy="7" r="3.6" fill="#fff" stroke="#121314" stroke-width="0.9" />
-              <circle cx="47.4" cy="7" r="3.6" fill="#fff" stroke="#121314" stroke-width="0.9" />
-              <circle cx="41.4" cy="7" r="1.6" fill="#121314" />
-              <circle cx="48.6" cy="7" r="1.6" fill="#121314" />
-
-              <!-- Vector Comic Props -->
-              <g id="prop-shades" opacity="0">
-                <rect x="36" y="4.5" width="8.2" height="4.8" rx="1.2" fill="#121314" stroke="#f6c21c" stroke-width="0.9" />
-                <rect x="44.2" y="4.5" width="8.2" height="4.8" rx="1.2" fill="#121314" stroke="#f6c21c" stroke-width="0.9" />
-              </g>
-              <g id="prop-box" opacity="0">
-                <rect x="11" y="-5" width="16" height="11" rx="2" fill="#1d7a6c" stroke="#fff" stroke-width="1" />
-                <text x="19" y="3" text-anchor="middle" fill="#fff" font-size="7.5" font-family="Barlow Condensed" font-weight="800">B</text>
-              </g>
-              <g id="prop-bulb" opacity="0">
-                <circle cx="16" cy="-10" r="5" fill="#f6c21c" stroke="#121314" stroke-width="1" />
-                <path d="M16 -18 V-16 M8 -10 H10 M22 -10 H24" stroke="#f6c21c" stroke-width="1.5" stroke-linecap="round" />
-              </g>
-              <g id="prop-flag" opacity="0">
-                <line x1="16" y1="-2" x2="16" y2="-18" stroke="#fff" stroke-width="1.5" />
-                <rect x="16" y="-18" width="12" height="8" fill="url(#checker-trans)" stroke="#fff" stroke-width="0.8" />
-              </g>
-              <g id="prop-turbo" opacity="0">
-                <polygon points="1,12 -16,9 -9,15 -18,20 1,19" fill="#f6c21c" />
-                <polygon points="1,14 -9,13 -5,16 -10,18 1,17" fill="#ef4444" />
-              </g>
-
-              <g class="trans-wheel" transform="translate(13, 26)">
-                <circle r="7.8" fill="#121314" stroke="#eef0f0" stroke-width="1.2" />
-                <circle r="3.7" fill="#f6c21c" />
-                <path d="M0 -3.4 V3.4 M-3.4 0 H3.4" stroke="#121314" stroke-width="1.3" />
-              </g>
-              <g class="trans-wheel" transform="translate(35, 26)">
-                <circle r="7.8" fill="#121314" stroke="#eef0f0" stroke-width="1.2" />
-                <circle r="3.7" fill="#f6c21c" />
-                <path d="M0 -3.4 V3.4 M-3.4 0 H3.4" stroke="#121314" stroke-width="1.3" />
-              </g>
-            </g>
-          </g>
-        </g>
-      </svg>
-
-      <div class="trans-comic-bubble" id="trans-bubble">Hold my box — Lap 1 starts NOW!</div>
+      <div class="act-drive-roo" id="act-drive-roo">
+        <div id="act-drive-actor"></div>
+      </div>
+      <div class="act-drive-asphalt">
+        <div class="act-drive-progress" id="act-drive-progress"></div>
+        <div class="act-drive-dashes"></div>
+      </div>
+      <div class="act-drive-stops">
+        <span class="act-stop-dot" data-act-dot="1">ACT 1 &middot; PROBLEM</span>
+        <span class="act-stop-dot" data-act-dot="2">ACT 2 &middot; MACHINE</span>
+        <span class="act-stop-dot" data-act-dot="3">ACT 3 &middot; PROOF</span>
+        <span class="act-stop-dot finish-stop" data-act-dot="4">FINISH &middot; THE END</span>
+      </div>
     </div>
   </div>
 
-  <!-- Slim Bottom Navigation Rail -->
-  <footer class="hud-bottom">
-    <button class="nav-arrow" id="btn-prev" title="Previous Slide (Left)">&lt;- PREV</button>
-    <div class="track-rail" id="track-rail" aria-label="Slide checkpoints"></div>
-    <button class="nav-arrow nav-next" id="btn-next" title="Next Slide (Right / Space)">NEXT -&gt;</button>
+  <!-- ==================== UNIFIED BOTTOM TRACK (1..13) ==================== -->
+  <footer class="bottom-track" id="bottom-track">
+    <div class="track-dots" id="track-dots"></div>
+    <div class="slide-num-readout"><b id="slide-num">1</b> / 13</div>
   </footer>
 
-  <!-- Bottom Finish Strip -->
-  <div class="finish-strip finish-bottom" aria-hidden="true"></div>
+  <!-- ==================== SPEAKER NOTES DRAWER (PRESS S) ==================== -->
+  <aside class="notes-drawer" id="notes-drawer" aria-hidden="true">
+    <div class="notes-drawer-head">
+      <span id="notes-slide-lbl">SPEAKER NOTES · SLIDE 1</span>
+      <span>PRESS S TO CLOSE</span>
+    </div>
+    <p id="notes-text"></p>
+  </aside>
 
-  <script src="app.js"></script>
+  <!-- ==================== BACKUP DECK MODAL (PRESS B ANYTIME) ==================== -->
+  <div class="backup-modal" id="backup-modal" aria-hidden="true">
+    <div class="backup-card" role="dialog" aria-modal="true" aria-label="Backup Slides">
+      <div class="backup-top">
+        <div class="backup-tabs" id="backup-tabs">
+          <button class="bk-tab active" type="button" data-bk="0">1 &middot; DECISION TIME (20 RUNS)</button>
+          <button class="bk-tab" type="button" data-bk="1">2 &middot; LEARNING TRANSFER</button>
+          <button class="bk-tab" type="button" data-bk="2">3 &middot; REFERENCES</button>
+        </div>
+        <button class="bk-close" id="bk-close" type="button" aria-label="Close Backup">&times;</button>
+      </div>
+
+      <div class="bk-panel active" data-bk-panel="0">
+        <h3>Decision Time Across 20 Logged Requests</h3>
+        <p>Measured request timestamp to AI decision timestamp on the laptop (Poster Table 2). Mean <b>23.76 ms</b> &middot; Max <b>43.13 ms</b> (Run 4) &middot; Min <b>0.07 ms</b> (Runs 11 &amp; 17).</p>
+        <svg class="s10-svg" id="bk-latency-svg" viewBox="0 0 920 300" aria-label="20-run decision time line chart"></svg>
+      </div>
+
+      <div class="bk-panel" data-bk-panel="1">
+        <h3>STEM Learning Transfer</h3>
+        <div class="bk-lt-grid">
+          <div class="bk-lt-card"><strong>ST3.02 &middot; Regression &amp; Forecasting</strong><span>Quantile regression (P20/P50/P80) predicts Time-to-Empty from station consumption history.</span></div>
+          <div class="bk-lt-card"><strong>PH.3.04 &middot; Electronics, Sensors &amp; AI</strong><span>BW20-12F Wi-Fi controller, 3x IR optical sensors, and L298N driver execute AI dispatches.</span></div>
+          <div class="bk-lt-card"><strong>CH.3.01 &middot; Accuracy &amp; Scientific Method</strong><span>Controlled trials test physical trip accuracy (14/15), calibration, and simulated factory loss.</span></div>
+          <div class="bk-lt-card"><strong>ME.3.01 &middot; Forces, Equilibrium &amp; Torque</strong><span>4WD chassis balance and motor torque govern line stability across curves and sharp turns.</span></div>
+        </div>
+      </div>
+
+      <div class="bk-panel" data-bk-panel="2">
+        <h3>Literature Cited</h3>
+        <ol class="bk-refs">
+          <li>OECD (2026). <i>Productivity Review of Egypt: Focusing on the Manufacturing Sector</i>. OECD Publishing.</li>
+          <li>De Ryck, M., Versteyhe, M., &amp; Debrouwere, F. (2020). Automated guided vehicle systems, state-of-the-art control algorithms and techniques. <i>Journal of Manufacturing Systems</i>, 54, 152–173.</li>
+          <li>Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. <i>The Annals of Statistics</i>, 29(5), 1189–1232.</li>
+          <li>Koenker, R., &amp; Bassett, G. (1978). Regression quantiles. <i>Econometrica</i>, 46(1), 33–50.</li>
+          <li>Liu, Y., Kalaitzi, D., Wang, M., &amp; Papanagnou, C. (2025). A machine learning approach to inventory stockout prediction. <i>Journal of Digital Economy</i>, 4, 144–155.</li>
+          <li>de Menezes e Silva Filho, T., et al. (2023). Classifier calibration: A survey on how to assess and improve predicted class probabilities. <i>Machine Learning</i>, 112, 3211–3260.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PHONE REMOTE PAIRING QR MODAL (PRESS Q) ==================== -->
+  <div class="pair-modal" id="pair-modal" aria-hidden="true">
+    <div class="pair-card" role="dialog" aria-modal="true" aria-label="Pair Phone Remotes">
+      <div class="backup-top">
+        <div class="pair-head-title">MULTI-PHONE REMOTE CONTROL <span>ALL TEAM PHONES AT ONCE</span></div>
+        <button class="bk-close" id="pair-close" type="button" aria-label="Close Phone Pairing">&times;</button>
+      </div>
+      <div class="pair-body">
+        <div class="pair-qr-wrap">
+          <img id="pair-qr-img" alt="Scan to open phone remote control" />
+        </div>
+        <div class="pair-info">
+          <p class="pair-step">Connect your phones to the same Wi-Fi or mobile hotspot, then scan the QR code or open:</p>
+          <div class="pair-url" id="pair-url">Loading LAN URL...</div>
+          <div class="pair-alt-urls" id="pair-alt-urls"></div>
+          <div class="pair-connected-box">
+            <div class="pair-conn-head">CONNECTED PHONES (<b id="pair-count">0</b>)</div>
+            <div class="pair-conn-list" id="pair-conn-list">
+              <span class="pair-empty">Waiting for phones to join...</span>
+            </div>
+          </div>
+          <div class="pair-hint">Press <b>Q</b> or <b>X</b> to close &middot; Multiple phones can control slides &amp; touchpad simultaneously</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Per-Phone Virtual Touchpad Cursors (pointer-events: none!) -->
+  <div class="remote-cursors-layer" id="remote-cursors" aria-hidden="true"></div>
+
+  <div class="finish-trim bottom" aria-hidden="true"></div>
+
+  <script src="assets/vendor/three.min.js"></script>
+  <script src="roo-engine.js?v=32"></script>
+  <script src="roo-3d.js?v=32"></script>
+  <script src="app.js?v=32"></script>
 </body>
 </html>

@@ -314,7 +314,8 @@ main { flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto;
 .factory-chip summary::-webkit-details-marker { display: none; }
 .factory-chip b { font: 700 13px var(--display); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .factory-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; padding: 6px; background: var(--card);
-  border: 1.5px solid var(--outline); border-radius: var(--radius-md); box-shadow: var(--shadow-md); }
+  border: 1.5px solid var(--outline); border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+  display: grid; gap: 6px; min-width: 140px; }
 
 .run-pill { display: inline-flex; align-items: center; gap: 5px; height: 33px; padding: 2px 3px;
   border-radius: var(--radius-sm); background: var(--surface-2); border: 1.5px solid var(--line); }
@@ -383,7 +384,10 @@ body.logged-out .tabs, body.logged-out .mobile-nav, body.logged-out #run-pill, b
 .login .roo-spot { --roo-w: 124px; display: flex; justify-content: center; margin-bottom: 8px; min-height: 64px; }
 .login-form { margin: 14px 0 8px; display: grid; gap: 8px; }
 .login-form input { flex: 1; font-size: 15px; }
-.login-list .row { justify-content: center; margin-top: 8px; }
+.login-list .row { justify-content: center; margin-top: 8px; flex-wrap: wrap; gap: 8px; }
+.factory-pill { display: inline-flex; align-items: center; gap: 2px; }
+.factory-pill .factory-del { padding: 0 7px; color: var(--crit); }
+.factory-pill .factory-del:hover { background: var(--crit-bg); }
 
 /* ---------- Idle Notice ---------- */
 .idle { display: flex; align-items: center; gap: 14px; padding: 15px 18px; margin: auto; max-width: 480px; width: 100%;

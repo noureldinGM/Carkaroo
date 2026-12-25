@@ -11,7 +11,7 @@ const PRESENTATION_SRC = path.join(ROOT, "presentation");
 const OUT = path.join(ROOT, "dist");
 
 // Match server.py's allowlist of web file types (never copy Python scripts or secret files)
-const ALLOWED_EXT = new Set([".html", ".js", ".css", ".svg", ".json", ".png", ".jpg", ".md"]);
+const ALLOWED_EXT = new Set([".html", ".js", ".css", ".svg", ".json", ".png", ".jpg", ".webp", ".woff2", ".mp4", ".md"]);
 
 function copyFiltered(srcDir, dstDir) {
   fs.mkdirSync(dstDir, { recursive: true });

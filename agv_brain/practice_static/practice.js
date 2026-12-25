@@ -139,10 +139,10 @@ const LiveTour = (() => {
       sel: "#floor-card",
       mob: "floor",
       title: "2. Interactive Track Floor",
-      desc: "Watch Roo execute junction turn lists (STRAIGHT, LEFT, RIGHT, LIFT) over MQTT.",
+      desc: "Watch Roo execute junction turn lists (STRAIGHT, LEFT, RIGHT, STOP) over MQTT.",
       bullets: [
         "<b>Click any black track segment</b> to place a 60-second roadblock.",
-        "Roo halts 10 s on ultrasonic detection and receives an AI detour route.",
+        "Roo halts briefly on a blocked segment and receives an AI detour route.",
       ],
     },
     {

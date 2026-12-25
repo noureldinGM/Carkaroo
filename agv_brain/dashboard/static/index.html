@@ -99,9 +99,9 @@
           <span>HX711 Load Cells</span>
         </div>
         <div class="lp-stat">
-          <span class="stat-code">03 / SAFETY</span>
-          <strong>&ge; 5 cm</strong>
-          <span>Sonar Brake Guard</span>
+          <span class="stat-code">03 / GUIDANCE</span>
+          <strong>IR Tape</strong>
+          <span>Dijkstra Shortest Path</span>
         </div>
         <div class="lp-stat">
           <span class="stat-code">04 / NETWORK</span>
@@ -166,12 +166,12 @@
         <div class="lp-stage-card">
           <span class="card-corner tl" aria-hidden="true"></span>
           <span class="card-corner br" aria-hidden="true"></span>
-          <div class="lp-stage-kicker">03 · SONAR BRAKING &amp; LIVE DETOURS</div>
-          <h2>Blocked aisle? Roo finds another way.</h2>
-          <p>Tracking 19 mm floor tape via a 5-channel IR array, Roo halts within 5 cm on HC-SR04 sonar detection and receives an instant Dijkstra bypass route.</p>
+          <div class="lp-stage-kicker">03 · DIJKSTRA LINE NAVIGATION</div>
+          <h2>Smart path from rack to station.</h2>
+          <p>Tracking 19 mm floor tape with IR line sensors, Roo follows turn-by-turn Dijkstra routes from the assembly rack straight to the most urgent station.</p>
           <div class="lp-mini-viz viz-detour">
-            <div class="detour-pill bad">Main Aisle Blocked · 5 cm Stop</div>
-            <div class="detour-pill good">Upper Loop Detour Active · +4.2 s</div>
+            <div class="detour-pill good">HOME &rarr; W-A &rarr; S1 · Shortest Turn Cost</div>
+            <div class="detour-pill good">Live Junction Sync &middot; Turn-by-Turn</div>
           </div>
         </div>
       </article>
@@ -249,6 +249,7 @@
           <summary title="Switch factory"><b id="factory-name"></b></summary>
           <div class="factory-menu">
             <button id="switch-factory" class="ghost small" type="button">Switch Factory</button>
+            <button id="delete-factory" class="btn-danger small" type="button">Delete Factory</button>
           </div>
         </details>
 

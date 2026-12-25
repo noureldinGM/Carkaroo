@@ -166,6 +166,18 @@ class App:
             self._preview()
             self._save()
 
+    def delete_factory(self, factory_id) -> None:
+        """Delete a factory; if it is currently open, stop and log out first."""
+        with self._lock:
+            fid = factory_id if factories.exists(factory_id) else factories.slug(factories.clean_name(factory_id))
+            if self.factory and self.factory["id"] == fid:
+                self._stop_session(publish=False)
+                self.factory = None
+                self.settings = load_settings()
+                self._preview()
+                self._save()
+            factories.delete(fid)
+
     def factory_info(self) -> dict | None:
         return {"id": self.factory["id"], "name": self.factory["name"]} if self.factory else None
 

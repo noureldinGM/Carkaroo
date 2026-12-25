@@ -1,0 +1,14 @@
+# Track drawn for the exhibition (90 x 60 cm board). Coordinates in cm, y grows downward.
+name: Exhibition
+units: cm
+nodes:
+  HOME: {x: 10.0, y: 30.0, type: dock}
+  J1: {x: 40.0, y: 30.0, type: junction}
+  W-A: {x: 40.0, y: 10.0, type: rack}
+  S1: {x: 70.0, y: 30.0, type: station}
+  S2: {x: 40.0, y: 50.0, type: station}
+edges:
+- [HOME, J1]
+- [J1, W-A]
+- [J1, S1]
+- [J1, S2]

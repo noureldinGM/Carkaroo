@@ -390,7 +390,7 @@ class DashboardServer:
                 if self.path.startswith("/api/eval/"):
                     return self._eval_post(body)
                 if app and (self.path in ("/api/login", "/api/logout", "/api/run", "/api/stop", "/api/mode",
-                                          "/api/factory/settings")
+                                          "/api/factory/settings", "/api/factory/delete")
                             or self.path.startswith(("/api/device/", "/api/track/"))):
                     return self._setup_post(body)
                 if app and self.path == "/api/sim":
@@ -435,6 +435,9 @@ class DashboardServer:
                     if self.path == "/api/logout":
                         app.logout()
                         return self._json(200, {"ok": True})
+                    if self.path == "/api/factory/delete":
+                        app.delete_factory(body.get("id") or body.get("name"))
+                        return self._json(200, {"ok": True, "current": app.factory_info()})
                     if not app.factory and self.path in ("/api/run", "/api/mode", "/api/track/save",
                                                          "/api/factory/settings"):
                         return self._json(409, {"error": "Open a factory on the login page first."})

@@ -27,6 +27,7 @@ firmware/ameba-rtos/
 # Vercel build output & local CLI state
 dist/
 .vercel/
+backups/
 
 # Editors / OS / Claude Code worktrees
 .claude/

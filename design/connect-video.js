@@ -45,16 +45,16 @@
           sub: "Bins rest on strain-gauge load cells wired to HX711 24-bit ADCs and BW20-12F Wi-Fi boards streaming stock.",
         },
         {
-          title: "04 · Real Roo Chassis & Sensors (BW20-12F)",
-          sub: "5-channel IR array (PID line tracking + junction count), HC-SR04 sonar brake, PWM fork servo & Last-Will.",
+          title: "04 · Real Hardware & Sensors (BW20-12F)",
+          sub: "IR line sensors (PID line tracking + junction count), L298N motor driver, and Wi-Fi MQTT telemetry.",
         },
         {
           title: "05 · Closed-Loop 20 ms AI Dispatcher",
           sub: "Burn-rate forecaster -> Safety rules -> Pairwise ML ranker (~20 ms) -> Dijkstra junction commands.",
         },
         {
-          title: "06 · Sonar Obstacle Detour & <20% Auto-Dock",
-          sub: "HC-SR04 halts >=5 cm from obstacles and triggers AI rerouting; battery <20% routes straight to HOME dock.",
+          title: "06 · Smart Dispatch & <20% Auto-Dock",
+          sub: "AI routes from rack to the highest-loss station; battery <20% routes straight to HOME dock.",
         },
         {
           title: "07 · Standalone Phone PWA Monitor",
@@ -410,32 +410,23 @@
         text("USER: AGV-1", 316, 164 + bob, 10.5, "600", yellow, "center", true);
         text("LWT: OFFLINE", 316, 180 + bob, 9.5, "600", green, "center", true);
 
-        rrect(404, 130 + bob, 18, 52, 4, cyan, "#111", 1.4);
-        for (let w = 1; w <= 3; w++) {
-          const rad = w * 13 + ((sec * 28) % 14);
-          ctx.beginPath(); ctx.arc(422, 156 + bob, rad, -0.45, 0.45);
-          ctx.strokeStyle = cyan; ctx.lineWidth = 2; ctx.stroke();
-        }
-        const forkShift = Math.sin(sec * 3.2) * 7;
-        rrect(196, 128 + bob + forkShift, 30, 56, 5, yellow, "#111", 1.4);
-
         rrect(42, 78, 140, 68, 8, panel, yellow, 1.4);
-        text("PWM Servo Fork", 112, 98, 12, "700", ink, "center");
-        text("LIFT / LOWER", 112, 116, 10.5, "700", yellow, "center", true);
-        text("Picks rack boxes", 112, 132, 10.5, "600", muted, "center");
+        text("LM2596S 5V Buck", 112, 98, 12, "700", ink, "center");
+        text("POWER STAGE", 112, 116, 10.5, "700", yellow, "center", true);
+        text("Clean 5V regulation", 112, 132, 10.5, "600", muted, "center");
 
         rrect(42, 166, 140, 74, 8, panel, line, 1.4);
-        text("H-Bridge + ADC", 112, 186, 12, "700", ink, "center");
-        text("Dual DC Motors", 112, 204, 10.5, "600", muted, "center");
-        text("Live Battery %", 112, 222, 10.5, "700", green, "center", true);
+        text("L298N H-Bridge", 112, 186, 12, "700", ink, "center");
+        text("4WD DC Motors", 112, 204, 10.5, "600", muted, "center");
+        text("Differential steering", 112, 222, 10.5, "700", green, "center", true);
 
         rrect(458, 78, 140, 68, 8, panel, cyan, 1.4);
-        text("HC-SR04 Sonar", 528, 98, 12, "700", ink, "center");
-        text("Brakes >= 5 cm", 528, 116, 10.5, "700", red, "center", true);
-        text("Obstacle guard", 528, 132, 10.5, "600", muted, "center");
+        text("Wi-Fi Telemetry", 528, 98, 12, "700", ink, "center");
+        text("MQTT QoS 1", 528, 116, 10.5, "700", cyan, "center", true);
+        text("Real-time dispatch", 528, 132, 10.5, "600", muted, "center");
 
         rrect(458, 166, 140, 74, 8, panel, green, 1.4);
-        text("5x IR Sensor Bar", 528, 186, 12, "700", ink, "center");
+        text("IR Line Sensors", 528, 186, 12, "700", ink, "center");
         text("PID Tape Follow", 528, 204, 10.5, "600", muted, "center");
         text("+ Junction Count", 528, 222, 10.5, "700", green, "center", true);
 
@@ -460,20 +451,18 @@
 
         rrect(46, 206, 548, 78, 10, "#10131a", yellow, 1.6);
         text("DISPATCH PAYLOAD  ->  factory/agv/AGV-1/cmd", 66, 230, 11, "600", "#94a3b8", "left", true);
-        text('["STRAIGHT", "RIGHT", "STOP", "LIFT", "LEFT", "STOP", "LOWER"]', 66, 258, 12, "700", yellow, "left", true);
+        text('["STRAIGHT", "RIGHT", "STOP", "PICKUP", "LEFT", "STOP", "DROP"]', 66, 258, 12, "700", yellow, "left", true);
       } else if (scene === 5) {
-        rrect(26, 28, 284, 256, 12, card, red, 1.6);
-        text("A · Sonar Obstacle Reroute", 168, 52, 13, "700", ink, "center");
+        rrect(26, 28, 284, 256, 12, card, green, 1.6);
+        text("A · Dijkstra Shortest Path", 168, 52, 13, "700", ink, "center");
         rrect(44, 72, 248, 134, 8, "#eef1f5", line, 1);
         wire([[66, 152], [272, 152]], "#14171d", 5);
         wire([[114, 152], [114, 98], [224, 98], [224, 152]], "#14171d", 5);
-        wire([[140, 152], [198, 152]], red, 7, [6, 5]);
-        if (p > 0.3) wire([[66, 152], [114, 152], [114, 98], [224, 98], [224, 152], [272, 152]], yellow, 7);
-        const rx = p < 0.3 ? lerp(74, 108, p / 0.3) : lerp(114, 224, clamp01((p - 0.3) / 0.6));
-        const ry = p < 0.3 ? 152 : 98;
-        drawRoo(rx, ry, 0.76, 0);
-        text("Brakes >=5 cm · Waits 10 s", 168, 228, 11.5, "700", red, "center", true);
-        text("Blocks edge & dispatches detour", 168, 250, 11.5, "700", green, "center");
+        wire([[66, 152], [272, 152]], yellow, 7);
+        const rx = lerp(74, 256, ease(clamp01(p)));
+        drawRoo(rx, 152, 0.76, 0);
+        text("Minimizes distance + turns", 168, 228, 11.5, "700", green, "center", true);
+        text("Dispatches to urgent station", 168, 250, 11.5, "700", ink, "center");
 
         rrect(330, 28, 284, 256, 12, card, yellow, 1.6);
         text("B · <20% Battery Safety Rule", 472, 52, 13, "700", ink, "center");

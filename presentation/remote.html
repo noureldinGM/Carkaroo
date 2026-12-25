@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d13" />
+  <title>Carkaroo Phone Remote | Team 12328</title>
+  <link rel="stylesheet" href="fonts.css?v=27" />
+  <link rel="stylesheet" href="remote.css?v=27" />
+</head>
+<body>
+  <div class="finish-trim" aria-hidden="true"></div>
+
+  <div class="remote-app">
+    <!-- Top Status Header -->
+    <header class="r-top">
+      <div class="r-brand">
+        <span class="r-brand-word">CARKAR<span>OO</span></span>
+        <span class="r-status-pill" id="r-status"><i class="dot"></i>CONNECTING</span>
+      </div>
+      <button class="r-name-btn" id="r-name-btn" type="button" title="Change your display name">
+        <i class="r-my-dot" id="r-my-dot"></i>
+        <span id="r-my-name">Phone</span>
+      </button>
+    </header>
+
+    <!-- Live Slide Card + Private Speaker Notes Toggle -->
+    <section class="r-slide-card">
+      <div class="r-slide-meta">
+        <span class="r-slide-badge" id="r-slide-badge">SLIDE 1 / 13 &middot; ACT 1</span>
+        <span class="r-peers-pill" id="r-peers-pill">0 PHONES</span>
+      </div>
+      <div class="r-slide-row">
+        <h1 class="r-slide-title" id="r-slide-title">Connecting to presentation...</h1>
+        <button class="r-notes-toggle" id="r-notes-toggle" type="button">NOTES</button>
+      </div>
+      <div class="r-last-act" id="r-last-act">Ready &middot; all connected phones control together</div>
+      <div class="r-notes-box" id="r-notes-box" hidden>
+        <p id="r-notes-text"></p>
+      </div>
+    </section>
+
+    <!-- Primary Clicker Bar (Big Thumb Controls) -->
+    <section class="r-clicker">
+      <button class="r-btn-prev" id="btn-prev" type="button">
+        <span class="r-btn-k">PREV</span>
+        <span class="r-btn-sub">PageUp</span>
+      </button>
+      <button class="r-btn-next" id="btn-next" type="button">
+        <span class="r-btn-k">NEXT</span>
+        <span class="r-btn-sub" id="btn-next-sub">LAUNCH RACE</span>
+      </button>
+    </section>
+
+    <!-- Dynamic Context-Aware Slide Controls (Morphs Automatically on Every Slide!) -->
+    <section class="r-panel" id="r-dyn-panel">
+      <div class="r-panel-head">
+        <span id="r-dyn-title">SLIDE 1 CONTROLS</span>
+        <span class="r-dyn-hint" id="r-dyn-hint">SYNCED LIVE</span>
+      </div>
+      <div class="r-dyn-grid" id="r-dyn-grid"></div>
+    </section>
+
+    <!-- Interactive Touchpad & Virtual Laser Pointer -->
+    <section class="r-panel r-pad-panel">
+      <div class="r-panel-head">
+        <span>TOUCHPAD &amp; CURSOR</span>
+        <div class="r-pad-tools">
+          <button class="r-mini-btn" id="btn-sens" type="button">1.4x</button>
+          <button class="r-mini-btn" id="btn-laser" type="button">LASER</button>
+          <button class="r-mini-btn" id="btn-center" type="button">CENTER</button>
+          <button class="r-mini-btn" id="btn-hide-cur" type="button">HIDE</button>
+        </div>
+      </div>
+      <div class="r-touchpad" id="r-touchpad" aria-label="Touchpad for presentation screen">
+        <div class="r-pad-cross" aria-hidden="true"></div>
+        <div class="r-pad-label" id="r-pad-label">DRAG TO MOVE CURSOR &middot; TAP TO CLICK</div>
+      </div>
+      <div class="r-pad-foot">
+        <button class="r-pad-click-btn" id="btn-pad-click" type="button">TAP / CLICK AT CURSOR</button>
+      </div>
+    </section>
+
+    <!-- Universal Presentation Hotkeys -->
+    <section class="r-panel">
+      <div class="r-panel-head">
+        <span>UNIVERSAL HOTKEYS</span>
+        <button class="r-mini-btn" id="btn-jump-toggle" type="button">JUMP 1-13</button>
+      </div>
+      <div class="r-global-grid">
+        <button class="r-key-btn" data-act="nextSlide" data-lbl="Skip Slide" type="button"><b>N</b><span>NEXT SLIDE</span></button>
+        <button class="r-key-btn" data-act="boop" data-lbl="Boop Roo" type="button"><b>K</b><span>BOOP ROO</span></button>
+        <button class="r-key-btn" id="gk-presenting" data-act="presenting" data-lbl="Presenting Mode" type="button"><b>F</b><span>PRESENTING</span></button>
+        <button class="r-key-btn" id="gk-backup" data-act="backup" data-lbl="Backup Deck" type="button"><b>B</b><span>BACKUP</span></button>
+        <button class="r-key-btn" id="gk-notes" data-act="notes" data-lbl="Screen Notes" type="button"><b>S</b><span>SCREEN NOTES</span></button>
+        <button class="r-key-btn" data-act="home" data-lbl="Slide 1" type="button"><b>HOME</b><span>SLIDE 1</span></button>
+        <button class="r-key-btn" data-act="end" data-lbl="The End" type="button"><b>END</b><span>SLIDE 13</span></button>
+        <button class="r-key-btn" id="gk-pair" data-act="pair" data-lbl="Pair QR" type="button"><b>Q</b><span>PAIR QR</span></button>
+      </div>
+      <div class="r-jump-grid" id="r-jump-grid" hidden></div>
+    </section>
+  </div>
+
+  <!-- Quick Teammate Name Picker Sheet -->
+  <div class="r-sheet" id="r-name-sheet" aria-hidden="true">
+    <div class="r-sheet-card">
+      <h3>Who is holding this phone?</h3>
+      <div class="r-preset-names">
+        <button type="button" data-preset="Nour">Nour</button>
+        <button type="button" data-preset="Arsany">Arsany</button>
+        <button type="button" data-preset="Abdelrahman">Abdelrahman</button>
+      </div>
+      <form class="r-name-form" id="r-name-form">
+        <input type="text" id="r-name-input" maxlength="18" placeholder="Or type a custom name..." autocomplete="off" />
+        <button type="submit">SAVE</button>
+      </form>
+      <button class="r-sheet-close" id="r-sheet-close" type="button">CLOSE</button>
+    </div>
+  </div>
+
+  <script src="remote.js?v=27"></script>
+</body>
+</html>

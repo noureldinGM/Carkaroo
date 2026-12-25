@@ -993,8 +993,19 @@ async function loadFactories() {
   try { list = (await (await fetch("/api/factories", { cache: "no-store" })).json()).factories || []; } catch (e) {}
   setHtml($("#login-list"), !local ? `<p class="quiet">Open a factory on the laptop first.</p>`
     : list.length ? `<div class="row">${list.map((f) =>
-      `<button class="ghost small" type="button" data-open="${esc(f.name)}">${esc(f.name)}</button>`).join("")}</div>` : "");
+      `<span class="factory-pill"><button class="ghost small" type="button" data-open="${esc(f.name)}">${esc(f.name)}</button><button class="ghost small factory-del" type="button" data-del-factory="${esc(f.id)}" data-del-name="${esc(f.name)}" title="Delete ${esc(f.name)}" aria-label="Delete ${esc(f.name)}">&times;</button></span>`).join("")}</div>` : "");
   $("#login-form").querySelectorAll("input, button").forEach((e) => { e.disabled = !local; });
+}
+async function deleteFactoryById(id, name) {
+  if (!confirm(`Delete factory "${name}"? This cannot be undone.`)) return;
+  const r = await postJson("/api/factory/delete", { id });
+  if (!r.ok) { toast(r.data.error || "Could not delete factory."); return; }
+  if (factory && factory.id === id) {
+    factory = null; running = false; FactoryEditor.forget();
+  }
+  toast(`Deleted ${name}.`);
+  if (page === "login") loadFactories();
+  else { location.hash = "#login"; route(); }
 }
 async function login(name) {
   const r = await postJson("/api/login", { name });
@@ -1009,12 +1020,22 @@ async function login(name) {
   route();
 }
 $("#login-form").addEventListener("submit", (ev) => { ev.preventDefault(); login($("#login-name").value); });
-$("#login-list").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (b) login(b.dataset.open); });
+$("#login-list").addEventListener("click", (ev) => {
+  const del = ev.target.closest("[data-del-factory]");
+  if (del) { deleteFactoryById(del.dataset.delFactory, del.dataset.delName); return; }
+  const b = ev.target.closest("[data-open]");
+  if (b) login(b.dataset.open);
+});
 $("#switch-factory").addEventListener("click", async () => {
   if (running && !confirm(`Stop ${factory.name} and switch factory?`)) return;
   if (!(await post("/api/logout", {}))) return;
   factory = null; running = false; FactoryEditor.forget();
   location.hash = "#login"; route();
+});
+$("#delete-factory").addEventListener("click", async () => {
+  if (!factory) return;
+  if ($("#factory-chip")) $("#factory-chip").open = false;
+  await deleteFactoryById(factory.id, factory.name);
 });
 
 // ---------- Map SVG ----------
@@ -1723,6 +1744,7 @@ function setMode(d) {
   chipEl.hidden = !factory || !d.setup;
   if (factory) $("#factory-name").textContent = factory.name;
   $("#switch-factory").disabled = !local;
+  $("#delete-factory").disabled = !local;
   if (!show) { act.hidden = true; return; }
   label.textContent = d.running ? "Running" : "Stopped";
   pill.className = `run-state ${d.running ? "running" : "stopped"}`;
