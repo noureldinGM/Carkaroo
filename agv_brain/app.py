@@ -46,7 +46,7 @@ ONLINE_S = {"car": 5.0, "station": 15.0}   # no message for this long = offline
 
 
 class App:
-    def __init__(self, bus, broker: Broker | None = None, car_id: str = "AGV-1", policy: str = "ml",
+    def __init__(self, bus, broker: Broker | None = None, car_id: str = "AGV-1", policy: str = "carkaroo",
                  host: str = "127.0.0.1", port: int = 8050, state_file: Path | None = STATE_FILE,
                  broker_error: str | None = None, log: bool = True,
                  cloud_bridge: SupabaseBridge | None = None):
@@ -77,7 +77,7 @@ class App:
         self.dash = DashboardServer(bus, load_context(tracks.track_path(self.track)), host=host, port=port, app=self)
 
     @classmethod
-    def start(cls, host: str = "127.0.0.1", port: int = 8050, policy: str = "ml",
+    def start(cls, host: str = "127.0.0.1", port: int = 8050, policy: str = "carkaroo",
               mqtt_port: int | None = None) -> "App":
         """Start Mosquitto with device logins and connect the AI to it. If the broker
         cannot start, run the simulation in memory and tell the Setup page why."""

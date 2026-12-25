@@ -25,7 +25,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8050)
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to also open the website from other devices")
-    ap.add_argument("--policy", default="ml", choices=POLICIES)
+    ap.add_argument("--policy", default="carkaroo", choices=POLICIES)
     ap.add_argument("--mqtt-port", type=int, default=None,
                     help="broker port (default from config/mqtt.yaml, 1883); the firmware must use the same")
     args = ap.parse_args()

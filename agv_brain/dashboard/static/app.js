@@ -1396,6 +1396,15 @@ $("#st-pager").addEventListener("click", (ev) => {
   renderStations(lastSnap.state);
 });
 
+// Carkaroo AI: shortage risk and the likely time-to-empty range (only when the Carkaroo model decides)
+function aiTag(a) {
+  if (!a) return "";
+  const risk = Math.round(100 * a.risk);
+  const cls = a.alarm || a.risk >= 0.5 ? "out" : a.risk >= 0.2 ? "way" : "done";
+  const range = `${(a.empty_p20_s / 60).toFixed(1)}–${(a.empty_p80_s / 60).toFixed(1)} min`;
+  return `<span class="tag ${cls}" title="Carkaroo forecast: median empty in ${fmtS(a.empty_p50_s)}">risk ${risk}% · likely ${range}</span>`;
+}
+
 function renderStations(state) {
   const t = state.car.task;
   const onTheWay = t && t.kind === "delivery" ? `${t.station}:${t.material}` : null;
@@ -1500,7 +1509,7 @@ function openStationDetail(sid) {
       <div class="sbar"><div class="fill ${cls}" style="width:${(100 * frac).toFixed(1)}%"></div>
         <div class="safety" style="left:${(100 * Math.min(1, v.safety_stock / v.capacity)).toFixed(1)}%"></div></div>
       <div class="sh-mrow-sub">
-        <span>${v.stock <= 0 ? "Empty — line stopped" : `Empty in ${fmtS(v.stockout_s)} (alert ${v.safety_stock})`}</span>
+        <span>${v.stock <= 0 ? "Empty — line stopped" : `Empty in ${fmtS(v.stockout_s)} (alert ${v.safety_stock})`} ${aiTag(v.ai)}</span>
         ${cloudMode ? "" : `<button type="button" class="go small" data-order-m="${esc(m)}">Order Box</button>`}
       </div>
     </div>`;
