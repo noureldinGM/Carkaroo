@@ -17,6 +17,7 @@ let floor = {};
 let bootDone = false;
 let devPage = 0;
 let activeSheetDev = null;
+let autoChoosing = false;
 
 Roo.logo($("#logo"));
 
@@ -436,7 +437,12 @@ function render() {
   $("#factory").disabled = !s.local;
   $("#sim-factory").textContent = s.factory ? s.factory.name : "";
 
-  const want = JSON.stringify([s.factory && s.factory.id, s.factories.map((f) => f.id), s.devices.map((d) => d.id)]);
+  if (s.local && !s.factory && s.factories.length && !autoChoosing) {
+    autoChoosing = true;
+    post("/api/choose", { factory: s.factories[0].id }).finally(() => { autoChoosing = false; });
+  }
+
+  const want = JSON.stringify([s.factory && s.factory.id, s.factories.map((f) => f.id), s.devices.map((d) => d.id), s.layout]);
   if (want !== shape) { shape = want; devPage = 0; devDomKey = ""; build(); }
 
   renderDevices();
@@ -467,8 +473,9 @@ function render() {
 
 function build() {
   const s = st;
+  const placeholder = !s.factory && s.factories.length ? `<option value="" selected disabled>Choose factory…</option>` : "";
   $("#factory").innerHTML = s.factories.length
-    ? s.factories.map((f) => `<option value="${esc(f.id)}"${s.factory && s.factory.id === f.id ? " selected" : ""}>${esc(f.name)}</option>`).join("")
+    ? placeholder + s.factories.map((f) => `<option value="${esc(f.id)}"${s.factory && s.factory.id === f.id ? " selected" : ""}>${esc(f.name)}</option>`).join("")
     : `<option value="">Open Carkaroo (:8050) first</option>`;
   buildPlay();
   buildFloor();
@@ -519,24 +526,38 @@ function buildFloor() {
   const svg = $("#floor");
   svg.innerHTML = "";
   floor = {};
-  if (!st || !st.factory) return;
+  if (!st || !st.factory || !st.layout || !Array.isArray(st.layout.nodes) || !st.layout.nodes.length) return;
   const L = st.layout, pos = {};
-  for (const n of L.nodes) pos[n.id] = n;
-  const xs = L.nodes.map((n) => n.x), ys = L.nodes.map((n) => n.y);
-  const pad = 42;
+  const lengths = (L.edges || []).map(([a, b]) => {
+    const A = L.nodes.find((n) => n.id === a), B = L.nodes.find((n) => n.id === b);
+    return A && B ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : 80;
+  }).sort((p, q) => p - q);
+  const med = lengths.length ? lengths[Math.floor(lengths.length / 2)] : 80;
+  const K = Math.min(4, Math.max(0.5, 80 / Math.max(1, med)));
+  for (const n of L.nodes) pos[n.id] = { ...n, x: n.x * K, y: n.y * K };
+  const xs = Object.values(pos).map((n) => n.x), ys = Object.values(pos).map((n) => n.y);
+  const pad = 54;
   svg.setAttribute("viewBox", `${Math.min(...xs) - pad} ${Math.min(...ys) - pad} ${Math.max(...xs) - Math.min(...xs) + 2 * pad} ${Math.max(...ys) - Math.min(...ys) + 2 * pad}`);
   floor.marks = sv("g", {}, svg);
   for (const [a, b] of L.edges) {
     const A = pos[a], B = pos[b];
+    if (!A || !B) continue;
     const g = sv("g", {}, svg);
     const hit = sv("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "hit" }, g);
     sv("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "track" }, g);
     hit.addEventListener("click", () => obstacle(a, b));
     sv("title", {}, hit).textContent = `Block ${a}–${b} for 60 s`;
   }
-  for (const n of L.nodes) {
-    sv("circle", { cx: n.x, cy: n.y, r: n.type === "junction" ? 4 : 7, class: "node" }, svg);
-    if (n.type !== "junction") sv("text", { x: n.x + 9, y: n.y - 8, class: "label" }, svg).textContent = n.id;
+  for (const raw of L.nodes) {
+    const n = pos[raw.id];
+    sv("circle", { cx: n.x, cy: n.y, r: n.type === "junction" ? 5 : 8, class: "node" }, svg);
+    if (n.type !== "junction") {
+      let lx = n.x, ly = n.y - 14, anchor = "middle";
+      if (n.out === "S") { ly = n.y + 24; }
+      else if (n.out === "W") { lx = n.x - 14; ly = n.y + 5; anchor = "end"; }
+      else if (n.out === "E") { lx = n.x + 14; ly = n.y + 5; anchor = "start"; }
+      sv("text", { x: lx, y: ly, "text-anchor": anchor, class: "label" }, svg).textContent = n.id;
+    }
   }
   floor.pos = pos;
   floor.car = sv("g", { class: "roo-top" }, svg);

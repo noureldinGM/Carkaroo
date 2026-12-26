@@ -18,8 +18,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import yaml  # noqa: E402
+from agv_brain import factories  # noqa: E402
 from agv_brain.broker import port_in_use  # noqa: E402
+from agv_brain.models import CONFIG_DIR  # noqa: E402
+from agv_brain.practice import Practice  # noqa: E402
 from agv_brain.practice_server import PracticeServer  # noqa: E402
+
+
+def _default_factory() -> str | None:
+    saved = CONFIG_DIR / "app.local.yaml"
+    if saved.exists():
+        fid = (yaml.safe_load(saved.read_text(encoding="utf-8")) or {}).get("factory")
+        if fid and factories.exists(fid):
+            return fid
+    listed = factories.list_factories()
+    return listed[0]["id"] if listed else None
 
 
 def main() -> None:
@@ -31,7 +45,14 @@ def main() -> None:
         print(f"The Carkaroo Simulator is already running at http://localhost:{args.port} (another copy).\n"
               "Open that one, or stop it with Ctrl+C in its window and start this again.")
         sys.exit(1)
-    server = PracticeServer(host=args.host, port=args.port)
+    practice = Practice()
+    fid = _default_factory()
+    if fid:
+        try:
+            practice.choose(fid)
+        except ValueError:
+            pass
+    server = PracticeServer(practice=practice, host=args.host, port=args.port)
     print(f"Carkaroo Simulator: {server.url}  (the Carkaroo website runs separately, scripts/run_app.py)")
     print("Press Ctrl+C to stop.", flush=True)
     try:

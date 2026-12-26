@@ -219,6 +219,16 @@ html, body {
 }
 .r-pad-cross::before { left: 13px; top: 0; width: 2px; height: 28px; }
 .r-pad-cross::after { top: 13px; left: 0; height: 2px; width: 28px; }
+.r-pad-dot {
+  position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--yellow); border: 2px solid #ffffff;
+  box-shadow: 0 0 12px var(--yellow);
+  pointer-events: none; z-index: 3; will-change: transform;
+  opacity: 0.9;
+}
+.r-touchpad.laser-on .r-pad-dot {
+  background: var(--red); box-shadow: 0 0 16px var(--red);
+}
 .r-pad-label {
   position: relative; z-index: 2; pointer-events: none;
   font: 700 11px/1 var(--mono); color: var(--muted); letter-spacing: 0.08em; text-align: center;

@@ -312,9 +312,13 @@ class Broker:
 
     def new_key(self, device: str) -> str:
         """Give `device` a new key; the old one stops working at once."""
+        return self.set_key(device, secrets.token_urlsafe(12))
+
+    def set_key(self, device: str, key: str) -> str:
+        """Set a specific key for `device` and reload the running broker."""
         if device not in self.devices:
             raise KeyError(device)
-        self.keys[device] = secrets.token_urlsafe(12)
+        self.keys[device] = key
         save_keys(self.keys, self.keys_file)
         self.reload()
         return self.keys[device]

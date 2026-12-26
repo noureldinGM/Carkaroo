@@ -47,6 +47,8 @@ def main() -> None:
     else:
         print(f"No MQTT broker, so only the simulation can run:\n  {app.broker_error}")
     print(f"Factory: {app.factory['name'] if app.factory else 'none yet (log in on the website)'}; nothing runs until Start")
+    if app.swap_turns:
+        print("Car turn mirror: ON (config/mqtt.yaml swap_turns: true — swapping LEFT <-> RIGHT for real car)")
     print(f"Website: {app.dash.url}")
     print("Press Ctrl+C to stop.", flush=True)
     try:

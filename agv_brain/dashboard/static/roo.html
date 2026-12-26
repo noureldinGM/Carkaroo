@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04120c">
+  <title>ROO · Wireless Studio — Carkaroo</title>
+  <link rel="icon" href="/design/logo/carkaroo-mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/design/tokens.css">
+  <link rel="stylesheet" href="/static/roo-studio.css">
+</head>
+<body class="roo-studio">
+
+  <!-- ==================== MARVEL-POSTER EDITORIAL BACKDROP ==================== -->
+  <div class="poster-bg" aria-hidden="true">
+    <!-- Angled comic/editorial shards in rare obsidian-emerald & chartreuse-yellow -->
+    <div class="poster-shard shard-emerald"></div>
+    <div class="poster-shard shard-jade"></div>
+    <div class="poster-slash slash-chartreuse"></div>
+    <div class="poster-slash slash-gold"></div>
+    <div class="poster-halftone"></div>
+    <div class="poster-grid"></div>
+
+    <!-- Monumental kinetic poster typography crossing behind the 3D robot -->
+    <div class="poster-wordmark">
+      <span class="pw-outline">ROO</span>
+      <span class="pw-solid">ROO</span>
+    </div>
+
+    <!-- Subtle editorial issue spine -->
+    <div class="poster-spine">
+      <span>CARKAROO STUDIO</span>
+      <i></i>
+      <span>AGV-01 // BW20-12F</span>
+      <i></i>
+      <span>FLASH-ONCE WIRELESS</span>
+    </div>
+
+    <!-- Sweeping kinetic vector speed lines behind Roo's wheels -->
+    <svg class="poster-streaks" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <line x1="-80" y1="740" x2="980" y2="290" stroke="#ccf228" stroke-width="2.5" stroke-opacity="0.34"/>
+      <line x1="-120" y1="810" x2="1080" y2="310" stroke="#f6c21c" stroke-width="1.5" stroke-opacity="0.28"/>
+      <line x1="120" y1="900" x2="1120" y2="470" stroke="#18d26e" stroke-width="2" stroke-opacity="0.30"/>
+      <circle cx="380" cy="490" r="245" fill="none" stroke="rgba(204,242,40,0.14)" stroke-width="1.2" stroke-dasharray="7 11"/>
+      <circle cx="380" cy="490" r="325" fill="none" stroke="rgba(24,210,110,0.12)" stroke-width="1"/>
+    </svg>
+  </div>
+
+  <!-- Live 3D Cutout of the Real Green 4WD Roo Crossing the Whole Page -->
+  <div id="roo-3d-canvas" class="poster-3d-layer" aria-label="Interactive 3D view of Roo"></div>
+
+  <!-- ==================== MINIMAL FLOATING TOP BAR ==================== -->
+  <header class="studio-nav">
+    <a class="back-pill" href="/#setup">
+      <span class="back-arrow" aria-hidden="true">&larr;</span>
+      <img src="/design/logo/carkaroo-mark.svg" alt="" width="20" height="20">
+      <span>Carkaroo</span>
+    </a>
+
+    <div class="nav-right">
+      <span class="live-chip" id="nav-chip" data-state="searching">
+        <i class="dot" aria-hidden="true"></i>
+        <span id="nav-chip-text">Scanning for Roo…</span>
+      </span>
+      <button type="button" class="icon-btn" id="btn-scan" title="Scan for Roo again" aria-label="Scan for Roo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN EDITORIAL STAGE ==================== -->
+  <main class="studio-stage">
+    <!-- Left poster title badge (minimal, lets the 3D Roo own the canvas) -->
+    <section class="poster-caption" aria-hidden="true">
+      <span class="cap-tag">AGV-1 &middot; LIVE LINK</span>
+      <h1>ROO<span>.</span></h1>
+      <p>Zero-cable Wi-Fi &amp; API key sync.</p>
+    </section>
+
+    <!-- Ultra-Simple, Razor-Clean Control Card -->
+    <section class="sync-card" aria-label="Configure Roo wirelessly">
+      <div class="card-accent-bar" aria-hidden="true"></div>
+
+      <div class="card-head">
+        <div>
+          <span class="card-kicker">FLASH MEMORY SYNC</span>
+          <h2>Roo Wireless</h2>
+        </div>
+        <span class="via-badge" id="via-badge">OFFLINE</span>
+      </div>
+
+      <form id="roo-form" class="roo-form" autocomplete="off">
+        <div class="field">
+          <label for="f-ssid">Wi-Fi Name</label>
+          <input id="f-ssid" name="wifi_ssid" type="text" maxlength="63" placeholder="e.g. DESKTOP-TQP8INB 6995" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label for="f-pass">Wi-Fi Password</label>
+          <div class="input-wrap">
+            <input id="f-pass" name="wifi_password" type="password" maxlength="63" placeholder="Leave blank to keep current" autocomplete="new-password">
+            <button type="button" class="peek-btn" id="toggle-pass" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="f-key">Website API Key</label>
+            <button type="button" class="micro-link" id="btn-rotate-key" title="Generate a brand-new AGV-1 key and push it to Roo">New key</button>
+          </div>
+          <div class="input-wrap">
+            <input id="f-key" name="device_key" type="text" maxlength="47" class="mono-in" placeholder="AGV-1 key from Carkaroo" autocomplete="off">
+            <button type="button" class="peek-btn" id="btn-pull-key" title="Fill current Carkaroo AGV-1 key">Auto</button>
+          </div>
+        </div>
+
+        <details class="adv-row">
+          <summary>
+            <span>Broker IP</span>
+            <code id="broker-preview">192.168.137.1</code>
+          </summary>
+          <div class="adv-grid">
+            <div class="field compact">
+              <label for="f-broker">Laptop / Broker IP</label>
+              <input id="f-broker" name="broker_ip" type="text" maxlength="39" class="mono-in" placeholder="192.168.137.1">
+            </div>
+            <div class="field compact">
+              <label for="f-target">Direct Roo IP (optional)</label>
+              <input id="f-target" name="target_ip" type="text" maxlength="39" class="mono-in" placeholder="Auto-detect">
+            </div>
+          </div>
+        </details>
+
+        <button type="submit" class="sync-btn" id="btn-sync">
+          <span class="btn-label">Sync to Roo</span>
+          <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+        </button>
+
+        <p class="sync-msg" id="sync-msg" role="status" aria-live="polite">
+          Ready. Values save directly to Roo's internal flash.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <script src="/static/vendor/three.min.js"></script>
+  <script src="/static/roo-3d.js"></script>
+  <script src="/static/roo-studio.js"></script>
+</body>
+</html>

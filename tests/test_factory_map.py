@@ -69,3 +69,55 @@ def test_diagonal_edge_rejected():
     nodes = {"a": Node("a", 0, 0, "junction"), "b": Node("b", 10, 10, "junction")}
     with pytest.raises(ValueError):
         FactoryMap(nodes, [("a", "b", None)])
+
+
+def test_swap_turns_mirrors_outgoing_commands_only(fmap):
+    from agv_brain import protocol as P
+    from agv_brain.models import Job
+
+    to_rack = fmap.route("HOME", "W-B", "N")        # ("STRAIGHT", "RIGHT", "LEFT", "STOP")
+    to_station = fmap.route("W-B", "S3", to_rack.end_heading)
+    job = Job("j1", "B", "S3", "W-B", 2.0, 0.05, 4.0, 2, 0.0)
+
+    normal = P.task_message(1, job, to_rack, to_station, swap_turns=False)
+    swapped = P.task_message(1, job, to_rack, to_station, swap_turns=True)
+    assert normal["legs"][0]["commands"] == ["STRAIGHT", "RIGHT", "LEFT", "STOP"]
+    assert swapped["legs"][0]["commands"] == ["STRAIGHT", "LEFT", "RIGHT", "STOP"]
+    # route_dict (used by dashboard) stays unswapped
+    assert P.route_dict(to_rack)["commands"] == ["STRAIGHT", "RIGHT", "LEFT", "STOP"]
+
+    chg = P.charge_message(2, to_rack, swap_turns=True)
+    assert chg["commands"] == ["STRAIGHT", "LEFT", "RIGHT", "STOP"]
+    rer = P.reroute_message(3, 0, to_rack, swap_turns=True)
+    assert rer["commands"] == ["STRAIGHT", "LEFT", "RIGHT", "STOP"]
+
+
+def test_controller_and_sim_car_roundtrip_with_swap_turns():
+    import time
+    from agv_brain import protocol as P
+    from agv_brain.bus import Clock, MemoryBus
+    from agv_brain.controller import Controller
+    from agv_brain.dispatcher import Dispatcher
+    from agv_brain.sim_devices import SimulatedCar
+    from agv_brain.simulator import load_context
+
+    bus = MemoryBus()
+    clock = Clock(scale=60.0)
+    disp = Dispatcher.from_config(policy="weighted_rules")
+    ctrl = Controller(bus, disp, clock, log=None, period_s=0.05, swap_turns=True)
+    ctx = load_context()
+    car = SimulatedCar(bus, clock, ctx.fmap, ctx.settings, swap_turns=True)
+    cmds_seen = []
+    bus.subscribe(P.car_cmd("AGV-1"), lambda t, m: cmds_seen.append(m))
+    try:
+        bus.publish(P.AI_REQUEST, {"station": "S3", "material": "B"}, qos=1)
+        deadline = time.monotonic() + 10.0
+        while ctrl.stats["deliveries"] < 1 and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert ctrl.stats["deliveries"] == 1
+        task_cmd = next(m for m in cmds_seen if m.get("type") == "task")
+        # HOME -> J1 -> J2 -> W-B is geometrically STRAIGHT, RIGHT, LEFT, STOP -> swapped on wire
+        assert task_cmd["legs"][0]["commands"] == ["STRAIGHT", "LEFT", "RIGHT", "STOP"]
+    finally:
+        ctrl.stop()
+        car.stop()

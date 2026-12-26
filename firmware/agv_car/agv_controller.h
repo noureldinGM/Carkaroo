@@ -60,6 +60,8 @@ typedef enum {
     LOWER_SUB_SETTLE = 2
 } LowerSubPhase;
 
+typedef void (*AgvConfigCallback)(const ParsedCarCommand *cmd, void *ctx);
+
 typedef struct {
     MotorController  motors;
     LinePidTracker   line;
@@ -101,6 +103,11 @@ typedef struct {
     uint32_t         broker_lost_since_ms;
     bool             broker_was_connected;
     bool             local_manual_mode;     // True during `car go` / `car uturn` bench tests
+    char             last_error_reason[64];
+
+    // Optional wireless config callback (MQTT {"type":"config", ...})
+    AgvConfigCallback on_config;
+    void             *on_config_ctx;
 } AgvCar;
 
 static inline const char *agv_state_str(AgvState s) {
@@ -128,16 +135,21 @@ static inline void agv_publish_status_now(AgvCar *car, uint32_t now_ms) {
     else                   strcpy(leg_buf, "null");
 
     int bat_x10 = (int)(car->battery.percent * 10.0f + 0.5f);
-    char json[192];
+    char json[256];
     snprintf(json, sizeof(json),
              "{\"state\":\"%s\",\"battery\":%d.%d,\"task_id\":%s,"
-             "\"leg\":%s,\"node_index\":%ld,\"fork\":\"%s\"}",
+             "\"leg\":%s,\"node_index\":%ld,\"fork\":\"%s\","
+             "\"ir\":[%u,%u,%u],\"black_level\":%d}",
              agv_state_str(car->state),
              bat_x10 / 10, bat_x10 % 10,
              tid_buf,
              leg_buf,
              (long)car->node_index,
-             fork_servo_state_str(&car->fork));
+             fork_servo_state_str(&car->fork),
+             (unsigned)(car->line.b[1] ? 1U : 0U),
+             (unsigned)(car->line.b[2] ? 1U : 0U),
+             (unsigned)(car->line.b[3] ? 1U : 0U),
+             car->line.black_level ? 1 : 0);
 
     if (mqtt_publish_status(&car->mqtt, json)) {
         car->last_status_pub_ms = now_ms;
@@ -193,6 +205,8 @@ static inline void agv_enter_error(AgvCar *car, uint32_t now_ms, const char *rea
     motors_brake(&car->motors);
     car->local_manual_mode = false;
     car->state = AGV_STATE_ERROR;
+    strncpy(car->last_error_reason, reason ? reason : "unknown", sizeof(car->last_error_reason) - 1);
+    car->last_error_reason[sizeof(car->last_error_reason) - 1] = '\0';
 
     char tid_buf[16];
     if (car->task_id >= 0) snprintf(tid_buf, sizeof(tid_buf), "%ld", (long)car->task_id);
@@ -291,15 +305,115 @@ static inline void agv_start_leg(AgvCar *car, uint8_t leg_idx, uint32_t now_ms) 
     agv_publish_status_now(car, now_ms);
 }
 
+static inline IrRecoveryMode agv_parse_ir_recover_mode(const char *s) {
+    if (!s || !s[0]) return IR_RECOVER_AUTO;
+    if (strcmp(s, "on_node") == 0) return IR_RECOVER_ON_NODE;
+    if (strcmp(s, "on_line") == 0) return IR_RECOVER_ON_LINE;
+    if (strcmp(s, "left") == 0)    return IR_RECOVER_LEFT;
+    if (strcmp(s, "right") == 0)   return IR_RECOVER_RIGHT;
+    if (strcmp(s, "lost") == 0)    return IR_RECOVER_LOST;
+    return IR_RECOVER_AUTO;
+}
+
 static inline void agv_on_mqtt_command(const ParsedCarCommand *cmd, void *ctx) {
     AgvCar *car = (AgvCar *)ctx;
     uint32_t now_ms = hal_millis();
+
+    if (cmd->type == IN_MSG_RECOVER) {
+        motors_brake(&car->motors);
+        car->local_manual_mode = false;
+        car->last_error_reason[0] = '\0';
+
+        IrRecoveryMode ir_mode = agv_parse_ir_recover_mode(cmd->recover_ir_state);
+        int blk_ov = cmd->has_black_level ? (int)cmd->recover_black_level : -1;
+
+        if (cmd->recover_idle) {
+            car->task_id = -1;
+            car->leg = -1;
+            car->node_index = 0;
+            car->cmd_idx = 0;
+            car->state = AGV_STATE_IDLE;
+            line_pid_apply_recovery(&car->line, now_ms, ir_mode, blk_ov);
+            agv_publish_status_now(car, now_ms);
+            hal_log("[AGV] Recovered -> IDLE (ir=%s, black_lvl=%d)\r\n",
+                    cmd->recover_ir_state[0] ? cmd->recover_ir_state : "auto",
+                    car->line.black_level);
+            return;
+        }
+
+        if (cmd->num_legs == 0) return;
+        car->task_id               = cmd->task_id;
+        car->last_accepted_task_id = cmd->task_id;
+        car->last_accepted_task_ms = now_ms;
+        if (cmd->material[0]) {
+            strncpy(car->material, cmd->material, sizeof(car->material) - 1);
+            car->material[sizeof(car->material) - 1] = '\0';
+        }
+
+        uint8_t active_leg = 0;
+        if (cmd->num_legs >= 2) {
+            car->num_legs = MAX_TASK_LEGS;
+            memcpy(car->legs, cmd->legs, sizeof(car->legs));
+            active_leg = (cmd->leg >= 0 && cmd->leg < (int32_t)MAX_TASK_LEGS) ? (uint8_t)cmd->leg : 0U;
+        } else {
+            uint8_t slot = (cmd->leg >= 0 && cmd->leg < (int32_t)MAX_TASK_LEGS) ? (uint8_t)cmd->leg : 0U;
+            car->legs[slot] = cmd->legs[0];
+            if (car->num_legs <= slot) {
+                car->num_legs = (uint8_t)(slot + 1U);
+            } else if (cmd->legs[0].action == LEG_ACTION_LOWER || cmd->legs[0].action == LEG_ACTION_CHARGE) {
+                car->num_legs = (uint8_t)(slot + 1U);
+            }
+            active_leg = slot;
+        }
+        car->is_charge_job = (car->legs[active_leg].action == LEG_ACTION_CHARGE);
+        car->leg = (int32_t)active_leg;
+        car->node_index = 0;
+        car->cmd_idx = 0;
+        car->clear_event_sent = false;
+        car->resume_granted = false;
+
+        // Apply polarity before starting any turn/drive, then re-apply IR recovery state
+        // after DRIVE_CMD_STRAIGHT so JUNC_ARMED & last_dir are preserved.
+        if (blk_ov == 0 || blk_ov == 1) {
+            car->line.black_level = blk_ov;
+        }
+        DriveTurnCmd first = car->legs[active_leg].commands[0];
+        hal_log("[AGV] Recovering task %ld leg %u -> %s (cmd[0]=%s, ir=%s, black_lvl=%d)\r\n",
+                (long)car->task_id, (unsigned)active_leg, car->legs[active_leg].to_node,
+                drive_cmd_name(first),
+                cmd->recover_ir_state[0] ? cmd->recover_ir_state : "auto",
+                car->line.black_level);
+        agv_execute_drive_cmd(car, first, false, now_ms);
+        if (first == DRIVE_CMD_STRAIGHT) {
+            line_pid_apply_recovery(&car->line, now_ms, ir_mode, blk_ov);
+        }
+        agv_publish_status_now(car, now_ms);
+        return;
+    }
+
+    if (cmd->type == IN_MSG_CONFIG) {
+        hal_log("[AGV] Received wireless CONFIG update via MQTT\r\n");
+        if (car->state == AGV_STATE_DRIVING || car->state == AGV_STATE_LIFTING ||
+            car->state == AGV_STATE_LOWERING) {
+            motors_brake(&car->motors);
+            car->local_manual_mode = false;
+            car->task_id = -1;
+            car->leg = -1;
+            car->node_index = 0;
+            car->state = AGV_STATE_IDLE;
+        }
+        if (car->on_config) {
+            car->on_config(cmd, car->on_config_ctx);
+        }
+        return;
+    }
 
     if (cmd->type == IN_MSG_STOP) {
         hal_log("[AGV] Received STOP -> braking and returning to IDLE\r\n");
         motors_brake(&car->motors);
         car->local_manual_mode = false;
         car->task_id = -1;
+        car->last_accepted_task_id = -1;
         car->leg = -1;
         car->node_index = 0;
         car->state = AGV_STATE_IDLE;

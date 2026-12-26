@@ -20,6 +20,15 @@ typedef enum {
     JUNC_COOLDOWN = 2
 } JunctionDetectState;
 
+typedef enum {
+    IR_RECOVER_AUTO    = 0,
+    IR_RECOVER_ON_NODE = 1,
+    IR_RECOVER_ON_LINE = 2,
+    IR_RECOVER_LEFT    = 3,
+    IR_RECOVER_RIGHT   = 4,
+    IR_RECOVER_LOST    = 5
+} IrRecoveryMode;
+
 typedef struct {
     int      black_level;           // 1 = HIGH on black tape, 0 = LOW on black tape
     uint8_t  b[5];                  // Normalized sensor flags (1 = on BLACK, 0 = on WHITE)
@@ -79,6 +88,48 @@ static inline void line_pid_disarm_junction(LinePidTracker *t, uint32_t now_ms, 
     t->junc_state = JUNC_WAIT_CLEAR;
     t->junc_timer_ms = 0;
     t->junc_cooldown_until_ms = now_ms + cooldown_ms;
+}
+
+static inline uint8_t line_pid_read_bit(int pin, int black_level);
+static inline bool line_pid_sample(LinePidTracker *t, uint32_t now_ms);
+
+// Apply operator-reported IR state & optional polarity override during mid-lap recovery
+static inline void line_pid_apply_recovery(
+    LinePidTracker *t, uint32_t now_ms, IrRecoveryMode mode, int black_level_override)
+{
+    if (black_level_override == 0 || black_level_override == 1) {
+        t->black_level = black_level_override;
+    }
+    line_pid_reset_control(t, now_ms);
+
+    if (mode == IR_RECOVER_LEFT) {
+        t->last_dir = -1;
+        t->error = -1.0f;
+    } else if (mode == IR_RECOVER_RIGHT) {
+        t->last_dir = +1;
+        t->error = +1.0f;
+    } else {
+        t->last_dir = 0;
+    }
+
+    if (mode == IR_RECOVER_ON_NODE) {
+        line_pid_disarm_junction(t, now_ms, JUNCTION_COOLDOWN_MS);
+    } else if (mode == IR_RECOVER_ON_LINE || mode == IR_RECOVER_LEFT ||
+               mode == IR_RECOVER_RIGHT || mode == IR_RECOVER_LOST) {
+        // Between nodes on the line: arm immediately so a nearby upcoming junction isn't skipped
+        t->junc_state = JUNC_ARMED;
+        t->junc_timer_ms = 0;
+        t->junc_cooldown_until_ms = 0;
+    } else {
+        // IR_RECOVER_AUTO: inspect live hardware sensors
+        t->junc_state = JUNC_ARMED;
+        t->junc_timer_ms = 0;
+        t->junc_cooldown_until_ms = 0;
+        line_pid_sample(t, now_ms);
+        if (t->raw_junction) {
+            line_pid_disarm_junction(t, now_ms, JUNCTION_COOLDOWN_MS);
+        }
+    }
 }
 
 static inline uint8_t line_pid_read_bit(int pin, int black_level) {

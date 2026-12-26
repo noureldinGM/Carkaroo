@@ -55,16 +55,34 @@ typedef enum {
     IN_MSG_REROUTE = 2,
     IN_MSG_RESUME  = 3,
     IN_MSG_STOP    = 4,
-    IN_MSG_CHARGE  = 5
+    IN_MSG_CHARGE  = 5,
+    IN_MSG_CONFIG  = 6,
+    IN_MSG_RECOVER = 7
 } IncomingCmdType;
 
 typedef struct {
     IncomingCmdType type;
     int32_t         task_id;
-    int32_t         leg;            // Used by reroute
-    char            material[8];    // Used by task ("A", "B", "C")
+    int32_t         leg;            // Used by reroute & recover
+    char            material[8];    // Used by task & recover ("A", "B", "C")
     uint8_t         num_legs;
     TaskLegSpec     legs[MAX_TASK_LEGS];
+
+    // Used by IN_MSG_RECOVER (operator position & IR state recovery)
+    bool            recover_idle;
+    bool            has_black_level;
+    int32_t         recover_black_level;
+    char            recover_ir_state[16];
+
+    // Used by IN_MSG_CONFIG (wireless provisioning from Carkroo dashboard)
+    bool            has_wifi_ssid;
+    bool            has_wifi_pass;
+    bool            has_broker_ip;
+    bool            has_device_key;
+    char            cfg_wifi_ssid[64];
+    char            cfg_wifi_pass[64];
+    char            cfg_broker_ip[40];
+    char            cfg_device_key[48];
 } ParsedCarCommand;
 
 static inline const char *drive_cmd_name(DriveTurnCmd c) {
@@ -251,6 +269,91 @@ static inline bool mqtt_parse_car_command(
 
     if (strcmp(type_str, "stop") == 0) {
         out->type = IN_MSG_STOP;
+        return true;
+    }
+
+    if (strcmp(type_str, "recover") == 0) {
+        json_read_str(json, end, "ir_state", out->recover_ir_state, sizeof(out->recover_ir_state));
+        if (json_read_int(json, end, "black_level", &out->recover_black_level)) {
+            if (out->recover_black_level == 0 || out->recover_black_level == 1) {
+                out->has_black_level = true;
+            }
+        }
+        char mode_str[16];
+        if (json_read_str(json, end, "mode", mode_str, sizeof(mode_str)) &&
+            strcmp(mode_str, "idle") == 0) {
+            out->recover_idle = true;
+            out->type = IN_MSG_RECOVER;
+            return true;
+        }
+        if (!json_read_int(json, end, "task_id", &out->task_id)) return false;
+        json_read_int(json, end, "leg", &out->leg);
+        json_read_str(json, end, "material", out->material, sizeof(out->material));
+
+        const char *legs_val = json_find_key_in_obj(json, end, "legs");
+        if (legs_val && *legs_val == '[') {
+            const char *legs_end = json_skip_value(legs_val, end);
+            const char *p = legs_val + 1;
+            uint8_t leg_idx = 0;
+            while (p < legs_end && leg_idx < MAX_TASK_LEGS) {
+                p = json_skip_ws(p, legs_end);
+                if (p >= legs_end || *p == ']') break;
+                if (*p == ',') { p++; continue; }
+                if (*p != '{') return false;
+                const char *leg_obj_end = json_skip_value(p, legs_end);
+                TaskLegSpec *ls = &out->legs[leg_idx];
+                json_read_str(p, leg_obj_end, "to", ls->to_node, sizeof(ls->to_node));
+                char act_str[12];
+                if (json_read_str(p, leg_obj_end, "action", act_str, sizeof(act_str))) {
+                    if (strcmp(act_str, "LIFT") == 0)        ls->action = LEG_ACTION_LIFT;
+                    else if (strcmp(act_str, "LOWER") == 0)  ls->action = LEG_ACTION_LOWER;
+                    else if (strcmp(act_str, "CHARGE") == 0) ls->action = LEG_ACTION_CHARGE;
+                    else                                     ls->action = LEG_ACTION_NONE;
+                }
+                const char *cval = json_find_key_in_obj(p, leg_obj_end, "commands");
+                if (!cval) return false;
+                const char *cend = json_skip_value(cval, leg_obj_end);
+                ls->num_commands = json_read_commands_array(
+                    cval, cend, ls->commands, MAX_ROUTE_COMMANDS);
+                if (ls->num_commands == 0) return false;
+                leg_idx++;
+                p = leg_obj_end;
+            }
+            if (leg_idx == 0) return false;
+            out->num_legs = leg_idx;
+            out->type = IN_MSG_RECOVER;
+            return true;
+        }
+
+        const char *cmds_val = json_find_key_in_obj(json, end, "commands");
+        if (!cmds_val) return false;
+        const char *cmds_end = json_skip_value(cmds_val, end);
+        TaskLegSpec *ls = &out->legs[0];
+        json_read_str(json, end, "to", ls->to_node, sizeof(ls->to_node));
+        char act_str[12];
+        if (json_read_str(json, end, "action", act_str, sizeof(act_str))) {
+            if (strcmp(act_str, "LIFT") == 0)        ls->action = LEG_ACTION_LIFT;
+            else if (strcmp(act_str, "LOWER") == 0)  ls->action = LEG_ACTION_LOWER;
+            else if (strcmp(act_str, "CHARGE") == 0) ls->action = LEG_ACTION_CHARGE;
+            else                                     ls->action = LEG_ACTION_NONE;
+        }
+        ls->num_commands = json_read_commands_array(
+            cmds_val, cmds_end, ls->commands, MAX_ROUTE_COMMANDS);
+        if (ls->num_commands == 0) return false;
+        out->num_legs = 1;
+        out->type = IN_MSG_RECOVER;
+        return true;
+    }
+
+    if (strcmp(type_str, "config") == 0) {
+        out->has_wifi_ssid  = json_read_str(json, end, "wifi_ssid",     out->cfg_wifi_ssid,  sizeof(out->cfg_wifi_ssid));
+        out->has_wifi_pass  = json_read_str(json, end, "wifi_password", out->cfg_wifi_pass,  sizeof(out->cfg_wifi_pass));
+        out->has_broker_ip  = json_read_str(json, end, "broker_ip",     out->cfg_broker_ip,  sizeof(out->cfg_broker_ip));
+        out->has_device_key = json_read_str(json, end, "device_key",    out->cfg_device_key, sizeof(out->cfg_device_key));
+        if (!out->has_wifi_ssid && !out->has_wifi_pass && !out->has_broker_ip && !out->has_device_key) {
+            return false;
+        }
+        out->type = IN_MSG_CONFIG;
         return true;
     }
 

@@ -1,14 +1,21 @@
-# Track drawn for the exhibition (90 x 60 cm board). Coordinates in cm, y grows downward.
+# Exhibition track (top spine HOME-J1-J2-S2 with vertical spurs to W-A and S1).
+# Coordinates in cm, y grows downward.
+# Layout matching the physical board (landscape, Roo at top-left facing East):
+#   HOME ── J1 ────────── J2 ──────────── S2
+#           │             │
+#          W-A           S1
 name: Exhibition
 units: cm
 nodes:
-  HOME: {x: 10.0, y: 30.0, type: dock}
-  J1: {x: 40.0, y: 30.0, type: junction}
-  W-A: {x: 40.0, y: 10.0, type: rack}
-  S1: {x: 70.0, y: 30.0, type: station}
-  S2: {x: 40.0, y: 50.0, type: station}
+  HOME: {x: 0.0, y: 10.0, type: dock}
+  J1: {x: 20.0, y: 10.0, type: junction}
+  J2: {x: 50.0, y: 10.0, type: junction}
+  W-A: {x: 20.0, y: 60.0, type: rack}
+  S1: {x: 50.0, y: 60.0, type: station}
+  S2: {x: 100.0, y: 10.0, type: station}
 edges:
 - [HOME, J1]
 - [J1, W-A]
-- [J1, S1]
-- [J1, S2]
+- [J1, J2]
+- [J2, S1]
+- [J2, S2]

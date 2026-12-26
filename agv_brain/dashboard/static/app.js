@@ -102,6 +102,8 @@ let activeSheetKind = null;
 let aiSheetTab = "queue";
 let logSheetTab = "deliveries";
 let logPage = 0;
+let dismissedRecoveryId = 0;
+let recoverDraft = null;
 
 // Detect standalone PWA mode
 const isStandalonePwa = () =>
@@ -147,6 +149,9 @@ function openSheet(titleHtml, bodyHtml, wireFn, kind = "custom") {
   if (wireFn) wireFn(host.querySelector("#sheet-body"));
 }
 function closeSheet() {
+  if (activeSheetKind === "recover" && recoverDraft && recoverDraft.recId) {
+    dismissedRecoveryId = recoverDraft.recId;
+  }
   activeSheetKind = null;
   $("#sheet-host").innerHTML = "";
 }
@@ -1242,7 +1247,14 @@ function renderHero(dec, state) {
   const car = state.car, t = car.task, q = ordered(dec);
   let label = "All Stocked", title = "Roo at Standby", why = "Every station bin is above safety level.", extra = "";
 
-  if (car.online && t) {
+  if (car.online && car.needs_recovery && car.recovery) {
+    label = "Car Stopped · Recovery";
+    title = "IR Tracking Stopped";
+    why = esc(car.recovery.reason || "IR sensors lost the track. Confirm Roo's position and sensor state to continue.");
+    extra = local && !cloudMode
+      ? `<div class="hero-actions"><button type="button" class="go small" data-hero-recover>Fix Position &amp; Continue</button></div>`
+      : `<span class="badge crit">Stopped · Waiting for Control Room recovery</span>`;
+  } else if (car.online && t) {
     label = "Active Dispatch";
     if (t.kind === "charge") {
       title = car.mode === "CHARGING" ? "Charging at Dock" : "Returning to Dock";
@@ -1254,6 +1266,9 @@ function renderHero(dec, state) {
       why = v ? `<b>${Math.round(v.stock)} ${esc(t.material)}</b> left · empty in <b>${fmtS(v.stockout_s)}</b>.` : "";
       if (t.blocked) extra = `<span class="badge crit">Obstacle detected · rerouting in 10 s</span>`;
     }
+    if (local && !cloudMode) {
+      extra += `<div class="hero-actions"><button type="button" class="ghost small" data-hero-pause>Car Stopped? Fix Position</button></div>`;
+    }
   } else if (!car.online) {
     label = "Waiting for Car";
     title = "AGV-1 Offline";
@@ -1264,6 +1279,11 @@ function renderHero(dec, state) {
     title = `Bring ${chip(first.material, "big")} ${esc(first.station_name)}`;
     why = `<b>${Math.round(first.stock)} ${esc(first.material)}</b> left · empty in <b>${fmtS(first.stockout_s)}</b>.`;
     if (q.length >= 2) extra = dec.optimizer_agrees ? `<span class="badge good">Matches optimal schedule</span>` : `<span class="badge warn">Near-optimal schedule</span>`;
+    if (local && !cloudMode) {
+      extra += `<div class="hero-actions"><button type="button" class="ghost small" data-hero-pause>Fix Car Position</button></div>`;
+    }
+  } else if (car.online && local && !cloudMode) {
+    extra = `<div class="hero-actions"><button type="button" class="ghost small" data-hero-pause>Fix Car Position</button></div>`;
   }
 
   setHtml($("#hero"), `
@@ -1276,6 +1296,365 @@ function renderHero(dec, state) {
     </div>
     <p class="why">${why}</p>
     ${extra}`);
+}
+
+$("#hero").addEventListener("click", async (ev) => {
+  if (ev.target.closest("[data-hero-recover]")) {
+    if (lastSnap && lastSnap.state) {
+      dismissedRecoveryId = 0;
+      openRecoverySheet(lastSnap.state);
+    }
+    return;
+  }
+  const pauseBtn = ev.target.closest("[data-hero-pause]");
+  if (pauseBtn) {
+    pauseBtn.disabled = true;
+    const r = await postJson("/api/car/pause", { reason: "Paused by operator to adjust position & IR state" });
+    pauseBtn.disabled = false;
+    if (!r.ok) {
+      toast(r.data.error || "Could not pause car.");
+      return;
+    }
+    dismissedRecoveryId = 0;
+    if (lastSnap && lastSnap.state) {
+      const merged = {
+        ...lastSnap.state,
+        car: { ...lastSnap.state.car, needs_recovery: true, recovery: r.data.recovery },
+      };
+      openRecoverySheet(merged);
+    }
+  }
+});
+
+// ---------- Live Car Recovery Modal (Place on Track + 3 Simple IR Questions) ----------
+function edgeHeadings(a, b) {
+  const A = nodes[a], B = nodes[b];
+  if (!A || !B) return ["N", "E", "S", "W"];
+  if (Math.abs(B.x - A.x) >= Math.abs(B.y - A.y)) return ["E", "W"];
+  return ["N", "S"];
+}
+
+function edgeDirection(a, b) {
+  const A = nodes[a], B = nodes[b];
+  if (!A || !B) return "E";
+  if (Math.abs(B.x - A.x) >= Math.abs(B.y - A.y)) return B.x >= A.x ? "E" : "W";
+  return B.y >= A.y ? "S" : "N";
+}
+
+function bitsToIrState(bits) {
+  const [l, c, r] = bits;
+  if (l && c && r) return "on_node";
+  if (!l && c && !r) return "on_line";
+  if (l && !r) return "left";
+  if (r && !l) return "right";
+  if (l && !c && r) return "on_node";
+  return "lost";
+}
+
+function updateRecoveryLiveIr(state) {
+  if (!recoverDraft || !state || !state.car) return;
+  const ir = state.car.ir;
+  if (!Array.isArray(ir) || ir.length !== 3) return;
+  const note = $("#rec-live-note");
+  if (note) {
+    const names = ir.map((v) => (v ? "Black" : "White")).join(" · ");
+    note.textContent = `Car reads: ${names}`;
+  }
+  if (!recoverDraft.irUserPicked) {
+    recoverDraft.irBits = [ir[0] ? 1 : 0, ir[1] ? 1 : 0, ir[2] ? 1 : 0];
+    document.querySelectorAll("[data-rec-s]").forEach((btn) => {
+      const idx = Number(btn.dataset.recS);
+      const val = Number(btn.dataset.recV);
+      btn.setAttribute("aria-pressed", String(recoverDraft.irBits[idx] === val));
+    });
+  }
+}
+
+function buildRecoveryMiniMap(svgEl, draft) {
+  if (!svgEl || !layout) return;
+  svgEl.innerHTML = "";
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const n of Object.values(nodes)) {
+    minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x); maxY = Math.max(maxY, n.y);
+  }
+  const pad = 42;
+  svgEl.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`);
+
+  const gEdges = sv("g", {}, svgEl);
+  const gNodes = sv("g", {}, svgEl);
+  const gPin = sv("g", {}, svgEl);
+
+  for (const [a, b] of layout.edges) {
+    const A = nodes[a], B = nodes[b];
+    if (!A || !B) continue;
+    const isSel = draft.locKind === "edge" &&
+      ((draft.edgeFrom === a && draft.edgeTo === b) || (draft.edgeFrom === b && draft.edgeTo === a));
+    sv("line", {
+      x1: A.x, y1: A.y, x2: B.x, y2: B.y,
+      class: `rec-edge${isSel ? " sel" : ""}`,
+    }, gEdges);
+    const hit = sv("line", {
+      x1: A.x, y1: A.y, x2: B.x, y2: B.y,
+      class: "rec-edge-hit", "data-rec-edge": `${a}|${b}`,
+    }, gEdges);
+    hit.innerHTML = `<title>Line ${esc(a)} – ${esc(b)}</title>`;
+  }
+
+  for (const n of Object.values(nodes)) {
+    const isSel = draft.locKind === "node" && draft.nodeId === n.id;
+    const g = sv("g", { class: `rec-node${isSel ? " sel" : ""} t-${n.type}`, "data-rec-node": n.id }, gNodes);
+    sv("circle", { cx: n.x, cy: n.y, r: n.type === "junction" ? 11 : 14, class: "rec-dot" }, g);
+    let lx = n.x, ly = n.y - 18, anchor = "middle";
+    if (n.out === "S") { ly = n.y + 28; }
+    else if (n.out === "W") { lx = n.x - 19; ly = n.y + 4; anchor = "end"; }
+    else if (n.out === "E") { lx = n.x + 19; ly = n.y + 4; anchor = "start"; }
+    const lbl = sv("text", { x: lx, y: ly, "text-anchor": anchor, class: "rec-lbl" }, g);
+    lbl.textContent = n.id;
+  }
+
+  let px = 0, py = 0;
+  if (draft.locKind === "node" && nodes[draft.nodeId]) {
+    px = nodes[draft.nodeId].x;
+    py = nodes[draft.nodeId].y;
+  } else if (draft.locKind === "edge" && nodes[draft.edgeFrom] && nodes[draft.edgeTo]) {
+    px = (nodes[draft.edgeFrom].x + nodes[draft.edgeTo].x) / 2;
+    py = (nodes[draft.edgeFrom].y + nodes[draft.edgeTo].y) / 2;
+  }
+  const pin = sv("g", { transform: `translate(${px},${py}) rotate(${ANGLE[draft.heading] ?? 0})`, class: "rec-pin" }, gPin);
+  sv("circle", { cx: 0, cy: 0, r: 12, class: "rec-pin-bg" }, pin);
+  sv("polygon", { points: "9,0 -5,-6 -2,0 -5,6", class: "rec-pin-arrow" }, pin);
+}
+
+function openRecoverySheet(state) {
+  if (!state || !state.car || !layout) return;
+  const car = state.car;
+  const rec = car.recovery || {
+    id: 0,
+    reason: "Car stopped",
+    suggested_location: { kind: "node", node: car.node },
+    suggested_heading: car.heading || "N",
+    task: car.task ? {
+      task_id: car.task.task_id, kind: car.task.kind, leg: car.task.leg,
+      total_legs: car.task.legs.length,
+      goal: car.task.legs[car.task.leg].path.slice(-1)[0],
+      material: car.task.material, station: car.task.station,
+    } : null,
+  };
+
+  const sugLoc = rec.suggested_location || { kind: "node", node: car.node };
+  const initKind = sugLoc.kind === "edge" ? "edge" : "node";
+  const firstNode = (nodes[car.node] ? car.node : Object.keys(nodes)[0]) || "HOME";
+  const firstEdge = layout.edges[0] || [firstNode, firstNode];
+  const initBits = (Array.isArray(car.ir) && car.ir.length === 3)
+    ? [car.ir[0] ? 1 : 0, car.ir[1] ? 1 : 0, car.ir[2] ? 1 : 0]
+    : (initKind === "edge" ? [0, 1, 0] : [1, 1, 1]);
+
+  recoverDraft = {
+    recId: rec.id || 0,
+    locKind: initKind,
+    nodeId: initKind === "node" && nodes[sugLoc.node] ? sugLoc.node : firstNode,
+    edgeFrom: initKind === "edge" && nodes[sugLoc.from] ? sugLoc.from : firstEdge[0],
+    edgeTo: initKind === "edge" && nodes[sugLoc.to] ? sugLoc.to : firstEdge[1],
+    heading: rec.suggested_heading || car.heading || "N",
+    irBits: initBits,
+    irUserPicked: false,
+  };
+
+  if (recoverDraft.locKind === "edge") {
+    const allowed = edgeHeadings(recoverDraft.edgeFrom, recoverDraft.edgeTo);
+    if (!allowed.includes(recoverDraft.heading)) recoverDraft.heading = allowed[0];
+  }
+
+  const task = rec.task;
+  const lapText = task
+    ? (task.kind === "charge"
+        ? `Going to ${esc(task.goal)} to charge`
+        : `${task.leg === 0 ? "Fetching" : "Delivering"} ${esc(task.material || "")} → ${esc(task.goal)}`)
+    : "No active lap";
+
+  const locOptions = [
+    ...layout.nodes.map((n) => `<option value="node:${esc(n.id)}">At ${esc(n.id)}</option>`),
+    ...layout.edges.map(([a, b]) => `<option value="edge:${esc(a)}|${esc(b)}">Between ${esc(a)} – ${esc(b)}</option>`),
+  ].join("");
+
+  const sensorQuestions = [
+    { idx: 0, title: "Left IR sensor",   q: "What is the Left sensor on?" },
+    { idx: 1, title: "Middle IR sensor", q: "What is the Middle sensor on?" },
+    { idx: 2, title: "Right IR sensor",  q: "What is the Right sensor on?" },
+  ];
+
+  const liveNote = (Array.isArray(car.ir) && car.ir.length === 3)
+    ? `Car reads: ${car.ir.map((v) => (v ? "Black" : "White")).join(" · ")}`
+    : "";
+
+  const bodyHtml = `
+    <div class="rec-strip">
+      <b>${lapText}</b>
+      <span class="quiet" id="rec-pos-summary">Tap the track below</span>
+    </div>
+
+    <div class="rec-section">
+      <div class="rec-sec-head">
+        <b>1. Put the car on the track</b>
+        <span class="quiet">Tap where it is &amp; arrow direction</span>
+      </div>
+      <div class="rec-map-wrap">
+        <svg id="rec-minimap" class="rec-minimap" role="img" aria-label="Tap where the car is on the track"></svg>
+      </div>
+      <div class="rec-pos-controls">
+        <select id="rec-loc-select" aria-label="Car position">${locOptions}</select>
+        <div class="rec-headings" role="group" aria-label="Facing direction">
+          <button type="button" class="ghost small" data-rec-h="N" title="Up / North">↑</button>
+          <button type="button" class="ghost small" data-rec-h="E" title="Right / East">→</button>
+          <button type="button" class="ghost small" data-rec-h="S" title="Down / South">↓</button>
+          <button type="button" class="ghost small" data-rec-h="W" title="Left / West">←</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rec-section">
+      <div class="rec-sec-head">
+        <b>2. What does each IR sensor see?</b>
+        <span class="quiet" id="rec-live-note">${esc(liveNote)}</span>
+      </div>
+      <div class="rec-ir-list">
+        ${sensorQuestions.map((s) => `
+          <div class="rec-ir-q">
+            <div>
+              <b>${s.title}</b>
+              <span>${s.q}</span>
+            </div>
+            <div class="rec-bw" role="group" aria-label="${s.title}">
+              <button type="button" class="rec-bw-btn is-w" data-rec-s="${s.idx}" data-rec-v="0" aria-pressed="${recoverDraft.irBits[s.idx] === 0}">White</button>
+              <button type="button" class="rec-bw-btn is-b" data-rec-s="${s.idx}" data-rec-v="1" aria-pressed="${recoverDraft.irBits[s.idx] === 1}">Black</button>
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>
+
+    <div class="rec-foot">
+      ${task ? `<button type="button" class="btn-danger small" id="rec-abort">Cancel Lap</button>` : `<span></span>`}
+      <button type="button" class="go" id="rec-submit">${task ? "Continue Lap" : "Save Position"}</button>
+    </div>`;
+
+  openSheet(`Car Stopped`, bodyHtml, (box) => {
+    const sheetBox = box.closest(".sheet-box");
+    if (sheetBox) sheetBox.classList.add("recover-sheet");
+
+    const svgEl = box.querySelector("#rec-minimap");
+    const locSel = box.querySelector("#rec-loc-select");
+    const posSum = box.querySelector("#rec-pos-summary");
+
+    function syncUi() {
+      const d = recoverDraft;
+      const allowedH = d.locKind === "edge" ? edgeHeadings(d.edgeFrom, d.edgeTo) : ["N", "E", "S", "W"];
+      if (!allowedH.includes(d.heading)) d.heading = allowedH[0];
+
+      locSel.value = d.locKind === "node" ? `node:${d.nodeId}` : `edge:${d.edgeFrom}|${d.edgeTo}`;
+      const arrow = { N: "↑", E: "→", S: "↓", W: "←" }[d.heading] || d.heading;
+      posSum.textContent = d.locKind === "node"
+        ? `At ${d.nodeId} (${arrow})`
+        : `Between ${d.edgeFrom} – ${d.edgeTo} (${arrow})`;
+
+      box.querySelectorAll("[data-rec-h]").forEach((b) => {
+        const h = b.dataset.recH;
+        const ok = allowedH.includes(h);
+        b.disabled = !ok;
+        b.classList.toggle("active", d.heading === h);
+      });
+      box.querySelectorAll("[data-rec-s]").forEach((b) => {
+        const idx = Number(b.dataset.recS);
+        const val = Number(b.dataset.recV);
+        b.setAttribute("aria-pressed", String(d.irBits[idx] === val));
+      });
+      buildRecoveryMiniMap(svgEl, d);
+    }
+
+    svgEl.addEventListener("click", (ev) => {
+      const nEl = ev.target.closest("[data-rec-node]");
+      if (nEl) {
+        const nid = nEl.dataset.recNode;
+        recoverDraft.locKind = "node";
+        recoverDraft.nodeId = nid;
+        const nd = nodes[nid];
+        if (nd && nd.out) recoverDraft.heading = nd.out;
+        syncUi();
+        return;
+      }
+      const eEl = ev.target.closest("[data-rec-edge]");
+      if (eEl) {
+        const [a, b] = eEl.dataset.recEdge.split("|");
+        recoverDraft.locKind = "edge";
+        recoverDraft.edgeFrom = a;
+        recoverDraft.edgeTo = b;
+        recoverDraft.heading = edgeDirection(a, b);
+        syncUi();
+      }
+    });
+
+    locSel.addEventListener("change", () => {
+      const v = locSel.value;
+      if (v.startsWith("node:")) {
+        recoverDraft.locKind = "node";
+        recoverDraft.nodeId = v.slice(5);
+      } else if (v.startsWith("edge:")) {
+        const [a, b] = v.slice(5).split("|");
+        recoverDraft.locKind = "edge";
+        recoverDraft.edgeFrom = a;
+        recoverDraft.edgeTo = b;
+        recoverDraft.heading = edgeDirection(a, b);
+      }
+      syncUi();
+    });
+
+    box.querySelectorAll("[data-rec-h]").forEach((b) =>
+      b.addEventListener("click", () => { recoverDraft.heading = b.dataset.recH; syncUi(); }));
+
+    box.querySelectorAll("[data-rec-s]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const idx = Number(b.dataset.recS);
+        const val = Number(b.dataset.recV);
+        recoverDraft.irBits[idx] = val;
+        recoverDraft.irUserPicked = true;
+        syncUi();
+      }));
+
+    async function sendRecovery(action) {
+      const d = recoverDraft;
+      const irState = bitsToIrState(d.irBits);
+      const location = d.locKind === "node"
+        ? { kind: "node", node: d.nodeId }
+        : { kind: "edge", from: d.edgeFrom, to: d.edgeTo };
+      const submitBtn = box.querySelector("#rec-submit");
+      const abortBtn = box.querySelector("#rec-abort");
+      if (submitBtn) submitBtn.disabled = true;
+      if (abortBtn) abortBtn.disabled = true;
+      const r = await postJson("/api/car/recover", {
+        location,
+        heading: d.heading,
+        ir_state: irState,
+        action,
+      });
+      if (submitBtn) submitBtn.disabled = false;
+      if (abortBtn) abortBtn.disabled = false;
+      if (!r.ok) {
+        toast(r.data.error || "Could not continue lap.");
+        return;
+      }
+      dismissedRecoveryId = 0;
+      recoverDraft = null;
+      activeSheetKind = null;
+      $("#sheet-host").innerHTML = "";
+      toast(action === "abort" ? "Lap cancelled." : "Continuing lap!");
+    }
+
+    box.querySelector("#rec-submit").addEventListener("click", () => sendRecovery(task ? "continue" : "abort"));
+    const abortBtn = box.querySelector("#rec-abort");
+    if (abortBtn) abortBtn.addEventListener("click", () => sendRecovery("abort"));
+
+    syncUi();
+  }, "recover");
 }
 
 function renderNext(dec, state) {
@@ -1641,7 +2020,8 @@ function buildSetup() {
   $("#setup-devices").innerHTML = `
     <div class="fac-subbar">
       <div class="row" style="gap:8px">
-        ${keys ? `<button class="go small" id="copy-all" type="button">Copy All Keys</button>` : `<span class="quiet">MQTT Devices (${s.devices.length})</span>`}
+        <a class="button go small" href="/roo">Roo Wireless Studio &rarr;</a>
+        ${keys ? `<button class="ghost small" id="copy-all" type="button">Copy All Keys</button>` : `<span class="quiet">MQTT Devices (${s.devices.length})</span>`}
         <span class="quiet" style="font-size:12.5px">Broker port <code>${b.port ?? 1883}</code></span>
         <span class="badge ${b.bridged ? "good" : "off"}">Cloud Bridge: ${b.bridged ? "Connected" : "Off"}</span>
       </div>
@@ -1773,6 +2153,7 @@ function render(d) {
   $("#clock").hidden = !state;
   updateBranchPills(dec, state);
   if (!state) {
+    dismissedRecoveryId = 0;
     if (page === "map") renderStoppedHero();
     return;
   }
@@ -1781,6 +2162,21 @@ function render(d) {
   else if (page === "stations") renderStations(state);
   if (activeSheetKind === "ai") openAISheet();
   else if (activeSheetKind === "log") openLogSheet();
+  else if (activeSheetKind === "recover") {
+    if (!state.car.needs_recovery && recoverDraft && recoverDraft.recId) {
+      recoverDraft = null;
+      activeSheetKind = null;
+      $("#sheet-host").innerHTML = "";
+    } else {
+      updateRecoveryLiveIr(state);
+    }
+  }
+  if (local && !cloudMode && page === "map" && state.car.needs_recovery && state.car.recovery) {
+    const recId = state.car.recovery.id || 0;
+    if (recId && recId !== dismissedRecoveryId && activeSheetKind !== "recover") {
+      openRecoverySheet(state);
+    }
+  }
 }
 
 setInterval(() => { if (!cloudMode && !document.hidden && page === "setup" && !TrackEditor.isOpen()) loadSetup(); }, 1200);

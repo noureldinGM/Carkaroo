@@ -350,8 +350,9 @@ function qrToSvg(text) {
 // ============================================================================
 const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-function wsSend(socket, text) {
-  if (!socket || socket.destroyed || !socket.writable) return;
+function wsSend(socket, text, { droppable = false } = {}) {
+  if (!socket || socket.destroyed || !socket.writable) return false;
+  if (droppable && socket.writableLength > 32768) return false;
   const payload = Buffer.from(text, "utf8");
   const len = payload.length;
   let header;
@@ -370,7 +371,10 @@ function wsSend(socket, text) {
   }
   try {
     socket.write(Buffer.concat([header, payload]));
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 function wsSendControl(socket, opcode, payload = Buffer.alloc(0)) {
@@ -416,7 +420,7 @@ function attachWsDecoder(socket, onMessage, onClose) {
         offset += 4;
       }
       const payload = Buffer.from(buf.subarray(offset, offset + len));
-      buf = buf.subarray(need);
+      buf = buf.length === need ? Buffer.alloc(0) : buf.subarray(need);
 
       if (masked && maskKey) {
         for (let i = 0; i < payload.length; i++) payload[i] ^= maskKey[i & 3];
@@ -460,12 +464,17 @@ function attachWsDecoder(socket, onMessage, onClose) {
 }
 
 // ============================================================================
-// Multi-Phone Sync Hub State
+// Multi-Laptop & Multi-Phone Sync Hub State
 // ============================================================================
-const decks = new Set();
+const decks = new Set(); // { id, name, color, socket }
 const remotes = new Map(); // id -> { id, name, color, socket }
 let nextClientNum = 1;
+let nextDeckNum = 1;
 let latestDeckState = null;
+
+function listDecks() {
+  return [...decks].map(({ id, name, color }) => ({ id, name, color }));
+}
 
 function listRemotes() {
   return [...remotes.values()].map(({ id, name, color }) => ({ id, name, color }));
@@ -475,6 +484,7 @@ function broadcastPresence(lastAction = null) {
   const payload = JSON.stringify({
     type: "presence",
     deckCount: decks.size,
+    decks: listDecks(),
     remotes: listRemotes(),
     lastAction,
   });
@@ -488,9 +498,147 @@ function broadcastDeckState(stateObj) {
   for (const r of remotes.values()) wsSend(r.socket, payload);
 }
 
-function relayToDecks(msgObj) {
+function relayToDecks(msgObj, opts = {}) {
+  const excludeId = opts.excludeId || null;
   const payload = JSON.stringify(msgObj);
-  for (const d of decks) wsSend(d.socket, payload);
+  for (const d of decks) {
+    if (excludeId && d.id === excludeId) continue;
+    wsSend(d.socket, payload, opts);
+  }
+}
+
+// ============================================================================
+// Leading-Edge Zero-Wait Cursor Relay (0ms first-packet delay, 8ms coalesce)
+// Fallback path when WebRTC P2P UDP DataChannel is not open.
+// ============================================================================
+const pendingCursorMoves = new Map(); // fromId -> coalesced item
+let cursorFlushTimer = null;
+let lastCursorFlushAt = 0;
+const CURSOR_COALESCE_MS = 4;
+
+function round4(n) {
+  return Math.round(n * 10000) / 10000;
+}
+
+function flushCursorBatch() {
+  if (cursorFlushTimer) {
+    clearTimeout(cursorFlushTimer);
+    cursorFlushTimer = null;
+  }
+  if (!pendingCursorMoves.size || !decks.size) {
+    pendingCursorMoves.clear();
+    return;
+  }
+  lastCursorFlushAt = Date.now();
+  const items = [];
+  let hasDeckSender = false;
+  for (const item of pendingCursorMoves.values()) {
+    if (item.isDeck) hasDeckSender = true;
+    const out = {
+      fromId: item.fromId,
+      fromName: item.fromName,
+      color: item.color,
+      dt: Math.min(250, Math.max(0, Math.round(item.dt))),
+      laser: item.laser,
+    };
+    if (typeof item.nx === "number" && typeof item.ny === "number") {
+      out.nx = round4(item.nx);
+      out.ny = round4(item.ny);
+    } else {
+      out.dx = round4(item.dx);
+      out.dy = round4(item.dy);
+    }
+    if (item.seq !== undefined) out.seq = item.seq;
+    if (item.end) out.end = true;
+    items.push(out);
+  }
+  pendingCursorMoves.clear();
+
+  const t = lastCursorFlushAt;
+  if (!hasDeckSender) {
+    relayToDecks({ type: "cursor_batch", t, items }, { droppable: true });
+    return;
+  }
+  // When any laptop cursor is in the batch, filter out each deck's own cursor (zero echo!)
+  for (const d of decks) {
+    const filtered = items.filter((it) => it.fromId !== d.id);
+    if (!filtered.length) continue;
+    wsSend(d.socket, JSON.stringify({ type: "cursor_batch", t, items: filtered }), { droppable: true });
+  }
+}
+
+function queueCursorMove(entry, msg, isDeck = false) {
+  const prev = pendingCursorMoves.get(entry.id);
+  const hasAbs = typeof msg.nx === "number" && Number.isFinite(msg.nx) && typeof msg.ny === "number" && Number.isFinite(msg.ny);
+  const dx = typeof msg.dx === "number" && Number.isFinite(msg.dx) ? msg.dx : 0;
+  const dy = typeof msg.dy === "number" && Number.isFinite(msg.dy) ? msg.dy : 0;
+  const dt = typeof msg.dt === "number" && Number.isFinite(msg.dt) ? Math.max(0, Math.min(250, msg.dt)) : 0;
+  if (prev) {
+    prev.fromName = entry.name;
+    prev.color = entry.color;
+    prev.isDeck = prev.isDeck || isDeck;
+    prev.dt += dt;
+    if (hasAbs) {
+      prev.nx = msg.nx;
+      prev.ny = msg.ny;
+      prev.dx = 0;
+      prev.dy = 0;
+    } else if (typeof prev.nx !== "number") {
+      prev.dx += dx;
+      prev.dy += dy;
+    }
+    if (typeof msg.laser === "boolean") prev.laser = msg.laser;
+    if (msg.seq !== undefined) prev.seq = msg.seq;
+    prev.end = Boolean(msg.end);
+  } else {
+    pendingCursorMoves.set(entry.id, {
+      fromId: entry.id,
+      fromName: entry.name,
+      color: entry.color,
+      isDeck,
+      dx: hasAbs ? 0 : dx,
+      dy: hasAbs ? 0 : dy,
+      dt,
+      nx: hasAbs ? msg.nx : undefined,
+      ny: hasAbs ? msg.ny : undefined,
+      laser: typeof msg.laser === "boolean" ? msg.laser : undefined,
+      seq: msg.seq,
+      end: Boolean(msg.end),
+    });
+  }
+  // Leading-edge immediate flush (0ms wait!) if idle for >= 8ms; coalesce only bursts
+  const elapsed = Date.now() - lastCursorFlushAt;
+  if (elapsed >= CURSOR_COALESCE_MS) {
+    flushCursorBatch();
+  } else if (!cursorFlushTimer) {
+    cursorFlushTimer = setTimeout(flushCursorBatch, CURSOR_COALESCE_MS - elapsed);
+  }
+}
+
+function findClientSocketById(targetId) {
+  if (!targetId) return null;
+  const r = remotes.get(targetId);
+  if (r) return r.socket;
+  for (const d of decks) {
+    if (d.id === targetId) return d.socket;
+  }
+  return null;
+}
+
+function relaySignal(entry, msg) {
+  const target = findClientSocketById(msg.toId);
+  if (!target) return;
+  wsSend(
+    target,
+    JSON.stringify({
+      type: msg.type,
+      fromId: entry.id,
+      fromName: entry.name,
+      color: entry.color,
+      sdp: msg.sdp,
+      candidate: msg.candidate,
+    })
+  );
 }
 
 // Periodic keep-alive ping
@@ -553,7 +701,10 @@ const server = http.createServer((req, res) => {
       ips,
       primaryUrl: `http://${primaryIp}:${PORT}/remote`,
       urls: ips.map((ip) => `http://${ip}:${PORT}/remote`),
+      deckUrl: `http://${primaryIp}:${PORT}/`,
+      deckUrls: ips.map((ip) => `http://${ip}:${PORT}/`),
       deckCount: decks.size,
+      decks: listDecks(),
       remotes: listRemotes(),
     };
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -614,10 +765,32 @@ server.on("upgrade", (req, socket) => {
   const id = `${role}-${clientNum}`;
 
   if (role === "deck") {
-    const entry = { id, socket };
+    const deckNum = nextDeckNum++;
+    const rawName = (url.searchParams.get("name") || "").trim().slice(0, 18);
+    const name = rawName || `Laptop ${deckNum}`;
+    const color = REMOTE_COLORS[(clientNum - 1) % REMOTE_COLORS.length];
+    const entry = { id, name, color, socket };
+    const hadOtherDecks = decks.size > 0;
     decks.add(entry);
-    wsSend(socket, JSON.stringify({ type: "welcome", id, role: "deck", remotes: listRemotes() }));
-    broadcastPresence();
+
+    wsSend(
+      socket,
+      JSON.stringify({
+        type: "welcome",
+        id,
+        role: "deck",
+        name,
+        color,
+        deckCount: decks.size,
+        decks: listDecks(),
+        remotes: listRemotes(),
+      })
+    );
+    // Catch up late-joining laptops to the live slide & state immediately
+    if (hadOtherDecks && latestDeckState) {
+      wsSend(socket, JSON.stringify({ type: "deck_sync", state: latestDeckState }));
+    }
+    broadcastPresence({ by: name, label: "connected" });
 
     attachWsDecoder(
       socket,
@@ -626,11 +799,54 @@ server.on("upgrade", (req, socket) => {
         try { msg = JSON.parse(raw); } catch (_) { return; }
         if (msg.type === "deck_state" && msg.state) {
           broadcastDeckState(msg.state);
+          return;
+        }
+        if (msg.type === "rtc_offer" || msg.type === "rtc_answer" || msg.type === "rtc_ice") {
+          relaySignal(entry, msg);
+          return;
+        }
+        if (msg.type === "ping") {
+          wsSend(socket, JSON.stringify({ type: "pong", t: msg.t }));
+          return;
+        }
+        if (msg.type === "rename") {
+          const nextName = String(msg.name || "").trim().slice(0, 18);
+          if (nextName) {
+            entry.name = nextName;
+            broadcastPresence({ by: entry.name, label: "renamed" });
+          }
+          return;
+        }
+        if (msg.type === "cursor_move") {
+          queueCursorMove(entry, msg, true);
+          return;
+        }
+        if (msg.type === "cursor_end") {
+          queueCursorMove(entry, { ...msg, end: true }, true);
+          return;
+        }
+        if (
+          msg.type === "cmd" ||
+          msg.type === "cursor_click" ||
+          msg.type === "cursor_laser" ||
+          msg.type === "cursor_hide" ||
+          msg.type === "cursor_center"
+        ) {
+          if (pendingCursorMoves.has(id)) flushCursorBatch();
+          relayToDecks(
+            { ...msg, fromId: id, fromName: entry.name, color: entry.color },
+            { excludeId: id }
+          );
+          if (msg.type === "cmd" && msg.label) {
+            broadcastPresence({ by: entry.name, label: String(msg.label).slice(0, 32) });
+          }
         }
       },
       () => {
+        pendingCursorMoves.delete(id);
         decks.delete(entry);
-        broadcastPresence();
+        relayToDecks({ type: "cursor_remove", fromId: id }, { excludeId: id });
+        broadcastPresence({ by: entry.name, label: "left" });
       }
     );
   } else {
@@ -649,6 +865,7 @@ server.on("upgrade", (req, socket) => {
         name,
         color,
         deckCount: decks.size,
+        decks: listDecks(),
         remotes: listRemotes(),
       })
     );
@@ -662,6 +879,14 @@ server.on("upgrade", (req, socket) => {
       (raw) => {
         let msg;
         try { msg = JSON.parse(raw); } catch (_) { return; }
+        if (msg.type === "ping") {
+          wsSend(socket, JSON.stringify({ type: "pong", t: msg.t }));
+          return;
+        }
+        if (msg.type === "rtc_offer" || msg.type === "rtc_answer" || msg.type === "rtc_ice") {
+          relaySignal(entry, msg);
+          return;
+        }
         if (msg.type === "rename") {
           const nextName = String(msg.name || "").trim().slice(0, 18);
           if (nextName) {
@@ -670,14 +895,22 @@ server.on("upgrade", (req, socket) => {
           }
           return;
         }
+        if (msg.type === "cursor_move") {
+          queueCursorMove(entry, msg);
+          return;
+        }
+        if (msg.type === "cursor_end") {
+          queueCursorMove(entry, { ...msg, dx: msg.dx || 0, dy: msg.dy || 0, end: true });
+          return;
+        }
         if (
           msg.type === "cmd" ||
-          msg.type === "cursor_move" ||
           msg.type === "cursor_click" ||
           msg.type === "cursor_laser" ||
           msg.type === "cursor_hide" ||
           msg.type === "cursor_center"
         ) {
+          if (pendingCursorMoves.has(id)) flushCursorBatch();
           relayToDecks({ ...msg, fromId: id, fromName: entry.name, color: entry.color });
           if (msg.type === "cmd" && msg.label) {
             broadcastPresence({ by: entry.name, label: String(msg.label).slice(0, 32) });
@@ -685,6 +918,7 @@ server.on("upgrade", (req, socket) => {
         }
       },
       () => {
+        pendingCursorMoves.delete(id);
         remotes.delete(id);
         relayToDecks({ type: "cursor_remove", fromId: id });
         broadcastPresence({ by: entry.name, label: "left" });
@@ -696,16 +930,18 @@ server.on("upgrade", (req, socket) => {
 server.listen(PORT, HOST, () => {
   const ips = getLanIps();
   console.log("");
-  console.log("  CARKAROO PRESENTATION + MULTI-PHONE REMOTE SERVER");
-  console.log("  =================================================");
-  console.log(`  Presentation (Laptop):  http://localhost:${PORT}/`);
+  console.log("  CARKAROO MULTI-LAPTOP & MULTI-PHONE PRESENTATION SERVER");
+  console.log("  =======================================================");
+  console.log(`  Presentation (This Laptop):  http://localhost:${PORT}/`);
   if (ips.length) {
     ips.forEach((ip, i) => {
-      console.log(`  Phone Remote${i === 0 ? " (Primary)" : "          "}: http://${ip}:${PORT}/remote`);
+      console.log(`  Extra Laptop${i === 0 ? " (Sync Deck)" : "            "}: http://${ip}:${PORT}/`);
+      console.log(`  Phone Remote${i === 0 ? " (Primary)  " : "            "}: http://${ip}:${PORT}/remote`);
     });
   } else {
-    console.log(`  Phone Remote:           http://<YOUR-LAPTOP-IP>:${PORT}/remote`);
+    console.log(`  Extra Laptop (Sync Deck):    http://<YOUR-LAPTOP-IP>:${PORT}/`);
+    console.log(`  Phone Remote:                http://<YOUR-LAPTOP-IP>:${PORT}/remote`);
   }
-  console.log("  Tip: Press [Q] on the presentation to show a scannable pairing QR code.");
+  console.log("  Tip: Press [Q] on the presentation to show pairing URLs & QR code.");
   console.log("");
 });

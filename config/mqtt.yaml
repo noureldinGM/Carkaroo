@@ -9,6 +9,11 @@ local:
 
 car_id: AGV-1
 
+# Mirror LEFT <-> RIGHT in MQTT commands sent to the car (compensates for
+# swapped left/right motor + IR sensor wiring on the physical chassis without
+# changing the map or reflashing). Set to false once the car wiring is swapped.
+swap_turns: true
+
 # Cloud live mirror (Supabase Realtime -> https://carkaroo.vercel.app).
 # Public read-only URL & publishable key below; the laptop's write key is kept
 # in git-ignored config/supabase.local.yaml (or $env:SUPABASE_BRIDGE_KEY).

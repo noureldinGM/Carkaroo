@@ -23,7 +23,7 @@ from agv_brain.bus import Clock
 from agv_brain.dispatcher import Dispatcher
 from agv_brain.evaluation import ResponseTimeLogger
 from agv_brain.eventlog import EventLog
-from agv_brain.factory_map import Route
+from agv_brain.factory_map import HEADINGS, Route, opposite
 from agv_brain.forecaster import ConsumptionForecaster
 from agv_brain.models import CarState, FactoryState, Job, Request, initial_state
 from agv_brain.need_detector import detect_needs, fmt_s
@@ -46,17 +46,26 @@ class ActiveTask:
 
 class Controller:
     def __init__(self, bus, dispatcher: Dispatcher, clock: Clock, car_id: str = "AGV-1",
-                 log: EventLog | None = None, period_s: float = 0.5, preview_every_s: float = 1.5):
+                 log: EventLog | None = None, period_s: float = 0.5, preview_every_s: float = 1.5,
+                 swap_turns: bool = False):
         self.bus, self.dispatcher, self.clock = bus, dispatcher, clock
         self.ctx = dispatcher.ctx
         self.car_id, self.log, self.period_s = car_id, log, period_s
         self.preview_every_s = preview_every_s
+        self.swap_turns = swap_turns
         s = self.ctx.settings
         self.state: FactoryState = initial_state(s, CarState(s.car.dock, s.car.start_heading, 100.0))
         self.forecaster = ConsumptionForecaster()
         self.requests: dict[str, Request] = {}
         self.active: ActiveTask | None = None
         self.car_mode, self.car_seen = "OFFLINE", -1e9
+        self.car_ir: list[int] | None = None
+        self.car_black_level: int | None = None
+        self.recovery: dict | None = None
+        self._recovery_seq = itertools.count(1)
+        self._recover_grace_until = 0.0
+        self._active_cmd_wall = 0.0
+        self._idle_desync_hits = 0
         self._ids = itertools.count(1)
         self.stats = dict(deliveries=0, decisions=0, reroutes=0, obstacles=0, charges=0,
                           optimizer_agrees=0, regret=0.0, best_cost=0.0)
@@ -102,6 +111,218 @@ class Controller:
     def _label(self, material: str, station: str) -> str:
         return f"{material} -> {station} ({self.ctx.settings.stations[station].name})"
 
+    def _suggested_location(self) -> tuple[dict, str]:
+        """Best guess of where the car stopped (edge if mid-segment, else last node)."""
+        car = self.state.car
+        a = self.active
+        if a:
+            route = a.legs[a.leg]
+            if a.node_index < len(route.path) - 1 and not a.waiting_action:
+                frm, to = route.path[a.node_index], route.path[a.node_index + 1]
+                heading = self.ctx.fmap.neighbors(frm)[to][0]
+                return {"kind": "edge", "from": frm, "to": to}, heading
+        return {"kind": "node", "node": car.node}, car.heading
+
+    def _open_recovery(self, reason: str, source: str = "error") -> dict:
+        now = self.clock.now()
+        loc, heading = self._suggested_location()
+        a = self.active
+        task_info = None
+        if a:
+            route = a.legs[a.leg]
+            task_info = {
+                "task_id": a.task_id,
+                "kind": a.kind,
+                "leg": a.leg,
+                "total_legs": len(a.legs),
+                "goal": route.path[-1],
+                "material": a.job.material if a.job else None,
+                "station": a.job.station if a.job else None,
+            }
+        rec = {
+            "id": next(self._recovery_seq),
+            "ts": round(now, 1),
+            "reason": str(reason),
+            "source": source,
+            "suggested_location": loc,
+            "suggested_heading": heading,
+            "task": task_info,
+            "legacy_firmware": self.car_ir is None,
+        }
+        self.recovery = rec
+        return rec
+
+    def pause_for_recovery(self, reason: str = "Operator paused car to fix position") -> dict:
+        """Stop the car and open recovery mode while preserving the active lap."""
+        with self._lock:
+            self.bus.publish(P.car_cmd(self.car_id), {"type": "stop"}, qos=1)
+            rec = self._open_recovery(reason, source="manual")
+            self._event("Car paused for manual position & IR recovery", "recover")
+            self.bus.publish(P.AI_STATE, self.snapshot(self.clock.now()), retain=True)
+            return dict(rec)
+
+    def recover_car(
+        self,
+        location: dict,
+        heading: str,
+        ir_state: str = "auto",
+        black_level: int | None = None,
+        action: str = "continue",
+    ) -> dict:
+        """Apply operator-verified car position, heading, and IR state, then resume or park IDLE."""
+        with self._lock:
+            now = self.clock.now()
+            fmap = self.ctx.fmap
+            if heading not in HEADINGS:
+                raise ValueError("Choose a valid heading: N, E, S, or W.")
+            if ir_state not in ("auto", "on_node", "on_line", "left", "right", "lost"):
+                raise ValueError("Choose a valid IR sensor state.")
+            if black_level is not None and black_level not in (0, 1):
+                raise ValueError("IR black level must be 0 or 1.")
+            if action not in ("continue", "abort"):
+                raise ValueError("Recovery action must be 'continue' or 'abort'.")
+            if not isinstance(location, dict):
+                raise ValueError("Provide the car's location.")
+
+            kind = location.get("kind")
+            if kind == "node":
+                node = location.get("node")
+                if not isinstance(node, str) or node not in fmap.nodes:
+                    raise ValueError("Choose a known node on this track.")
+                loc_label = node
+                car_node = node
+            elif kind == "edge":
+                frm, to = location.get("from"), location.get("to")
+                if not (isinstance(frm, str) and isinstance(to, str) and to in fmap.neighbors(frm)):
+                    raise ValueError("Choose a valid track segment between two connected nodes.")
+                h_ab = fmap.neighbors(frm)[to][0]
+                h_ba = opposite(h_ab)
+                if heading not in (h_ab, h_ba):
+                    raise ValueError(f"On segment {frm}-{to}, heading must be {h_ab} or {h_ba}.")
+                car_node = frm if heading == h_ab else to
+                loc_label = f"{frm}-{to}"
+            else:
+                raise ValueError("Location kind must be 'node' or 'edge'.")
+
+            self.state.car = CarState(car_node, heading, self.state.car.battery_pct)
+            if black_level in (0, 1):
+                self.car_black_level = int(black_level)
+
+            use_native = self.car_ir is not None
+            a = self.active
+
+            if action == "abort" or a is None:
+                self.active = None
+                self.recovery = None
+                self._recover_grace_until = time.monotonic() + 2.5
+                if use_native:
+                    self.bus.publish(
+                        P.car_cmd(self.car_id),
+                        P.recover_message(mode="idle", ir_state=ir_state, black_level=black_level),
+                        qos=1,
+                    )
+                else:
+                    self.bus.publish(P.car_cmd(self.car_id), {"type": "stop"}, qos=1)
+                self.car_mode = "IDLE"
+                self._event(f"Car resynced at {loc_label} ({heading}) -> IDLE", "recover")
+                self.bus.publish(P.AI_STATE, self.snapshot(now), retain=True)
+                return {"mode": "idle", "node": car_node, "heading": heading, "native": use_native}
+
+            # Continue active lap from corrected position & heading
+            goal = a.legs[a.leg].path[-1]
+            if kind == "node":
+                new_route = fmap.route(location["node"], goal, heading)
+            else:
+                new_route = fmap.route_from_edge(location["from"], location["to"], heading, goal)
+
+            a.legs[a.leg] = new_route
+            a.node_index = 0
+            a.node_time = now
+            a.blocked_since = None
+            a.waiting_action = len(new_route.path) == 1
+
+            if a.kind == "charge":
+                legs_spec = [{"to": goal, "commands": new_route.commands, "action": "CHARGE"}]
+            else:
+                if a.leg == 0 and len(a.legs) >= 2:
+                    a.legs[1] = fmap.route(a.job.rack, a.job.station, new_route.end_heading)
+                    legs_spec = [
+                        {"to": a.job.rack, "commands": a.legs[0].commands, "action": "LIFT"},
+                        {"to": a.job.station, "commands": a.legs[1].commands, "action": "LOWER"},
+                    ]
+                else:
+                    legs_spec = [
+                        {"to": a.job.station, "commands": a.legs[a.leg].commands, "action": "LOWER"},
+                    ]
+
+            if use_native:
+                cmd_msg = P.recover_message(
+                    a.task_id,
+                    mode="continue",
+                    leg=a.leg,
+                    material=a.job.material if a.job else None,
+                    legs=legs_spec,
+                    ir_state=ir_state,
+                    black_level=black_level,
+                    swap_turns=self.swap_turns,
+                )
+                self.bus.publish(P.car_cmd(self.car_id), cmd_msg, qos=1)
+            else:
+                # Backward-compatible fallback for firmware flashed before native `recover`
+                new_tid = next(self._ids)
+                a.task_id = new_tid
+                self.bus.publish(P.car_cmd(self.car_id), {"type": "stop"}, qos=1)
+                if a.kind == "charge":
+                    self.bus.publish(
+                        P.car_cmd(self.car_id),
+                        P.charge_message(new_tid, new_route, swap_turns=self.swap_turns),
+                        qos=1,
+                    )
+                elif a.leg == 0 and len(a.legs) >= 2:
+                    self.bus.publish(
+                        P.car_cmd(self.car_id),
+                        P.task_message(new_tid, a.job, a.legs[0], a.legs[1], swap_turns=self.swap_turns),
+                        qos=1,
+                    )
+                else:
+                    # Legacy firmware executes a 1-leg task as leg 0; align controller's leg slot to 0
+                    a.legs = [new_route]
+                    a.leg = 0
+                    self.bus.publish(
+                        P.car_cmd(self.car_id),
+                        {
+                            "type": "task",
+                            "task_id": new_tid,
+                            "material": a.job.material,
+                            "legs": [{
+                                "to": a.job.station,
+                                "commands": P.wire_commands(new_route.commands, self.swap_turns),
+                                "action": "LOWER",
+                            }],
+                        },
+                        qos=1,
+                    )
+
+            self.recovery = None
+            self._recover_grace_until = time.monotonic() + 2.5
+            self._active_cmd_wall = time.monotonic()
+            self._idle_desync_hits = 0
+            self.car_mode = "DRIVING"
+            self._event(
+                f"Recovered at {loc_label} ({heading}, IR {ir_state}) -> continuing to {goal}",
+                "recover",
+            )
+            self.bus.publish(P.AI_STATE, self.snapshot(now), retain=True)
+            return {
+                "mode": "continue",
+                "task_id": a.task_id,
+                "leg": a.leg,
+                "goal": goal,
+                "path": list(new_route.path),
+                "commands": list(new_route.commands),
+                "native": use_native,
+            }
+
     # -- incoming messages -----------------------------------------------------
 
     def on_stock(self, topic: str, msg: dict) -> None:
@@ -136,7 +357,7 @@ class Controller:
             if self.clock.scale <= 10.0 and near_need and not self._is_open(station, material):
                 self._detect(now, arrival=(t_arr_wall, t_arr_perf, "live-sensor"))
                 if self._pending_req_meta is not None:
-                    if self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
+                    if self.active is None and self.recovery is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
                         self._dispatch(now)
                     else:
                         self._preview(now)
@@ -148,24 +369,54 @@ class Controller:
             self.car_seen = -1e9 if self.car_mode == "OFFLINE" else self.clock.now()
             if "battery" in msg:
                 self.state.car = replace(self.state.car, battery_pct=float(msg["battery"]))
+            ir = msg.get("ir")
+            if isinstance(ir, list) and len(ir) == 3:
+                self.car_ir = [1 if x else 0 for x in ir]
+            if msg.get("black_level") in (0, 1):
+                self.car_black_level = int(msg["black_level"])
+            if self.car_mode == "ERROR" and self.recovery is None and time.monotonic() >= self._recover_grace_until:
+                self._open_recovery("Car stopped in ERROR state (IR / line tracking issue)", source="error")
+            elif self.active is not None and self.recovery is None:
+                msg_tid = msg.get("task_id")
+                now_wall = time.monotonic()
+                if (self.car_mode == "IDLE" and msg_tid != self.active.task_id
+                        and now_wall >= self._recover_grace_until
+                        and now_wall - self._active_cmd_wall >= 2.5):
+                    self._idle_desync_hits += 1
+                    if self._idle_desync_hits >= 2:
+                        self._idle_desync_hits = 0
+                        reason = (f"Car stopped in IDLE without active Task #{self.active.task_id} "
+                                  "(missed command, reset, or IR stop). Confirm its position & IR state to continue.")
+                        self._alert(reason)
+                        self._event(reason, "error")
+                        self._open_recovery(reason, source="desync")
+                else:
+                    self._idle_desync_hits = 0
 
     def on_event(self, topic: str, msg: dict) -> None:
         with self._lock:
             now = self.clock.now()
             a = self.active
             kind = msg.get("type")
+            if kind == "error":
+                reason = msg.get("reason", "unknown")
+                self._alert(f"Car error: {reason}")
+                self._event(f"Car stopped: {reason}", "error")
+                self._open_recovery(reason, source="error")
+                return
             if a is None or msg.get("task_id") != a.task_id:
-                if kind == "error":
-                    self._alert(f"Car error: {msg.get('reason', 'unknown')}")
                 return
             if kind == "node":
                 leg = int(msg.get("leg", a.leg))
                 route = a.legs[leg]
                 idx = int(msg["node_index"])
                 if not 0 < idx < len(route.path):
-                    self._alert(f"Car reported node {idx}, but the route has {len(route.path) - 1}. "
-                                "Stopping it to check its position.")
+                    reason = (f"Car reported node {idx}, but the route has {len(route.path) - 1}. "
+                              "Stopped to verify its position.")
+                    self._alert(reason)
+                    self._event(reason, "error")
                     self.bus.publish(P.car_cmd(self.car_id), {"type": "stop"}, qos=1)
+                    self._open_recovery(reason, source="mismatch")
                     return
                 node, prev = route.path[idx], route.path[idx - 1]
                 heading = self.ctx.fmap.neighbors(prev)[node][0]
@@ -207,8 +458,6 @@ class Controller:
                     a.blocked_since = None
                     self.bus.publish(P.car_cmd(self.car_id), {"type": "resume", "task_id": a.task_id}, qos=1)
                     self._event("Obstacle cleared: car continues", "clear")
-            elif kind == "error":
-                self._alert(f"Car error: {msg.get('reason', 'unknown')}")
 
     def on_manual_request(self, topic: str, msg: dict) -> None:
         t_arr_wall = time.time()
@@ -233,7 +482,7 @@ class Controller:
             }
             self._event(f"Manual request: {self._label(material, station)}", "request")
             # Evaluate AI destination choice immediately upon request arrival (excluding car travel)
-            if self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
+            if self.active is None and self.recovery is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
                 self._dispatch(now)
             else:
                 self._preview(now)
@@ -277,9 +526,11 @@ class Controller:
             now = self.clock.now()
             self.state.now_s = now
             self._expire_blocks(now)
-            self._handle_obstacle(now)
+            if self.recovery is None:
+                self._handle_obstacle(now)
+                self._check_stall(now)
             self._detect(now)
-            if self.active is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
+            if self.active is None and self.recovery is None and self.car_mode == "IDLE" and now - self.car_seen < 5:
                 self._dispatch(now)
             elif self.requests and (self._pending_req_meta is not None
                                     or time.monotonic() - self._last_preview > self.preview_every_s):
@@ -313,8 +564,30 @@ class Controller:
         a.legs[a.leg] = new
         a.node_index, a.node_time, a.blocked_since = 0, now, None
         self.stats["reroutes"] += 1
-        self.bus.publish(P.car_cmd(self.car_id), P.reroute_message(a.task_id, a.leg, new), qos=1)
+        self.bus.publish(P.car_cmd(self.car_id), P.reroute_message(a.task_id, a.leg, new, swap_turns=self.swap_turns), qos=1)
         self._event(f"Re-routed around {last}-{nxt}: {' > '.join(new.path[1:])}", "reroute")
+
+    def _check_stall(self, now: float) -> None:
+        """Detect when the car stays DRIVING on one segment far longer than possible (missed bar / stalled)."""
+        a = self.active
+        if (a is None or a.blocked_since is not None or a.waiting_action
+                or self.car_mode != "DRIVING" or now - self.car_seen >= 5):
+            return
+        route = a.legs[a.leg]
+        if a.node_index >= len(route.path) - 1:
+            return
+        frm, to = route.path[a.node_index], route.path[a.node_index + 1]
+        _, length = self.ctx.fmap.neighbors(frm)[to]
+        edge_s = self.ctx.fmap.turn_cost(route.commands[a.node_index]) + length / self.ctx.settings.car.speed_cm_s
+        stall_limit = max(15.0, edge_s * 3.0 + 8.0, self.clock.scale * 2.0)
+        elapsed = now - a.node_time
+        if elapsed >= stall_limit:
+            reason = (f"Car stalled on {frm}-{to} (no junction detected for {int(elapsed)} s). "
+                      "Confirm its position & IR state to continue.")
+            self.bus.publish(P.car_cmd(self.car_id), {"type": "stop"}, qos=1)
+            self._alert(reason)
+            self._event(reason, "error")
+            self._open_recovery(reason, source="stall")
 
     def _detect(self, now: float, arrival: tuple[float, float, str] | None = None) -> None:
         open_reqs = list(self.requests.values())
@@ -403,15 +676,20 @@ class Controller:
         if decision.charge_first:
             route = decision.charge_route
             self.active = ActiveTask(task_id, "charge", None, None, [route], sent_s=now, node_time=now)
+            self._active_cmd_wall = time.monotonic()
+            self._idle_desync_hits = 0
             self.stats["charges"] += 1
-            self.bus.publish(P.car_cmd(self.car_id), P.charge_message(task_id, route), qos=1)
+            self.bus.publish(P.car_cmd(self.car_id), P.charge_message(task_id, route, swap_turns=self.swap_turns), qos=1)
             self._event(f"Battery low: going to {route.path[-1]} to charge", "charge")
             return
         t = decision.first
         request = self.requests.pop(t.job.id)
         self.active = ActiveTask(task_id, "delivery", request, t.job, [t.to_rack, t.to_station],
                                  sent_s=now, node_time=now)
-        self.bus.publish(P.car_cmd(self.car_id), P.task_message(task_id, t.job, t.to_rack, t.to_station), qos=1)
+        self._active_cmd_wall = time.monotonic()
+        self._idle_desync_hits = 0
+        self.bus.publish(P.car_cmd(self.car_id),
+                         P.task_message(task_id, t.job, t.to_rack, t.to_station, swap_turns=self.swap_turns), qos=1)
         why = decision.reasons[0] if decision.reasons else ""
         self._event(f"Task {task_id}: {self._label(t.job.material, t.job.station)} first. {why}", "task",
                     task_id=task_id)
@@ -429,7 +707,7 @@ class Controller:
                 edge, progress = None, 0.0
                 if a.node_index < len(route.path) - 1 and not a.waiting_action:
                     frm, to = route.path[a.node_index], route.path[a.node_index + 1]
-                    if a.blocked_since is None:
+                    if a.blocked_since is None and self.recovery is None:
                         heading, length = self.ctx.fmap.neighbors(frm)[to]
                         edge_s = (self.ctx.fmap.turn_cost(route.commands[a.node_index])
                                   + length / self.ctx.settings.car.speed_cm_s)
@@ -462,7 +740,11 @@ class Controller:
             return {
                 "ts": round(now, 1), "scale": self.clock.scale, "policy": self.dispatcher.policy,
                 "car": {"node": car.node, "heading": car.heading, "battery": round(car.battery_pct, 1),
-                        "mode": self.car_mode, "online": now - self.car_seen < 5, "task": task},
+                        "mode": self.car_mode, "online": now - self.car_seen < 5, "task": task,
+                        "ir": list(self.car_ir) if self.car_ir is not None else None,
+                        "black_level": self.car_black_level,
+                        "needs_recovery": self.recovery is not None,
+                        "recovery": dict(self.recovery) if self.recovery is not None else None},
                 "stations": stations, "warehouse": dict(self.state.warehouse),
                 "requests": [{"id": r.id, "material": r.material, "station": r.station,
                               "waiting_s": round(now - r.created_s, 1), "auto": r.id.startswith("auto-")}

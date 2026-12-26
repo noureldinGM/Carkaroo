@@ -55,9 +55,9 @@ The station node converts weight to whole units using its calibration (see [cali
 
 ### Car status
 ```json
-{"state": "DRIVING", "battery": 82, "task_id": 7, "leg": 0, "node_index": 2, "fork": "UP"}
+{"state": "DRIVING", "battery": 82, "task_id": 7, "leg": 0, "node_index": 2, "fork": "UP", "ir": [0, 1, 0], "black_level": 1}
 ```
-`state` is one of `IDLE`, `DRIVING`, `LIFTING`, `LOWERING`, `BLOCKED`, `CHARGING`, `ERROR`. The car does **not** know node names (it only counts junctions), so the AI works out the position from the planned path and `node` events. The AI only gives the car a new task when it reports `IDLE`, and treats it as offline after 5 s without a status.
+`state` is one of `IDLE`, `DRIVING`, `LIFTING`, `LOWERING`, `BLOCKED`, `CHARGING`, `ERROR`. `ir` reports live `[L, C, R]` black-tape bits (`1` = black, `0` = white) and `black_level` reports current polarity (`1` = HIGH on black, `0` = LOW on black). The car does **not** know node names (it only counts junctions), so the AI works out the position from the planned path and `node` events. The AI only gives the car a new task when it reports `IDLE`, and treats it as offline after 5 s without a status.
 
 ### Task (AI → car)
 One task is one delivery: drive to the rack, lift, drive to the station, lower.
@@ -90,11 +90,14 @@ How the car runs `commands` (junction counting):
 ### Other commands (AI → car)
 ```json
 {"type": "reroute", "task_id": 7, "leg": 1, "commands": ["UTURN", "RIGHT", "RIGHT", "RIGHT", "LEFT", "STOP"]}
+{"type": "recover", "mode": "continue", "task_id": 7, "leg": 1, "material": "B", "ir_state": "on_line", "black_level": 1,
+ "legs": [{"to": "S3", "commands": ["STRAIGHT", "RIGHT", "STOP"], "action": "LOWER"}]}
+{"type": "recover", "mode": "idle", "ir_state": "on_node", "black_level": 1}
 {"type": "resume", "task_id": 7}
 {"type": "stop"}
 {"type": "charge", "task_id": 8, "to": "HOME", "commands": ["UTURN", "LEFT", "STOP"]}
 ```
-After a `charge` route the car sends `done` with `"action": "CHARGE"` and reports `CHARGING` until the battery is full, then `IDLE`.
+After a `charge` route the car sends `done` with `"action": "CHARGE"` and reports `CHARGING` until the battery is full, then `IDLE`. `recover` clears `ERROR`, applies `ir_state` (`on_node`, `on_line`, `left`, `right`, `lost`, `auto`) and optional `black_level` polarity, and either resumes the active lap from the operator-verified position or parks `IDLE`.
 
 ## Obstacle handling
 1. The ultrasonic sensor sees something closer than the stop distance (15 cm by default). The car stops and sends `obstacle`.

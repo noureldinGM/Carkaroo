@@ -147,6 +147,53 @@ class FactoryMap:
                      back.distance_cm + length / 2, back.time_s + self.car.uturn_s
                      + length / 2 / self.car.speed_cm_s, back.end_heading)
 
+    def route_from_edge(self, node_a: str, node_b: str, heading: str, goal: str) -> Route:
+        """Fastest route to `goal` for a car positioned between `node_a` and `node_b` facing `heading`.
+
+        Evaluates continuing STRAIGHT to the node ahead vs UTURN back to the node behind,
+        returning a Route whose path[0] is the anchor behind the chosen direction and
+        path[1] is the first physical node marker the car will reach (node_index = 1).
+        """
+        if node_b not in self._adj.get(node_a, {}):
+            raise ValueError(f"there is no line between {node_a} and {node_b}")
+        h_ab, length = self._adj[node_a][node_b]
+        h_ba = opposite(h_ab)
+        if heading == h_ab:
+            front, back = node_b, node_a
+        elif heading == h_ba:
+            front, back = node_a, node_b
+        else:
+            raise ValueError(f"heading {heading!r} does not lie along line {node_a}-{node_b} ({h_ab}/{h_ba})")
+
+        candidates: list[Route] = []
+        half_cm = length / 2.0
+        half_s = half_cm / self.car.speed_cm_s
+        try:
+            fwd = self.route(front, goal, heading)
+            candidates.append(Route(
+                (back,) + fwd.path,
+                ("STRAIGHT",) + fwd.commands,
+                fwd.distance_cm + half_cm,
+                fwd.time_s + half_s,
+                fwd.end_heading,
+            ))
+        except ValueError:
+            pass
+        try:
+            rev = self.route(back, goal, opposite(heading))
+            candidates.append(Route(
+                (front,) + rev.path,
+                ("UTURN",) + rev.commands,
+                rev.distance_cm + half_cm,
+                rev.time_s + self.car.uturn_s + half_s,
+                rev.end_heading,
+            ))
+        except ValueError:
+            pass
+        if not candidates:
+            raise ValueError(f"no route from edge {node_a}-{node_b} to {goal}")
+        return min(candidates, key=lambda r: r.time_s)
+
     def unblock_edge(self, a: str, b: str) -> None:
         self.blocked.discard(frozenset((a, b)))
         self._cache.clear()

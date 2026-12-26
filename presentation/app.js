@@ -5,39 +5,53 @@
 (() => {
   "use strict";
 
-  const TOTAL_PLANNED_SLIDES = 13;
-  const BUILT_SLIDES = 13; // Complete Act 1 (1-4) + Act 2 (5-7) + Act 3 (8-13) + Backup (B)
+  const TOTAL_PLANNED_SLIDES = 20;
+  const BUILT_SLIDES = 20; // Single Unified Continuous 3D Factory World across ALL 20 Slides!
 
   const SLIDE_TITLES = {
-    1: "Carkaroo: fewer line stops.",
-    2: "One empty bin stops the line.",
-    3: "Productivity fell from 90% to 66%.",
-    4: "Existing tools react, they don't weigh cost.",
+    1: "Outside the factory — Carkaroo.",
+    2: "Inside the factory — \"What is that?!\"",
+    3: "Productivity dropped 90% -> 66%. Old tools only react.",
+    4: "What if we start using Carkaroo?",
     5: "Meet Roo.",
-    6: "Roo goes where the loss would be biggest.",
-    7: "We tested four things.",
-    8: "What the tests showed.",
-    9: "87.5% less factory loss than Classic.",
-    10: "It forecasts better than the formula.",
-    11: "One failed trip showed our limit.",
-    12: "Next: Roo v2.0.",
-    13: "The End.",
+    6: "Paper 1: How long will it last? (TTE)",
+    7: "Paper 2: Before Roo arrives? (Shortage Risk)",
+    8: "Paper 3: Which station first? (Optimization Planner)",
+    9: "Paper 4: Simulated training dataset.",
+    10: "Screening Room · Test 1: System Accuracy (93.3%)",
+    11: "Screening Room · Test 2: Decision Time (23.76 ms)",
+    12: "Screening Room · Test 3: Line Following (4 / 4)",
+    13: "Screening Room · Test 4: Factory Loss (-87.5%)",
+    14: "Analysis Board · Factory Loss Comparison (-87.5%)",
+    15: "Analysis Board · Forecast Error & Shortage Risk",
+    16: "Analysis Board · Trip #15 Physical Limit (14 / 15)",
+    17: "Conclusion — Same factory. New month.",
+    18: "Recommendation 1 — Scale to a Multi-AGV Fleet.",
+    19: "Recommendation 2 — Upgrade Roo v2.0.",
+    20: "The End.",
   };
 
   const SPEAKER_NOTES = {
-    1: "Welcome judges. We are Team 12328 from Alexandria STEM School. Carkaroo pairs predictive machine learning with Roo, a low-cost autonomous guided vehicle, to reduce factory line stops.",
-    2: "In discrete manufacturing, a single empty material bin freezes the entire downstream line. Today, workers or carts only react after the bin is already empty — while Roo sits idle waiting for a late request.",
-    3: "According to the OECD (2026) Productivity Review of Egypt, manufacturing labour productivity fell from 90% of the OECD average in 2010 to 66% in 2023. Downtime alone did not cause that entire drop, but unplanned material-shortage stops are one concrete, addressable source of lost factory output.",
-    4: "Kanban triggers on fixed levels; FIFO serves whoever called first; industrial suites like Siemens Opcenter carry enterprise price tags; and academic papers rarely connect forecasting to a low-cost physical AGV. None weigh expected production loss in an affordable robot. That gap is where Carkaroo fits.",
-    5: "Meet Roo. Lifting the shell reveals the exact on-car electronics: Ai-Thinker BW20-12F Wi-Fi microcontroller, 4WD chassis with four DC motors, three IR sensors, L298N motor driver, LM2596S 5V buck converter, and breadboard with jumpers. On-car confirmed parts total 1,130 EGP (batteries TBD).",
-    6: "Here is how System A decides. Note that stock readings are simulated because the prototype has no physical load cells. Ask a judge to pick Station 1, 2, or 3 first. Station 1 is closer, but Station 2 is a 3x bottleneck with triple the production loss per minute. Our TTE + Shortage-Risk models feed the Cost-Aware Planner, which dispatches Roo over Wi-Fi to minimize total expected factory loss.",
-    7: "We tested four things: 15 physical delivery trips for system accuracy, 20 logged requests for decision time (request to AI decision), four track difficulties for line following (straight, slight turn, sharp turn, long curved path), and 24 factory-scale simulation runs comparing losses against Classic reorder-point + FIFO.",
-    8: "Flip each card to reveal the four verified results from our poster: 93.3% trip accuracy (14/15), 23.76 ms mean decision time, 4/4 line-following levels passed, and 87.5% less simulated factory loss than Classic (reorder point + FIFO).",
-    9: "Across 24 factory-scale simulated runs (Poster Table 3), Classic reorder-point + FIFO averaged 162,674 loss. Nearest cut 51.8%, Least-TTE cut 69.6%, Planner + naive forecast cut 77.7%, and Carkaroo's ML forecast + cost planner cut 87.5% down to 20,347 — beating Least-TTE by an additional 58.9%.",
-    10: "Why did Carkaroo beat naive formulas? First, our quantile TTE regressor cuts median error from 44% down to 25% MdAPE. Second, our calibrated shortage-risk classifier reaches 90.9% accuracy at the 0.50 threshold — or at the 0.29 alarm threshold catches 96.3% of real shortages while trading precision from 89.3% to 78.5%.",
-    11: "Honesty about limits: 14 of 15 physical trips succeeded, and the single failure taught us the most. A wrong IR sensor reading mislocalized Roo on a curve, caused it to leave the tape, and triggered a restart alert.",
-    12: "That exact IR limit drives Roo v2.0: replacing floor tape with Camera Vision fixes Slide 11 directly. Alongside it: multi-AGV lane reservation, mechanical front-wheel steering, a live battery OLED, optical wheel encoders, and metal gears with suspension springs.",
-    13: "The End! Team 12328 is ready for your questions — press B anytime to open Backup slides (20-run decision time chart, STEM Learning Transfer, and full references)."
+    1: "Welcome judges. We are Team 12328 from Alexandria STEM School. Right outside the factory stands Carkaroo — let's step inside and see the problem it solves.",
+    2: "End of the month inside the factory. The manager checks his report and freezes: 'What is that?!' One empty bin stopped the line, causing huge monthly losses.",
+    3: "Egypt manufacturing productivity dropped from 90% to 66% of the OECD average (OECD 2026). Existing systems — Kanban, FIFO, Siemens, and research — either only react or cost too much. What happens to this manager if Carkaroo is in our factory?",
+    4: "What if we start using Carkaroo? The real 3D Carkaroo car drives in and restocks Station 1 before the line ever stops.",
+    5: "Construction of Carkaroo right on the factory floor: 2-layer green 4WD chassis, 4 DC motors, Ai-Thinker BW20-12F Wi-Fi controller (Realtek Ameba SDK C firmware), L298N driver, 5V LM2596S regulator, and 3 IR sensors (1,130 EGP confirmed on-car total).",
+    6: "Officer arrives at the Manager's desk: 'I have the solution.' Paper 1 (TTE): Stock / Rate fails when consumption changes. Our HistGradientBoostingRegressor predicts P20, P50, and P80 quantiles to capture uncertainty.",
+    7: "Paper 2 (Shortage Risk): Even knowing TTE isn't enough when TTE < ETA. Our HistGradientBoostingClassifier outputs shortage probability (0 to 1, e.g. 0.85 high vs 0.20 low) before Roo arrives.",
+    8: "Paper 3 (Optimization Planner): Combines weighted TTE (0.3·P20 + 0.4·P50 + 0.3·P80), travel time, and interruption cost to serve Station 2 (3x bottleneck, 1,260/min) first and minimize total loss.",
+    9: "Paper 4 (Training Data): 9,256 records from 1,157 simulated factory histories, split 70% Train / 15% Val / 15% Test by complete simulation histories for zero data leakage.",
+    10: "Screening Room — Test 1 (System Accuracy): 15 physical delivery trips on the real track. Result: 93.3% (14 of 15 completed; 1 failure traced to an IR misread).",
+    11: "Screening Room — Test 2 (Decision / Response Time): 20 logged laptop requests from request to dispatch decision. Result: 23.76 ms average (0.07 ms to 43.13 ms).",
+    12: "Screening Room — Test 3 (Line Following): 4 track difficulty levels — straight, slight turn, sharp turn, long curve. Result: 4 / 4 passed.",
+    13: "Screening Room — Test 4 (Factory Loss): 24 paired factory-scale simulation runs vs Classic (reorder + FIFO). Result: -87.5% less factory loss (and -58.9% vs Least-TTE).",
+    14: "Analysis Board Room — Graph 1 (Poster Table 3): Worker draws the 5-strategy factory loss chart: Classic (162,674), Nearest (-51.8%), Least-TTE (-69.6%), Planner+Naive (-77.7%), and Carkaroo (-87.5% down to 20,347).",
+    15: "Analysis Board Room — Graph 2 (Poster Table 4): Worker draws TTE error (Formula 44% vs Carkaroo 25% MdAPE) and the Shortage-Risk Classifier at 0.50 (90.9% Acc, 90.4% Rec) vs 0.29 alarm (96.3% Rec, 78.5% Prec).",
+    16: "Analysis Board Room — Graph 3 (Physical Limit): 14 of 15 physical trips succeeded (93.3%). On Trip #15, a wrong IR reading sent Roo off the curve and triggered a restart alert.",
+    17: "Full circle back to our manager in the saved factory: same factory, new month — 87.5% less simulated loss, 93.3% real trips, and a 1,130 EGP low-cost prototype.",
+    18: "Recommendation 1: Scale Carkaroo to a coordinated multi-AGV fleet inside the factory — dividing deliveries across lanes with zero single-robot bottlenecks.",
+    19: "Recommendation 2: Upgrade the main Roo v2.0 with Camera Vision (directly fixing Trip #15's IR limit), front-wheel steering, battery telemetry, optical wheel encoders, and metal gears + springs.",
+    20: "Zooming back outside the factory — Roo escapes and exhausted Team 12328 drops from above chasing after it! The End — press B anytime for Backup slides."
   };
 
   // Verified System A / Poster Table 2 & Table 4 data
@@ -63,20 +77,42 @@
   const hudLogoFace = Roo.logo(document.getElementById("hud-logo"), { mood: "happy" });
   const heroLogoFace = Roo.logo(document.getElementById("hero-logo"), { mood: "happy" });
 
-  // Mount Living Interactive 3D Roo Characters & Real-Car WebGL Stages (Slides 5 & 12)
-  const s1Actor = Roo.actor3D(document.getElementById("s1-roo-actor"), { mood: "driving" });
-  const s2Actor = Roo.actor3D(document.getElementById("s2-roo-actor"), { mood: "happy" });
-  const s4Actor = Roo.actor3D(document.getElementById("s4-roo-actor"), { mood: "driving" });
-  const s5Stage3D = window.Roo3DStage(document.getElementById("s5-3d-wrap"));
-  const s12Stage3D = window.RooV2Stage(document.getElementById("s12-3d-wrap"));
+  // Mount Unified Continuous 3D Factory World (ALL 20 Slides — Single WebGL Context!)
+  const act1FactoryStageEl = document.getElementById("act1-factory-stage");
+  const act1MgrBubble = document.getElementById("act1-mgr-bubble");
+  const cinemaOverlayEl = document.getElementById("cinema-screen-overlay");
+  const act1Factory3D = window.Factory3DStage(document.getElementById("act1-factory-3d"), {
+    bubbleEl: act1MgrBubble,
+    cinemaOverlayEl,
+    initialMode: "outside",
+  });
   const actDriveActor = Roo.actor3D(document.getElementById("act-drive-actor"), { mood: "driving", interactive: false });
 
+  function setAct1FactoryMode(mode, { instant = false, bubbleText = null } = {}) {
+    if (act1FactoryStageEl) {
+      act1FactoryStageEl.classList.remove(
+        "mode-outside", "mode-entry", "mode-shock", "mode-analytics", "mode-question", "mode-carkaroo",
+        "mode-inspectCar", "mode-officeIntro", "mode-office_p1", "mode-office_p2", "mode-office_p3", "mode-office_p4",
+        "mode-cinemaZoomOut", "mode-cinema", "mode-cinemaOff", "mode-boardZoomOut", "mode-board_loss", "mode-board_forecast",
+        "mode-board_limit", "mode-conclusion", "mode-fleet", "mode-upgradeCar",
+        "mode-finaleDrift", "mode-finaleChase", "mode-finaleArrested"
+      );
+      act1FactoryStageEl.classList.add(`mode-${mode}`);
+    }
+    if (act1MgrBubble && bubbleText !== null) act1MgrBubble.textContent = bubbleText;
+    act1Factory3D.setMode(mode, { instant });
+  }
+
   const slideActors = {
-    1: s1Actor,
-    2: s2Actor,
-    4: s4Actor,
-    5: { boop: () => s5Stage3D.boop() },
-    12: { boop: () => s12Stage3D.boop() },
+    1: { boop: () => act1Factory3D.triggerWave() },
+    2: { boop: () => act1Factory3D.triggerWave() },
+    3: { boop: () => act1Factory3D.triggerWave() },
+    4: { boop: () => act1Factory3D.triggerWave() },
+    5: { boop: () => act1Factory3D.triggerWave() },
+    17: { boop: () => act1Factory3D.triggerWave() },
+    18: { boop: () => act1Factory3D.triggerWave() },
+    19: { boop: () => act1Factory3D.triggerWave() },
+    20: { boop: () => act1Factory3D.triggerWave() },
   };
 
   const slideEls = [...document.querySelectorAll(".slide")];
@@ -111,16 +147,21 @@
   const easeInCubic = (t) => t * t * t;
   const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
   const easeInOutQuart = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
+  let isApplyingRemote = false;
+  let connectedDecksCount = 1;
 
   for (let i = 1; i <= TOTAL_PLANNED_SLIDES; i++) {
     const btn = document.createElement("button");
-    btn.className = "t-dot" + (i === 5 || i === 8 ? " act-gap" : "") + (i > BUILT_SLIDES ? " locked" : "");
+    btn.className = "t-dot" + (i === 5 || i === 10 || i === 14 || i === 17 ? " act-gap" : "") + (i > BUILT_SLIDES ? " locked" : "");
     btn.textContent = String(i);
     btn.type = "button";
-    btn.title = i <= BUILT_SLIDES ? `Slide ${i}` : `Slide ${i} (Act 3 next)`;
+    btn.title = SLIDE_TITLES[i] || `Slide ${i}`;
     btn.addEventListener("click", () => {
       btn.blur();
-      if (i <= BUILT_SLIDES && i !== current) navigateTo(i);
+      if (i <= BUILT_SLIDES && i !== current) {
+        emitDeckCmd("jump", i, `Slide ${i}`);
+        navigateTo(i);
+      }
     });
     trackDotsEl.appendChild(btn);
   }
@@ -128,7 +169,7 @@
 
   function updateChrome() {
     document.body.classList.toggle("on-slide-1", current === 1);
-    document.body.classList.toggle("on-slide-13", current === 13);
+    document.body.classList.toggle("on-slide-13", current === 20);
     slideNumEl.textContent = String(current);
     const activeSlide = slideEls[current - 1];
     const act = activeSlide.dataset.act || "1";
@@ -145,120 +186,56 @@
     notesText.textContent = SPEAKER_NOTES[current] || "";
   }
 
-  // ---------- Slide 1: Start Lights + Living 3D Roo Drive-In ----------
+  // ---------- Slide 1: Real 3D Carkaroo Watching Factory from Outside -> Zoom Straight Inside! ----------
   const s1El = document.getElementById("slide-1");
-  const s1RooDrive = document.getElementById("s1-roo-drive");
-  const s1LogoReveal = document.getElementById("s1-logo-reveal");
-  const lights = [document.getElementById("l1"), document.getElementById("l2"), document.getElementById("l3")];
-
-  function finishSlide1Intro() {
-    clearTimers();
-    skipFn = null;
-    lights.forEach((l) => { l.className = "s1-light go"; });
-    s1LogoReveal.style.setProperty("--reveal", "0%");
-    s1RooDrive.style.opacity = "1";
-    s1RooDrive.style.transform = "translateX(0px) rotate(0deg)";
-    s1El.classList.add("ready", "parked");
-    s1El.classList.remove("launching");
-    s1Actor.set("happy", "");
-    heroLogoFace.set("happy");
-    busy = false;
-  }
-
   function playSlide1Intro() {
     clearTimers();
-    busy = true;
+    busy = false;
     interacted = false;
-    s1El.classList.remove("ready", "parked", "launching");
-    lights.forEach((l) => { l.className = "s1-light"; });
-    s1LogoReveal.style.setProperty("--reveal", "100%");
-    s1RooDrive.style.transform = "translateX(-640px) rotate(0deg)";
-    s1RooDrive.style.opacity = "0";
-    s1Actor.set("driving", "");
-    skipFn = finishSlide1Intro;
-
-    const start = performance.now();
-    const totalMs = 2500;
-    let lastPuffAt = 0;
-
-    function tick(now) {
-      if (!skipFn) return;
-      const el = now - start;
-      if (el >= 120) lights[0].classList.add("red");
-      if (el >= 420) lights[1].classList.add("red");
-      if (el >= 700) lights.forEach((l) => { l.className = "s1-light go"; });
-      if (el >= 640) {
-        const u = Math.min(1, (el - 640) / 1650);
-        const e = easeOutCubic(u);
-        const x = -640 * (1 - e);
-        s1RooDrive.style.opacity = String(Math.min(1, u * 5.5));
-        s1Actor.setWheelAngle((640 + x) * 1.25);
-        const dip = u > 0.74 && u < 0.98 ? Math.sin(((u - 0.74) / 0.24) * Math.PI) * 1.1 : 0;
-        s1RooDrive.style.transform = `translateX(${x.toFixed(1)}px) rotate(${dip.toFixed(2)}deg)`;
-        if (u > 0.12 && u < 0.82 && now - lastPuffAt > 240) {
-          lastPuffAt = now;
-          s1Actor.puff(1, "dust");
-        }
-        const revealPct = Math.max(0, 100 - Math.min(1, u * 1.25) * 100);
-        s1LogoReveal.style.setProperty("--reveal", `${revealPct.toFixed(1)}%`);
-      }
-      if (el >= 1680) s1El.classList.add("ready");
-      if (el >= totalMs) { finishSlide1Intro(); return; }
-      rafIds.push(requestAnimationFrame(tick));
-    }
-    rafIds.push(requestAnimationFrame(tick));
+    s1El?.classList.add("ready");
+    setAct1FactoryMode("outside");
+    heroLogoFace.set("happy");
+    hudLogoFace.set("happy");
   }
-
   function triggerSlide1Launch() {
     if (busy) return;
-    busy = true;
     interacted = true;
-    s1El.classList.remove("parked");
-    s1El.classList.add("launching");
-    s1Actor.set("driving", "");
-    s1Actor.puff(2, "smoke");
-    lights.forEach((l) => { l.className = "s1-light launch"; });
-    const start = performance.now();
-    const baseAngle = s1Actor.wheelAngle;
-    function launchTick(now) {
-      const u = Math.min(1, (now - start) / 560);
-      const x = easeInCubic(u) * 620;
-      s1Actor.setWheelAngle(baseAngle + x * 1.35);
-      s1RooDrive.style.transform = `translateX(${x.toFixed(1)}px) rotate(${(-1.2 * Math.sin(u * Math.PI)).toFixed(2)}deg)`;
-      s1RooDrive.style.opacity = String(Math.max(0, 1 - Math.max(0, (u - 0.65) / 0.35)));
-      if (u < 1) rafIds.push(requestAnimationFrame(launchTick));
-      else { busy = false; navigateTo(2, { force: true }); }
-    }
-    rafIds.push(requestAnimationFrame(launchTick));
+    navigateTo(2, { force: true });
   }
 
-  // ---------- Slide 2: Empty Bin Freezes Line ----------
+  // ---------- Slide 2: 3D Factory Story — Manager Sees Monthly Loss ("What is that?!") ----------
   const s2El = document.getElementById("slide-2");
-  const s2StatusTxt = document.getElementById("s2-status-txt");
-  const s2DockTag = document.getElementById("s2-dock-tag");
-  const s2BinLbl = document.getElementById("s2-bin-lbl");
+  const s2Kicker = document.getElementById("s2-kicker");
+  const s2Headline = document.getElementById("s2-headline");
+  const s2LossNum = document.getElementById("s2-loss-num");
 
   function resetSlide2() {
     s2El.classList.remove("stopped");
-    s2StatusTxt.textContent = "LINE RUNNING";
-    s2DockTag.textContent = "ROO WAITING";
-    s2BinLbl.textContent = "BIN FULL";
-    s2BinLbl.setAttribute("fill", "#090b10");
-    s2Actor.set("happy", "");
+    if (s2Kicker) s2Kicker.innerHTML = "SCENE 01 &middot; INSIDE THE FACTORY";
+    if (s2Headline) s2Headline.innerHTML = `End of the month. <span class="hl-y">Check the report.</span>`;
+    if (s2LossNum) s2LossNum.textContent = "-0";
+    setAct1FactoryMode("entry", { bubbleText: "Monthly report..." });
     hudLogoFace.set("happy");
   }
   function triggerSlide2Stop() {
     interacted = true;
     s2El.classList.add("stopped");
-    s2StatusTxt.textContent = "LINE STOPPED";
-    s2DockTag.textContent = "CALLED TOO LATE";
-    s2BinLbl.textContent = "EMPTY · 0%";
-    s2BinLbl.setAttribute("fill", "#fca5a5");
-    s2Actor.set("sad", "");
-    hudLogoFace.set("sad");
+    if (s2Kicker) s2Kicker.innerHTML = "ALERT &middot; MONTHLY LOSS REPORT";
+    if (s2Headline) s2Headline.innerHTML = `One empty bin. <span class="hl-r">Massive monthly loss.</span>`;
+    setAct1FactoryMode("shock", { bubbleText: "WHAT IS THAT?!" });
+    hudLogoFace.set("shocked");
+    const start = performance.now();
+    const dur = 1150;
+    function tick(now) {
+      const u = Math.min(1, (now - start) / dur);
+      const val = Math.round(162674 * easeOutExpo(u));
+      if (s2LossNum) s2LossNum.textContent = `-${val.toLocaleString("en-US")}`;
+      if (u < 1) rafIds.push(requestAnimationFrame(tick));
+    }
+    rafIds.push(requestAnimationFrame(tick));
   }
 
-  // ---------- Slide 3: Smooth Countdown 90% -> 66% ----------
+  // ---------- Slide 3: Inside the 3D Factory — Loss Numbers + Old Systems + Hook Question ----------
   const s3El = document.getElementById("slide-3");
   const s3Counter = document.getElementById("s3-counter");
   const s3ArrowHead = document.getElementById("s3-arrow-head");
@@ -267,12 +244,14 @@
     s3El.classList.remove("dropped");
     s3Counter.textContent = "90%";
     s3ArrowHead.setAttribute("fill", "#7c8699");
-    hudLogoFace.set("happy");
+    setAct1FactoryMode("analytics");
+    hudLogoFace.set("worried");
   }
   function triggerSlide3Drop() {
     interacted = true;
     s3El.classList.add("dropped");
     s3ArrowHead.setAttribute("fill", "#ef4444");
+    setAct1FactoryMode("analytics");
     hudLogoFace.set("worried");
     const start = performance.now();
     const dur = 1050;
@@ -284,82 +263,40 @@
     rafIds.push(requestAnimationFrame(tick));
   }
 
-  // ---------- Slide 4: Living Roo Drives Into Gap ----------
+  // ---------- Slide 4: Dramatic Transition — Real 3D Carkaroo Enters the Factory! ----------
   const s4El = document.getElementById("slide-4");
-  const s4Wrap = s4El.querySelector(".gap-roo-wrap");
   function resetSlide4() {
     s4El.classList.remove("filled");
-    s4Wrap.style.opacity = "0";
-    s4Wrap.style.transform = "translateX(-520px) rotate(0deg)";
-    s4Actor.set("driving", "");
-    hudLogoFace.set("happy");
+    setAct1FactoryMode("question", { bubbleText: "Another stop..." });
+    hudLogoFace.set("worried");
   }
   function triggerSlide4Drive() {
     interacted = true;
     s4El.classList.add("filled");
-    s4Actor.set("driving", "");
-    const start = performance.now();
-    const dur = 1050;
-    const startX = -520;
-    let lastPuffAt = 0;
-    function tick(now) {
-      const u = Math.min(1, (now - start) / dur);
-      const e = easeOutCubic(u);
-      const x = startX * (1 - e);
-      s4Wrap.style.opacity = String(Math.min(1, u * 4.5));
-      s4Actor.setWheelAngle((520 + x) * 1.35);
-      const dip = u > 0.72 && u < 0.98 ? Math.sin(((u - 0.72) / 0.26) * Math.PI) * 1.1 : 0;
-      s4Wrap.style.transform = `translateX(${x.toFixed(1)}px) rotate(${dip.toFixed(2)}deg)`;
-      if (u > 0.15 && u < 0.82 && now - lastPuffAt > 240) {
-        lastPuffAt = now;
-        s4Actor.puff(1, "dust");
-      }
-      if (u < 1) rafIds.push(requestAnimationFrame(tick));
-      else {
-        s4Wrap.style.transform = "translateX(0px) rotate(0deg)";
-        s4Actor.puff(2, "smoke");
-        s4Actor.set("proud", "");
-        hudLogoFace.set("proud");
-        setTimeout(() => {
-          if (current === 4) { s4Actor.set("happy", ""); hudLogoFace.set("happy"); }
-        }, 1600);
-      }
-    }
-    rafIds.push(requestAnimationFrame(tick));
+    setAct1FactoryMode("carkaroo", { bubbleText: "Saved the line!" });
+    act1Factory3D.triggerWave();
+    hudLogoFace.set("proud");
+    timeoutIds.push(setTimeout(() => {
+      if (current === 4) hudLogoFace.set("happy");
+    }, 1800));
   }
 
-  // ---------- Slide 5: Meet Roo — Real 3D Car -> Shell Lifts -> 3D Component Lifts Out! ----------
+  // ---------- Slide 5: Meet Roo — Real 3D Car Explodes RIGHT ON THE FACTORY FLOOR! ----------
   const s5El = document.getElementById("slide-5");
-  const s5Stage = document.getElementById("s5-stage");
-  const s5Rig = document.getElementById("s5-3d-wrap");
   const s5CostNum = document.getElementById("s5-cost-num");
-  const s5ExtractBay = document.getElementById("s5-extract-bay");
-  const s5IdleTitle = document.getElementById("s5-idle-title");
-  const s5IdleSub = document.getElementById("s5-idle-sub");
   const extractPedestal = document.getElementById("extract-img-pedestal");
   const extractKicker = document.getElementById("extract-kicker");
   const extractName = document.getElementById("extract-name");
   const extractRole = document.getElementById("extract-role");
   const extractPrice = document.getElementById("extract-price");
   const s5Tabs = [...document.querySelectorAll("#part-rail .p-tab")];
-  const s5TraceLine = document.getElementById("s5-trace-line");
-  const s5TraceOrigin = document.getElementById("s5-trace-origin");
-  const s5TracePulse = document.getElementById("s5-trace-pulse");
 
   let s5Opened = false;
   let s5Counted = new Set();
   let s5ActiveIdx = -1;
   let s5ShownCost = 0;
-  let s5TraceAnim = null;
-  let s5PartAnim = null;
 
-  function clearS5Trace() {
-    s5TraceAnim?.cancel(); s5TraceAnim = null;
-    s5PartAnim?.cancel(); s5PartAnim = null;
-    s5TraceLine.setAttribute("d", "");
-    s5TraceOrigin.classList.remove("show");
-    s5TracePulse.classList.remove("show");
-  }
+  function clearS5Trace() {}
 
   function animateCostTo(target) {
     const from = s5ShownCost;
@@ -369,7 +306,7 @@
       const u = Math.min(1, (now - start) / dur);
       const val = Math.round(from + (target - from) * easeOutCubic(u));
       s5ShownCost = val;
-      s5CostNum.textContent = `${val.toLocaleString("en-US")} EGP`;
+      if (s5CostNum) s5CostNum.textContent = `${val.toLocaleString("en-US")} EGP`;
       if (u < 1) rafIds.push(requestAnimationFrame(tick));
     }
     rafIds.push(requestAnimationFrame(tick));
@@ -380,71 +317,26 @@
     s5Opened = true;
     interacted = true;
     s5El.classList.add("opened");
-    s5Stage3D.setOpened(true);
-    s5IdleTitle.textContent = "Two-layer deck expanded. Six 3D modules inside.";
-    s5IdleSub.textContent = "Press Next (or 1–6) to lift each 3D component out of the car.";
+    act1Factory3D.setCarBuildState({ opened: true, activePart: s5ActiveIdx });
   }
 
-  function drawTraceAndExtract(idx, animateExtraction = true) {
-    const p = CUTAWAY_PARTS[idx];
-    if (!p) return;
-    const stBox = s5Stage.getBoundingClientRect();
-    const rigBox = s5Rig.getBoundingClientRect();
-    const bayBox = s5ExtractBay.getBoundingClientRect();
-    if (!stBox.width || !rigBox.width || !bayBox.width) return;
-
-    // Anchor cleanly from the floating 3D component's hero spotlight zone to the right explanation bay
-    const ox = (rigBox.left - stBox.left) + rigBox.width * 0.54;
-    const oy = (rigBox.top - stBox.top) + rigBox.height * 0.34;
-    const tx = bayBox.left - stBox.left;
-    const ty = (bayBox.top - stBox.top) + bayBox.height * 0.5;
-    const midX = (rigBox.right - stBox.left) + 12;
-
-    const d = `M ${ox.toFixed(1)} ${oy.toFixed(1)} L ${midX.toFixed(1)} ${oy.toFixed(1)} L ${(midX + 20).toFixed(1)} ${ty.toFixed(1)} L ${tx.toFixed(1)} ${ty.toFixed(1)}`;
-    s5TraceLine.setAttribute("d", d);
-    s5TraceOrigin.setAttribute("cx", ox.toFixed(1));
-    s5TraceOrigin.setAttribute("cy", oy.toFixed(1));
-    s5TracePulse.setAttribute("cx", ox.toFixed(1));
-    s5TracePulse.setAttribute("cy", oy.toFixed(1));
-    s5TraceOrigin.classList.add("show");
-    s5TracePulse.classList.add("show");
-
-    const len = s5TraceLine.getTotalLength?.() || 400;
-    s5TraceAnim?.cancel();
-    s5PartAnim?.cancel();
-    s5TraceLine.style.transition = "none";
-    s5TraceLine.style.strokeDasharray = `${len}`;
-
-    if (animateExtraction && s5TraceLine.animate) {
-      s5TraceLine.style.strokeDashoffset = `${len}`;
-      s5TraceAnim = s5TraceLine.animate(
-        [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
-        { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
-      );
-      s5PartAnim = extractPedestal.animate?.(
-        [{ transform: "scale(0.82)", opacity: 0.25 }, { transform: "scale(1)", opacity: 1 }],
-        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
-      );
-    } else {
-      s5TraceLine.style.strokeDashoffset = "0";
-    }
-  }
-
-  function extractPartFromRoo(idx, { animate = true } = {}) {
+  function extractPartFromRoo(idx) {
     const p = CUTAWAY_PARTS[idx];
     if (!p) return;
     if (!s5Opened) openRooShell();
     s5ActiveIdx = idx;
     s5Counted.add(idx);
     s5El.classList.add("has-part");
-    s5Stage3D.setActivePart(idx);
+    act1Factory3D.setCarBuildState({ opened: true, activePart: idx });
 
-    extractPedestal.classList.toggle("dual", p.imgs.length > 1);
-    extractPedestal.innerHTML = p.imgs.map((src) => `<img src="${src}" alt="${p.name}" />`).join("");
-    extractKicker.textContent = `EXTRACTED ${idx + 1} OF ${CUTAWAY_PARTS.length} · ${p.where}`;
-    extractName.textContent = p.name;
-    extractRole.textContent = p.role;
-    extractPrice.textContent = `+ ${p.price} EGP`;
+    if (extractPedestal) {
+      extractPedestal.classList.toggle("dual", p.imgs.length > 1);
+      extractPedestal.innerHTML = p.imgs.map((src) => `<img src="${src}" alt="${p.name}" />`).join("");
+    }
+    if (extractKicker) extractKicker.textContent = p.where;
+    if (extractName) extractName.textContent = p.name;
+    if (extractRole) extractRole.textContent = p.role;
+    if (extractPrice) extractPrice.textContent = `+ ${p.price} EGP`;
 
     s5Tabs.forEach((el, i) => {
       el.classList.toggle("active", i === idx);
@@ -453,7 +345,6 @@
 
     const total = [...s5Counted].reduce((sum, i) => sum + CUTAWAY_PARTS[i].price, 0);
     animateCostTo(total);
-    requestAnimationFrame(() => drawTraceAndExtract(idx, animate));
   }
 
   function resetSlide5(preCompleted = false) {
@@ -462,152 +353,63 @@
     s5ActiveIdx = -1;
     s5ShownCost = 0;
     s5El.classList.remove("opened", "has-part");
-    s5Stage3D.setOpened(false);
-    s5Stage3D.setActivePart(-1);
-    s5CostNum.textContent = "0 EGP";
-    s5IdleTitle.textContent = "Built for a real factory floor.";
-    s5IdleSub.textContent = "Press Next to expand the 2-layer green 3D chassis and inspect each part.";
+    setAct1FactoryMode("inspectCar");
+    act1Factory3D.setCarBuildState({ opened: false, activePart: -1 });
+    if (s5CostNum) s5CostNum.textContent = "0 EGP";
     s5Tabs.forEach((el) => el.classList.remove("active", "counted"));
-    clearS5Trace();
     hudLogoFace.set("happy");
 
     if (preCompleted) {
       openRooShell();
       CUTAWAY_PARTS.forEach((_, i) => s5Counted.add(i));
-      extractPartFromRoo(5, { animate: false });
+      extractPartFromRoo(5);
     }
   }
 
   s5Tabs.forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation(); b.blur();
-    extractPartFromRoo(parseInt(b.dataset.partIdx, 10));
+    const idx = parseInt(b.dataset.partIdx, 10);
+    emitDeckCmd("s5_part", idx, CUTAWAY_PARTS[idx]?.name || `Part ${idx + 1}`);
+    extractPartFromRoo(idx);
   }));
-  window.addEventListener("resize", () => {
-    if (current === 5 && s5ActiveIdx >= 0) drawTraceAndExtract(s5ActiveIdx, false);
-  });
 
-  // ---------- Slide 6: Interactive Methods Simulator (C2 Smooth S-Curves + Differential Rolling Treads!) ----------
-  const s6El = document.getElementById("slide-6");
-  const s6Cards = [...document.querySelectorAll("#s6-stations .st-choice")];
-  const s6Verdict = document.getElementById("s6-verdict");
-  const s6Route = document.getElementById("s6-active-route");
-  const s6TopRoo = document.getElementById("s6-top-roo");
-  const s6Puffs = document.getElementById("s6-puffs");
-  const s6TreadsL = [...document.querySelectorAll(".s6-tread.left")];
-  const s6TreadsR = [...document.querySelectorAll(".s6-tread.right")];
-
-  const S6_DATA = [
-    { name: "Station 1", loss: 420,  route: "M 128 160 L 182 160 C 254 160, 260 56, 338 56 L 386 56" },
-    { name: "Station 2", loss: 1260, route: "M 128 160 L 386 160" },
-    { name: "Station 3", loss: 210,  route: "M 128 160 L 182 160 C 254 160, 260 264, 338 264 L 386 264" },
-  ];
-
+  // ---------- Slides 6, 7, 8, 9: Top-Down 3D Desk Papers Inside the Factory! ----------
+  const s6Cards = [...document.querySelectorAll("#s6-stations .pp-btn[data-st-idx]")];
   let s6JudgeIdx = null;
   let s6Planned = false;
-  let s6DriveRaf = null;
-  let s6TreadOffL = 0;
-  let s6TreadOffR = 0;
-  let s6CurAng = 0;
 
-  function lerpAngleDeg(a, b, t) {
-    let diff = ((b - a + 540) % 360) - 180;
-    return a + diff * t;
-  }
-
-  function spawnS6Puff(x, y, angDeg) {
-    if (!s6Puffs) return;
-    const rad = angDeg * Math.PI / 180;
-    // Behind rear bumper along heading vector
-    const px = x - Math.cos(rad) * 42 + (Math.random() - 0.5) * 8;
-    const py = y - Math.sin(rad) * 42 + (Math.random() - 0.5) * 8;
-    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    c.setAttribute("cx", px.toFixed(1));
-    c.setAttribute("cy", py.toFixed(1));
-    c.setAttribute("r", "4");
-    c.setAttribute("fill", "rgba(246,194,28,0.45)");
-    s6Puffs.appendChild(c);
-    c.animate?.(
-      [{ r: "4px", opacity: 0.65, transform: "scale(0.8)" }, { r: "11px", opacity: 0, transform: "scale(2.1)" }],
-      { duration: 480, easing: "ease-out", fill: "forwards" }
-    );
-    setTimeout(() => c.remove(), 500);
-  }
-
-  function driveS6RooAlongRoute(dur = 1280, onDone) {
-    if (s6DriveRaf) { cancelAnimationFrame(s6DriveRaf); s6DriveRaf = null; }
-    const len = s6Route.getTotalLength?.() || 1;
-    const start = performance.now();
-    let prevD = 0;
-    let lastPuffAt = 0;
-    s6CurAng = 0;
-
-    function tick(now) {
-      const u = Math.min(1, (now - start) / dur);
-      // Ultra-smooth sinusoidal S-curve ease (zero sudden jerk at start or stop!)
-      const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-      const d = e * len;
-      const deltaD = Math.max(0, d - prevD);
-      prevD = d;
-
-      const pt = s6Route.getPointAtLength(d);
-      const ahead = s6Route.getPointAtLength(Math.min(len, d + 14));
-      const behind = s6Route.getPointAtLength(Math.max(0, d - 10));
-      const targetAng = Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * (180 / Math.PI);
-      const prevAng = s6CurAng;
-      s6CurAng = lerpAngleDeg(s6CurAng, targetAng, 0.22);
-      const turnRate = s6CurAng - prevAng;
-
-      // Differential drive rolling rubber treads (outer wheels roll slightly faster in curves!)
-      s6TreadOffL += deltaD * 0.95 + turnRate * 0.45;
-      s6TreadOffR += deltaD * 0.95 - turnRate * 0.45;
-      s6TreadsL.forEach((el) => el.setAttribute("stroke-dashoffset", s6TreadOffL.toFixed(2)));
-      s6TreadsR.forEach((el) => el.setAttribute("stroke-dashoffset", s6TreadOffR.toFixed(2)));
-
-      s6TopRoo.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${s6CurAng.toFixed(1)})`);
-
-      if (u > 0.06 && u < 0.88 && now - lastPuffAt > 110) {
-        lastPuffAt = now;
-        spawnS6Puff(pt.x, pt.y, s6CurAng);
-      }
-
-      if (u < 1) {
-        s6DriveRaf = requestAnimationFrame(tick);
-      } else {
-        // Settle cleanly straight into the station bay
-        const endPt = s6Route.getPointAtLength(len);
-        s6TopRoo.setAttribute("transform", `translate(${endPt.x.toFixed(1)}, ${endPt.y.toFixed(1)}) rotate(0)`);
-        s6DriveRaf = null;
-        onDone?.();
-      }
+  function resetSlide6a(preCompleted = false) {
+    if (preCompleted) {
+      setAct1FactoryMode("office_p1");
+    } else {
+      // Officer arrives at Manager's desk with his briefcase ("I have the solution.")
+      setAct1FactoryMode("officeIntro", { bubbleText: "I have the solution." });
     }
-    s6DriveRaf = requestAnimationFrame(tick);
+    hudLogoFace.set("happy");
+  }
+  function triggerSlide6aReveal() {
+    interacted = true;
+    // Camera glides smoothly into Top-Down Desk View & slides Paper 1 (TTE) onto the walnut desk!
+    setAct1FactoryMode("office_p1");
+    hudLogoFace.set("proud");
   }
 
-  function setS6PadHighlight(winIdx) {
-    [0, 1, 2].forEach((i) => {
-      const g = document.getElementById(`s6-pad-${i}`);
-      const r = g?.querySelector("rect");
-      const t = g?.querySelector("text");
-      if (!r || !t) return;
-      const win = i === winIdx;
-      r.setAttribute("fill", win ? "#f6c21c" : "#141925");
-      r.setAttribute("stroke", win ? "#ffffff" : (i === 1 ? "#ef4444" : i === 2 ? "#10b981" : "#7c8699"));
-      t.setAttribute("fill", win ? "#090b10" : "#ffffff");
-    });
+  function resetSlide6b() {
+    interacted = true;
+    setAct1FactoryMode("office_p2");
+    hudLogoFace.set("worried");
+  }
+  function triggerSlide6bReveal() {
+    interacted = true;
+    setAct1FactoryMode("office_p2");
   }
 
-  function resetSlide6(preCompleted = false) {
-    if (s6DriveRaf) { cancelAnimationFrame(s6DriveRaf); s6DriveRaf = null; }
-    if (s6Puffs) s6Puffs.innerHTML = "";
+  function resetSlide6c(preCompleted = false) {
     s6JudgeIdx = null;
     s6Planned = false;
-    s6El.classList.remove("planned");
     s6Cards.forEach((c) => c.classList.remove("judge-pick", "planner-win"));
-    s6Route.setAttribute("d", S6_DATA[1].route);
-    s6Route.setAttribute("stroke", "transparent");
-    s6TopRoo.setAttribute("transform", "translate(128, 160) rotate(0)");
-    setS6PadHighlight(-1);
-    s6Verdict.innerHTML = `Pick a station (<b>1–3</b>), then let the <b>Planner</b> decide.`;
+    act1Factory3D.setPaperState("p3", { judgeIdx: null, planned: false });
+    setAct1FactoryMode("office_p3");
     hudLogoFace.set("happy");
     if (preCompleted) { judgePickStation(0); runSystemAPlanner(); }
   }
@@ -615,304 +417,422 @@
   function judgePickStation(idx) {
     s6JudgeIdx = idx;
     s6Planned = false;
-    s6El.classList.remove("planned");
     s6Cards.forEach((c, i) => {
       c.classList.toggle("judge-pick", i === idx);
       c.classList.remove("planner-win");
     });
-    const d = S6_DATA[idx];
-    s6Route.setAttribute("d", d.route);
-    s6Route.setAttribute("stroke", "#7c8699");
-    setS6PadHighlight(-1);
-    // Drive top-down Roo smoothly along the judge's chosen lane so they see the path!
-    driveS6RooAlongRoute(820);
-    s6Verdict.innerHTML = idx === 1
-      ? `Judge picked <b>Station 2</b> — now press to check the Planner!`
-      : `Judge picked <b>${d.name}</b> — delaying Station 2 risks <b>1,260/min</b> loss.`;
+    act1Factory3D.setPaperState("p3", { judgeIdx: idx, planned: false });
   }
 
   function runSystemAPlanner() {
     s6Planned = true;
     interacted = true;
-    s6El.classList.add("planned");
-    const winIdx = 1; // Station 2 (3x bottleneck = biggest expected loss)
-    s6Cards.forEach((c, i) => c.classList.toggle("planner-win", i === winIdx));
-    s6Route.setAttribute("d", S6_DATA[winIdx].route);
-    s6Route.setAttribute("stroke", "#f6c21c");
-    setS6PadHighlight(winIdx);
-    s6Verdict.innerHTML = `<b>Planner picks Station 2 first</b> — avoids 3x bottleneck loss (1,260/min).`;
-    driveS6RooAlongRoute(920, () => {
-      if (current === 6 && s6Planned) hudLogoFace.set("proud");
-    });
+    s6Cards.forEach((c, i) => c.classList.toggle("planner-win", i === 1));
+    act1Factory3D.setPaperState("p3", { judgeIdx: s6JudgeIdx, planned: true });
+    hudLogoFace.set("proud");
   }
 
-  s6Cards.forEach((c) => c.addEventListener("click", (e) => { e.stopPropagation(); c.blur(); judgePickStation(parseInt(c.dataset.stIdx, 10)); }));
-  document.getElementById("btn-run-planner")?.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); runSystemAPlanner(); });
-
-  // ---------- Slide 7: We Tested Four Things (Video + 4 Lighting Icons) ----------
-  const s7Rows = [...document.querySelectorAll("#s7-tests-list .test-icon-row")];
-  const s7Video = document.getElementById("s7-video");
-  const s7Empty = document.getElementById("s7-video-empty");
-  const s7SrcLbl = document.getElementById("s7-video-src");
-  const s7Input = document.getElementById("s7-video-input");
-  const s7Reset = document.getElementById("s7-video-reset");
-  let s7LitIdx = 0;
-  let s7ObjUrl = null;
-
-  function setS7Lit(idx) {
-    s7LitIdx = Math.max(0, Math.min(3, idx));
-    s7Rows.forEach((r, i) => r.classList.toggle("lit", i === s7LitIdx));
+  function resetSlide6d() {
+    interacted = true;
+    setAct1FactoryMode("office_p4");
+    hudLogoFace.set("happy");
   }
-  s7Rows.forEach((r) => r.addEventListener("click", (e) => { e.stopPropagation(); r.blur(); setS7Lit(parseInt(r.dataset.testIdx, 10)); }));
+  function triggerSlide6dReveal() {
+    interacted = true;
+    setAct1FactoryMode("office_p4");
+  }
 
-  // Auto-light icon 1 -> 4 as the test video plays!
-  s7Video.addEventListener("timeupdate", () => {
-    if (!s7Video.duration || isNaN(s7Video.duration)) return;
-    const q = Math.min(3, Math.floor((s7Video.currentTime / s7Video.duration) * 4));
-    if (q !== s7LitIdx) setS7Lit(q);
+  s6Cards.forEach((c) => c.addEventListener("click", (e) => {
+    e.stopPropagation(); c.blur();
+    const idx = parseInt(c.dataset.stIdx, 10);
+    emitDeckCmd("s6_pick", idx, `Station ${idx + 1}`);
+    judgePickStation(idx);
+  }));
+  document.getElementById("btn-run-planner")?.addEventListener("click", (e) => {
+    e.stopPropagation(); e.currentTarget.blur();
+    emitDeckCmd("s6_plan", null, "Run Planner");
+    runSystemAPlanner();
   });
 
-  // Offline IndexedDB persistent video storage
-  const DB_NAME = "carkaroo_presentation_db", STORE = "media", VKEY = "test_plan_video";
+  // ---------- Slides 10–13: 3D Screening Room (4 Main Test Videos + Paired Poster Results!) ----------
+  const CINEMA_TESTS = [
+    {
+      key: "test_vid_0",
+      defaultSrc: "assets/test-1-accuracy.mp4",
+      tag: "TEST 01 · SYSTEM ACCURACY",
+      title: "Did Roo reach the intended station?",
+      sub: "15 physical delivery trips on the real track",
+      resKicker: "TEST 01 RESULT · SYSTEM ACCURACY",
+      resNum: "93.3%",
+      resHead: "14 of 15 physical delivery trips completed",
+      resNote: "1 failure traced to an IR reading error on a curve",
+    },
+    {
+      key: "test_vid_1",
+      defaultSrc: "assets/test-2-latency.mp4",
+      tag: "TEST 02 · DECISION TIME",
+      title: "How fast does the AI decide?",
+      sub: "20 logged laptop requests (request → dispatch decision)",
+      resKicker: "TEST 02 RESULT · DECISION TIME",
+      resNum: "23.76 ms",
+      resHead: "Average laptop decision time across 20 runs",
+      resNote: "Range: 0.07 ms to 43.13 ms",
+    },
+    {
+      key: "test_vid_2",
+      defaultSrc: "assets/test-3-line.mp4",
+      tag: "TEST 03 · LINE FOLLOWING",
+      title: "Does Roo hold every turn?",
+      sub: "4 track difficulty levels: straight · slight · sharp · long curve",
+      resKicker: "TEST 03 RESULT · LINE FOLLOWING",
+      resNum: "4 / 4",
+      resHead: "All four track difficulty levels passed",
+      resNote: "Straight · slight turn · sharp turn · long curve",
+    },
+    {
+      key: "test_vid_3",
+      defaultSrc: "assets/test-4-loss.mp4",
+      tag: "TEST 04 · FACTORY LOSS",
+      title: "Does it cut factory downtime loss?",
+      sub: "24 paired factory-scale simulation runs vs Classic (reorder + FIFO)",
+      resKicker: "TEST 04 RESULT · FACTORY LOSS",
+      resNum: "-87.5%",
+      resHead: "Less factory loss than Classic (reorder + FIFO)",
+      resNote: "Also 58.9% less loss than Least-TTE (Poster Table 3)",
+    },
+  ];
+
+  const cinemaVideo = document.getElementById("cinema-video");
+  const cinemaPhoto = document.getElementById("cinema-photo");
+  const csTag = document.getElementById("cs-tag");
+  const csTitle = document.getElementById("cs-title");
+  const csSub = document.getElementById("cs-sub");
+  const crKicker = document.getElementById("cr-kicker");
+  const crBigNum = document.getElementById("cr-big-num");
+  const crHeadline = document.getElementById("cr-headline");
+  const crNote = document.getElementById("cr-note");
+  const cinemaInput = document.getElementById("cinema-video-input");
+  const cinemaPlayBtn = document.getElementById("btn-cinema-play");
+  const cinemaFsBtn = document.getElementById("btn-cinema-fs");
+  const cinemaResetBtn = document.getElementById("btn-cinema-reset");
+
+  let activeCinemaIdx = 0;
+  let cinemaObjUrl = null;
+  let cinemaShowingResult = false;
+  let cinemaMediaFs = false;
+
+  function setCinemaFullscreen(forceState) {
+    const next = forceState !== undefined ? Boolean(forceState) : !cinemaMediaFs;
+    cinemaMediaFs = next;
+    cinemaOverlayEl?.classList.toggle("media-fullscreen", cinemaMediaFs);
+    if (cinemaFsBtn) cinemaFsBtn.textContent = cinemaMediaFs ? "Exit Fullscreen (M)" : "Fullscreen (M)";
+    if (cinemaVideo) cinemaVideo.controls = cinemaMediaFs && cinemaOverlayEl?.classList.contains("has-video");
+  }
+
+  const DB_NAME = "carkaroo_presentation_db", STORE = "media";
   const openDB = () => new Promise((res, rej) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => res(req.result);
     req.onerror = () => rej(req.error);
   });
-  async function saveVid(blob, name) {
+  async function saveTestMedia(key, blob, name, kind) {
     const db = await openDB();
     return new Promise((res, rej) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put({ blob, name }, VKEY);
+      tx.objectStore(STORE).put({ blob, name, kind }, key);
       tx.oncomplete = res; tx.onerror = () => rej(tx.error);
     });
   }
-  async function loadVid() {
+  async function loadTestVid(key) {
     const db = await openDB();
     return new Promise((res, rej) => {
-      const req = db.transaction(STORE, "readonly").objectStore(STORE).get(VKEY);
+      const req = db.transaction(STORE, "readonly").objectStore(STORE).get(key);
       req.onsuccess = () => res(req.result || null); req.onerror = () => rej(req.error);
     });
   }
-  async function clearVid() {
+  async function clearTestVid(key) {
     const db = await openDB();
     return new Promise((res, rej) => {
       const tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).delete(VKEY);
+      tx.objectStore(STORE).delete(key);
       tx.oncomplete = res; tx.onerror = () => rej(tx.error);
     });
   }
-  function setVidSrc(src, label, custom) {
-    if (s7ObjUrl && src !== s7ObjUrl) { URL.revokeObjectURL(s7ObjUrl); s7ObjUrl = null; }
-    s7Empty.classList.remove("show");
-    s7Video.src = src;
-    s7Video.load();
-    s7SrcLbl.textContent = `SOURCE: ${label}`;
-    s7Reset.hidden = !custom;
-  }
-  s7Video.addEventListener("error", () => s7Empty.classList.add("show"));
-  s7Video.addEventListener("loadeddata", () => s7Empty.classList.remove("show"));
-  s7Input.addEventListener("change", async () => {
-    const f = s7Input.files?.[0];
-    if (!f) return;
-    try { await saveVid(f, f.name); } catch (_) {}
-    s7ObjUrl = URL.createObjectURL(f);
-    setVidSrc(s7ObjUrl, `${f.name} (SAVED)`, true);
-    s7Input.value = "";
-  });
-  s7Reset.addEventListener("click", async () => {
-    s7Reset.blur();
-    try { await clearVid(); } catch (_) {}
-    setVidSrc("assets/test-video.mp4", "assets/test-video.mp4", false);
-  });
-  (async () => {
-    try {
-      const saved = await loadVid();
-      if (saved && saved.blob) { s7ObjUrl = URL.createObjectURL(saved.blob); setVidSrc(s7ObjUrl, `${saved.name} (SAVED)`, true); return; }
-    } catch (_) {}
-    setVidSrc("assets/test-video.mp4", "assets/test-video.mp4", false);
-  })();
 
-  // ---------- Slide 8: 4 Flipping Question -> Result Cards ----------
-  const s8Cards = [...document.querySelectorAll("#s8-cards .flip-card")];
-  function resetSlide8(preCompleted = false) {
-    s8Cards.forEach((c) => c.classList.toggle("flipped", preCompleted));
-    hudLogoFace.set("happy");
-  }
-  s8Cards.forEach((c) => c.addEventListener("click", (e) => { e.stopPropagation(); c.blur(); c.classList.toggle("flipped"); }));
+  async function mountCinemaTest(idx, showResult = false) {
+    activeCinemaIdx = Math.max(0, Math.min(3, idx));
+    const t = CINEMA_TESTS[activeCinemaIdx];
+    cinemaShowingResult = Boolean(showResult);
+    interacted = cinemaShowingResult;
+    setCinemaFullscreen(false);
 
-  // ---------- Slide 9: 5-Cart Factory Loss Race ----------
-  const s9Lanes = [...document.querySelectorAll("#s9-race-stage .race-lane")];
-  let s9Raced = false;
-  function resetSlide9(preCompleted = false) {
-    s9Raced = false;
-    s9Lanes.forEach((ln) => {
-      ln.querySelector(".race-trail").style.width = "0%";
-      ln.querySelector(".race-racer").style.left = "0%";
-    });
-    hudLogoFace.set("happy");
-    if (preCompleted) runSlide9Race();
+    if (csTag) csTag.textContent = t.tag;
+    if (csTitle) csTitle.textContent = t.title;
+    if (csSub) csSub.textContent = t.sub;
+    if (crKicker) crKicker.textContent = t.resKicker;
+    if (crBigNum) crBigNum.textContent = t.resNum;
+    if (crHeadline) crHeadline.textContent = t.resHead;
+    if (crNote) crNote.textContent = t.resNote;
+
+    cinemaOverlayEl?.classList.toggle("show-result", cinemaShowingResult);
+    cinemaOverlayEl?.classList.remove("has-video", "has-photo");
+    if (cinemaResetBtn) cinemaResetBtn.hidden = true;
+    if (cinemaPhoto) cinemaPhoto.removeAttribute("src");
+    setAct1FactoryMode("cinema");
+
+    if (cinemaObjUrl) { URL.revokeObjectURL(cinemaObjUrl); cinemaObjUrl = null; }
+    if (cinemaVideo) {
+      cinemaVideo.pause?.();
+      cinemaVideo.controls = false;
+      try {
+        const saved = await loadTestVid(t.key);
+        if (saved && saved.blob && activeCinemaIdx === idx) {
+          cinemaObjUrl = URL.createObjectURL(saved.blob);
+          const isImg = saved.kind === "image" || (saved.blob.type && saved.blob.type.startsWith("image/"));
+          if (cinemaResetBtn) cinemaResetBtn.hidden = false;
+          if (isImg && cinemaPhoto) {
+            cinemaVideo.removeAttribute("src");
+            cinemaPhoto.src = cinemaObjUrl;
+            cinemaOverlayEl?.classList.add("has-photo");
+            return;
+          }
+          cinemaVideo.src = cinemaObjUrl;
+          cinemaVideo.load();
+          if (!cinemaShowingResult) cinemaVideo.play?.().catch(() => {});
+          return;
+        }
+      } catch (_) {}
+      cinemaVideo.src = t.defaultSrc;
+      cinemaVideo.load();
+    }
   }
-  function runSlide9Race() {
-    s9Raced = true;
+
+  function revealCinemaResult() {
+    setCinemaFullscreen(false);
+    cinemaShowingResult = true;
     interacted = true;
-    s9Lanes.forEach((ln) => {
-      const pct = parseFloat(ln.dataset.pct || "0");
-      const maxPos = Math.min(89, pct); // keeps Roo cleanly inside track right edge
-      ln.querySelector(".race-trail").style.width = `${Math.max(4, maxPos)}%`;
-      ln.querySelector(".race-racer").style.left = `${maxPos}%`;
-    });
+    cinemaVideo?.pause?.();
+    cinemaOverlayEl?.classList.add("show-result");
     hudLogoFace.set("proud");
   }
 
-  // ---------- Slide 10: Native Dark SVG Shortage-Risk Chart + 0.50 / 0.29 Slider ----------
-  const s10Svg = document.getElementById("s10-risk-svg");
-  const s10Btns = [...document.querySelectorAll("#s10-thresh-switch .th-opt")];
-  const s10Callout = document.getElementById("s10-callout");
-  let s10Mode = "050";
+  async function handleCinemaUploadFile(f) {
+    if (!f) return;
+    const isImg = f.type?.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name || "");
+    const isVid = f.type?.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogg|mkv)$/i.test(f.name || "");
+    if (!isImg && !isVid) return;
+    const t = CINEMA_TESTS[activeCinemaIdx];
+    try { await saveTestMedia(t.key, f, f.name, isImg ? "image" : "video"); } catch (_) {}
+    mountCinemaTest(activeCinemaIdx, false);
+  }
 
-  function renderSlide10Risk(mode = "050") {
-    s10Mode = mode;
-    s10Btns.forEach((b) => b.classList.toggle("active", b.dataset.th === mode));
-    const padL = 50, padR = 14, padT = 40, padB = 46, W = 660, H = 286;
-    const plotW = W - padL - padR, plotH = H - padT - padB, minY = 70, maxY = 100;
-    const yOf = (v) => padT + plotH - ((v - minY) / (maxY - minY)) * plotH;
-
-    let out = "";
-    const series = [
-      { k: "acc",  lbl: "Accuracy",  col: "#f8fafc" },
-      { k: "prec", lbl: "Precision", col: "#94a3b8" },
-      { k: "rec",  lbl: "Recall",    col: "#f6c21c" },
-      { k: "f1",   lbl: "F1-Score",  col: "#10b981" },
-    ];
-    series.forEach((s, idx) => {
-      const lx = padL + idx * 148;
-      out += `<rect x="${lx}" y="6" width="13" height="13" rx="3" fill="${s.col}" />`;
-      out += `<text x="${lx + 20}" y="17" fill="#cbd5e1" font-family="JetBrains Mono" font-size="13.5" font-weight="700">${s.lbl}</text>`;
-    });
-    for (let v = 70; v <= 100; v += 10) {
-      const y = yOf(v);
-      out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" />`;
-      out += `<text x="${padL - 8}" y="${y + 5}" text-anchor="end" fill="#7c8699" font-family="JetBrains Mono" font-size="13" font-weight="700">${v}%</text>`;
+  cinemaVideo?.addEventListener("loadeddata", () => {
+    cinemaOverlayEl?.classList.add("has-video");
+    if (cinemaMediaFs) cinemaVideo.controls = true;
+    if (!cinemaShowingResult && current >= 10 && current <= 13) cinemaVideo.play?.().catch(() => {});
+  });
+  cinemaVideo?.addEventListener("error", () => cinemaOverlayEl?.classList.remove("has-video"));
+  cinemaVideo?.addEventListener("ended", () => {
+    if (current >= 10 && current <= 13 && !cinemaShowingResult) revealCinemaResult();
+  });
+  cinemaInput?.addEventListener("change", async () => {
+    await handleCinemaUploadFile(cinemaInput.files?.[0]);
+    cinemaInput.value = "";
+  });
+  cinemaOverlayEl?.addEventListener("dragover", (e) => {
+    if (current < 10 || current > 13) return;
+    e.preventDefault();
+    cinemaOverlayEl.classList.add("drag-over");
+  });
+  cinemaOverlayEl?.addEventListener("dragleave", () => cinemaOverlayEl?.classList.remove("drag-over"));
+  cinemaOverlayEl?.addEventListener("drop", async (e) => {
+    if (current < 10 || current > 13) return;
+    e.preventDefault();
+    cinemaOverlayEl.classList.remove("drag-over");
+    await handleCinemaUploadFile(e.dataTransfer?.files?.[0]);
+  });
+  cinemaOverlayEl?.addEventListener("dblclick", (e) => {
+    if (e.target.closest("button, label, input")) return;
+    if (current >= 10 && current <= 13) {
+      const next = !cinemaMediaFs;
+      emitDeckCmd("s7_fs", next, next ? "Media Fullscreen" : "Exit Fullscreen");
+      setCinemaFullscreen(next);
     }
+  });
+  cinemaPlayBtn?.addEventListener("click", (e) => {
+    e.stopPropagation(); e.currentTarget.blur();
+    if (!cinemaVideo) return;
+    if (cinemaVideo.paused) cinemaVideo.play?.().catch(() => {}); else cinemaVideo.pause?.();
+  });
+  cinemaFsBtn?.addEventListener("click", (e) => {
+    e.stopPropagation(); e.currentTarget.blur();
+    const next = !cinemaMediaFs;
+    emitDeckCmd("s7_fs", next, next ? "Media Fullscreen" : "Exit Fullscreen");
+    setCinemaFullscreen(next);
+  });
+  cinemaResetBtn?.addEventListener("click", async (e) => {
+    e.stopPropagation(); e.currentTarget.blur();
+    const t = CINEMA_TESTS[activeCinemaIdx];
+    try { await clearTestVid(t.key); } catch (_) {}
+    mountCinemaTest(activeCinemaIdx, cinemaShowingResult);
+  });
 
-    const groupW = plotW / RISK_TABLE_4.length, barW = 16, barGap = 7;
-    RISK_TABLE_4.forEach((m, gi) => {
-      const gx = padL + gi * groupW, isHi = m.key === mode;
-      if (isHi) {
-        out += `<rect x="${(gx + 2).toFixed(1)}" y="${padT - 8}" width="${(groupW - 4).toFixed(1)}" height="${plotH + 41}" rx="10" fill="rgba(246,194,28,0.12)" stroke="#f6c21c" stroke-width="2.2" />`;
-      }
-      const totalBarsW = barW * 4 + barGap * 3;
-      const sx = gx + (groupW - totalBarsW) / 2;
-      series.forEach((s, si) => {
-        const val = m[s.k], bx = sx + si * (barW + barGap), by = yOf(val);
-        out += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW}" height="${Math.max(2, padT + plotH - by).toFixed(1)}" rx="3" fill="${s.col}" opacity="${isHi || !m.key ? 1 : 0.42}" />`;
-        if (isHi) {
-          out += `<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 6).toFixed(1)}" text-anchor="middle" fill="${s.col}" stroke="#0b0e16" stroke-width="4" paint-order="stroke" font-family="JetBrains Mono" font-size="10.5" font-weight="800">${val.toFixed(1)}</text>`;
-        }
-      });
-      out += `<text x="${(gx + groupW / 2).toFixed(1)}" y="${padT + plotH + 22}" text-anchor="middle" fill="${isHi ? "#f6c21c" : "#cbd5e1"}" font-family="Barlow Condensed" font-style="italic" font-weight="800" font-size="17">${m.name}</text>`;
-    });
-    s10Svg.innerHTML = out;
+  // ---------- Slides 14–15: 3D Analysis Board Room (Worker Draws Graphs + Writes Explanation!) ----------
+  const boardThreshBtns = [...document.querySelectorAll("#board-thresh-dock .pp-btn")];
+  let boardThreshMode = "050";
 
-    s10Callout.innerHTML = mode === "050"
-      ? `<span>Recall<b>90.4%</b> <small>shortages caught</small></span><span>Precision<b>89.3%</b></span><span>Accuracy<b>90.9%</b></span>`
-      : `<span>Recall<b>96.3%</b> <small>shortages caught</small></span><span>Precision<b class="warn">78.5%</b> <small>more false alarms</small></span><span>Accuracy<b>86.7%</b></span>`;
+  function resetBoardLoss(preCompleted = false) {
+    setAct1FactoryMode("board_loss");
+    act1Factory3D.setBoardState({ topic: "loss", explain: preCompleted, instant: preCompleted });
+    hudLogoFace.set(preCompleted ? "proud" : "happy");
   }
-  s10Btns.forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); b.blur(); renderSlide10Risk(b.dataset.th); interacted = true; }));
-
-  // ---------- Slide 11: 14/15 IR Failure Track Replay ----------
-  const s11El = document.getElementById("slide-11");
-  const s11Path = document.getElementById("s11-fail-path");
-  const s11DevMark = document.getElementById("s11-deviation-mark");
-  const s11Roo = document.getElementById("s11-top-roo");
-  const s11Alert = document.getElementById("s11-alert-pill");
-  const s11Dots = document.getElementById("s11-trip-dots");
-  const s11Treads = [...document.querySelectorAll(".s11-tread")];
-  let s11Raf = null;
-
-  for (let i = 1; i <= 15; i++) {
-    const d = document.createElement("div");
-    d.className = "trip-dot" + (i === 15 ? " fail" : "");
-    d.textContent = i === 15 ? "X" : String(i);
-    s11Dots.appendChild(d);
-  }
-
-  function resetSlide11(preCompleted = false) {
-    if (s11Raf) { cancelAnimationFrame(s11Raf); s11Raf = null; }
-    interacted = false;
-    s11El.classList.remove("failed");
-    s11DevMark.setAttribute("opacity", "0");
-    s11Alert.textContent = "TRIP #15 · RUNNING";
-    s11Roo.setAttribute("transform", "translate(86, 246) rotate(0)");
-    hudLogoFace.set("happy");
-    if (preCompleted) playSlide11Failure();
-  }
-
-  function playSlide11Failure() {
-    if (s11Raf) cancelAnimationFrame(s11Raf);
+  function triggerBoardLossExplain() {
     interacted = true;
-    s11El.classList.remove("failed");
-    s11DevMark.setAttribute("opacity", "0");
-    s11Alert.textContent = "TRIP #15 · RUNNING";
-    const len = s11Path.getTotalLength?.() || 1;
-    const start = performance.now();
-    const dur = 1650;
-    let curAng = 0, prevD = 0, off = 0;
-
-    function tick(now) {
-      const u = Math.min(1, (now - start) / dur);
-      const e = easeOutCubic(u);
-      const d = e * len;
-      off += Math.max(0, d - prevD) * 1.1;
-      prevD = d;
-      s11Treads.forEach((el) => el.setAttribute("stroke-dashoffset", off.toFixed(1)));
-
-      const pt = s11Path.getPointAtLength(d);
-      const ahead = s11Path.getPointAtLength(Math.min(len, d + 12));
-      const behind = s11Path.getPointAtLength(Math.max(0, d - 10));
-      const targetAng = Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * (180 / Math.PI);
-      curAng = lerpAngleDeg(curAng, targetAng, 0.22);
-      s11Roo.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${curAng.toFixed(1)})`);
-
-      if (u >= 0.56 && !s11El.classList.contains("failed")) {
-        s11El.classList.add("failed");
-        s11DevMark.setAttribute("opacity", "1");
-        s11Alert.textContent = "ALERT · RESTART REQUIRED";
-        hudLogoFace.set("shocked");
-      }
-      if (u < 1) s11Raf = requestAnimationFrame(tick);
-      else s11Raf = null;
-    }
-    s11Raf = requestAnimationFrame(tick);
+    act1Factory3D.setBoardState({ topic: "loss", explain: true });
+    hudLogoFace.set("proud");
   }
-  document.getElementById("btn-s11-replay")?.addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.blur(); playSlide11Failure(); });
 
-  // ---------- Slide 12: Upgraded Roo v2.0 Configurator ----------
-  const UPG_KEYS = ["fleet", "cam", "steer", "batt", "radar", "metal"];
+  function resetBoardForecast(preCompleted = false) {
+    boardThreshMode = preCompleted ? "029" : "050";
+    boardThreshBtns.forEach((b) => b.classList.toggle("planner-win", b.dataset.bth === boardThreshMode));
+    setAct1FactoryMode("board_forecast");
+    act1Factory3D.setBoardState({ topic: "forecast", explain: preCompleted, thresh: boardThreshMode, instant: preCompleted });
+    hudLogoFace.set("happy");
+  }
+  function setBoardForecastThresh(nextMode) {
+    boardThreshMode = nextMode;
+    interacted = true;
+    boardThreshBtns.forEach((b) => b.classList.toggle("planner-win", b.dataset.bth === boardThreshMode));
+    act1Factory3D.setBoardState({ topic: "forecast", explain: true, thresh: boardThreshMode });
+    hudLogoFace.set("proud");
+  }
+  boardThreshBtns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation(); b.blur();
+    emitDeckCmd("s10_thresh", b.dataset.bth, `Threshold ${b.dataset.bth}`);
+    setBoardForecastThresh(b.dataset.bth);
+  }));
+
+  function lerpAngleDeg(a, b, t) {
+    let diff = ((b - a + 540) % 360) - 180;
+    return a + diff * t;
+  }
+
+  // ---------- Slide 16: Analysis Board 3 — Trip #15 Physical Limit (Car Falling Off Curve ON Whiteboard!) ----------
+  let s16Failed = false;
+  function resetBoardLimit(preCompleted = false) {
+    s16Failed = Boolean(preCompleted);
+    interacted = s16Failed;
+    setAct1FactoryMode("board_limit", { instant: preCompleted });
+    hudLogoFace.set(preCompleted ? "shocked" : "happy");
+  }
+  function triggerBoardLimitReplay() {
+    interacted = true;
+    s16Failed = true;
+    act1Factory3D.replayBoardLimit();
+    hudLogoFace.set("shocked");
+  }
+  document.getElementById("btn-board-limit-replay")?.addEventListener("click", (e) => {
+    e.stopPropagation(); e.currentTarget.blur();
+    emitDeckCmd("s11_replay", null, "Replay Trip #15");
+    triggerBoardLimitReplay();
+  });
+
+  // ---------- Slide 17: Full-Circle Conclusion (Manager Celebrating in Saved Factory!) ----------
+  function resetSlide17() {
+    interacted = true;
+    setAct1FactoryMode("conclusion", { bubbleText: "THAT'S MY FACTORY!" });
+    act1Factory3D.triggerWave();
+    hudLogoFace.set("proud");
+  }
+
+  // ---------- Slide 18: Recommendation 1 — Multi-AGV Fleet Inside the Factory! ----------
+  function resetSlide18() {
+    interacted = true;
+    setAct1FactoryMode("fleet");
+    hudLogoFace.set("happy");
+  }
+
+  // ---------- Slide 19: Recommendation 2 — Main Roo v2.0 Hardware Upgrades Inside the Factory! ----------
+  const UPG_KEYS = ["cam", "steer", "batt", "radar", "metal"];
   const s12Btns = [...document.querySelectorAll("#s12-rail .upg-item")];
   const v2CountLbl = document.getElementById("v2-count-lbl");
   const v2BarFill = document.getElementById("v2-bar-fill");
   const v2Set = new Set();
 
-  function refreshSlide12() {
+  function refreshSlide19() {
     s12Btns.forEach((b) => {
       const on = v2Set.has(b.dataset.upg);
       b.classList.toggle("on", on);
-      b.querySelector(".upg-s").textContent = on ? "ACTIVE" : "OFF";
+      const sEl = b.querySelector(".upg-s");
+      if (sEl) sEl.textContent = on ? "ACTIVE" : "OFF";
     });
-    v2CountLbl.textContent = `${v2Set.size} / 6 UPGRADES`;
-    v2BarFill.style.width = `${(v2Set.size / 6) * 100}%`;
-    s12Stage3D.setUpgrades(v2Set);
-    if (v2Set.size === 6) hudLogoFace.set("proud");
+    if (v2CountLbl) v2CountLbl.textContent = `${v2Set.size} / 5 UPGRADES`;
+    if (v2BarFill) v2BarFill.style.width = `${(v2Set.size / 5) * 100}%`;
+    act1Factory3D.setV2Upgrades(v2Set);
+    if (v2Set.size === 5) hudLogoFace.set("proud");
     else hudLogoFace.set("happy");
+  }
+  function resetSlide19(preCompleted = false) {
+    v2Set.clear();
+    if (preCompleted) UPG_KEYS.forEach((k) => v2Set.add(k));
+    setAct1FactoryMode("upgradeCar");
+    refreshSlide19();
   }
   function toggleV2(key) {
     if (v2Set.has(key)) v2Set.delete(key); else v2Set.add(key);
-    refreshSlide12();
+    refreshSlide19();
   }
-  s12Btns.forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); b.blur(); toggleV2(b.dataset.upg); }));
+  s12Btns.forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation(); b.blur();
+    emitDeckCmd("s12_toggle", b.dataset.upg, `Upgrade ${b.dataset.upg}`);
+    toggleV2(b.dataset.upg);
+  }));
+
+  // ---------- Slide 20: 3-Beat Grand Finale (0: Drift Out -> 1: Forward Sprint Chase -> 2: Real-Photo Arrest Drop!) ----------
+  const s20El = document.getElementById("slide-20");
+  let s20Step = 0; // 0 = finaleDrift, 1 = finaleChase, 2 = finaleArrested
+
+  function setSlide20Step(step, { instant = false } = {}) {
+    s20Step = Math.max(0, Math.min(2, step));
+    interacted = s20Step >= 2;
+    s20El?.classList.toggle("dropped", s20Step === 2);
+    if (s20Step === 0) {
+      setAct1FactoryMode("finaleDrift", { instant, bubbleText: "FREEDOM!!" });
+      hudLogoFace.set("happy");
+    } else if (s20Step === 1) {
+      setAct1FactoryMode("finaleChase", { instant, bubbleText: "HEY!! STOP THAT CAR!!" });
+      hudLogoFace.set("shocked");
+    } else {
+      setAct1FactoryMode("finaleArrested", { instant });
+      hudLogoFace.set("proud");
+    }
+  }
+  function playSlide20Sequence() {
+    clearTimers();
+    setSlide20Step(0);
+    // One continuous auto-playing finale: Drift out ("FREEDOM!!") -> Instant Forward Sprint Chase -> Arrest Photo Slam!
+    timeoutIds.push(setTimeout(() => {
+      if (current !== 20 || s20Step !== 0) return;
+      setSlide20Step(1);
+      scheduleRemoteSync();
+      timeoutIds.push(setTimeout(() => {
+        if (current !== 20 || s20Step !== 1) return;
+        setSlide20Step(2);
+        scheduleRemoteSync();
+      }, 2750));
+    }, 2400));
+  }
+  function resetSlide20(preCompleted = false) {
+    if (preCompleted) setSlide20Step(2, { instant: true });
+    else playSlide20Sequence();
+  }
+  function advanceSlide20() {
+    if (s20Step < 2) {
+      clearTimers();
+      setSlide20Step(2);
+    }
+  }
 
   // ---------- Backup Modal (Press B Anytime) + Native 20-Run Decision Time Chart ----------
   const backupModal = document.getElementById("backup-modal");
@@ -928,9 +848,21 @@
     backupModal.classList.toggle("open", open);
     backupModal.setAttribute("aria-hidden", String(!open));
   }
-  bkTabs.forEach((t) => t.addEventListener("click", () => setBackupTab(parseInt(t.dataset.bk, 10))));
-  document.getElementById("bk-close")?.addEventListener("click", () => toggleBackup(false));
-  backupModal?.addEventListener("click", (e) => { if (e.target === backupModal) toggleBackup(false); });
+  bkTabs.forEach((t) => t.addEventListener("click", () => {
+    const idx = parseInt(t.dataset.bk, 10);
+    emitDeckCmd("backupTab", idx, `Backup Tab ${idx + 1}`);
+    setBackupTab(idx);
+  }));
+  document.getElementById("bk-close")?.addEventListener("click", () => {
+    emitDeckCmd("backup", false, "Close Backup");
+    toggleBackup(false);
+  });
+  backupModal?.addEventListener("click", (e) => {
+    if (e.target === backupModal) {
+      emitDeckCmd("backup", false, "Close Backup");
+      toggleBackup(false);
+    }
+  });
 
   function renderBackupLatencyChart() {
     const svg = document.getElementById("bk-latency-svg");
@@ -1082,59 +1014,78 @@
     if (num === 3) { resetSlide3(); if (preCompleted) triggerSlide3Drop(); }
     if (num === 4) { resetSlide4(); if (preCompleted) triggerSlide4Drive(); }
     if (num === 5) { resetSlide5(preCompleted); }
-    if (num === 6) { resetSlide6(preCompleted); }
-    if (num === 7) { setS7Lit(preCompleted ? 3 : 0); hudLogoFace.set("happy"); }
-    if (num === 8) { resetSlide8(preCompleted); }
-    if (num === 9) { resetSlide9(preCompleted); }
-    if (num === 10) { renderSlide10Risk(preCompleted ? "029" : "050"); hudLogoFace.set("happy"); }
-    if (num === 11) { resetSlide11(preCompleted); }
-    if (num === 12) { refreshSlide12(); hudLogoFace.set("happy"); }
-    if (num === 13) { hudLogoFace.set("proud"); }
+    if (num === 6) { resetSlide6a(preCompleted); }
+    if (num === 7) { resetSlide6b(preCompleted); }
+    if (num === 8) { resetSlide6c(preCompleted); }
+    if (num === 9) { resetSlide6d(preCompleted); }
+    if (num >= 10 && num <= 13) { mountCinemaTest(num - 10, preCompleted); }
+    if (num === 14) { resetBoardLoss(preCompleted); }
+    if (num === 15) { resetBoardForecast(preCompleted); }
+    if (num === 16) { resetBoardLimit(preCompleted); }
+    if (num === 17) { resetSlide17(); }
+    if (num === 18) { resetSlide18(); }
+    if (num === 19) { resetSlide19(preCompleted); }
+    if (num === 20) { resetSlide20(preCompleted); }
   }
 
   function commitSlide(target, preCompleted = false) {
     clearTimers();
-    if (current === 7 && target !== 7) s7Video.pause?.();
+    if (current >= 10 && current <= 13 && (target < 10 || target > 13)) cinemaVideo?.pause?.();
     slideEls.forEach((s, i) => s.classList.toggle("active", i === target - 1));
     current = target;
-    s5Stage3D.setActiveSlide(target === 5);
-    s12Stage3D.setActiveSlide(target === 12);
+    // ONE unified continuous 3D Factory World across ALL 20 Slides (Single WebGL Context!)
+    const inFactoryWorld = target >= 1 && target <= 20;
+    act1FactoryStageEl?.classList.toggle("factory-live", inFactoryWorld);
+    act1Factory3D.setActiveSlide(inFactoryWorld);
     updateChrome();
     if (target === 1) playSlide1Intro();
     else resetSlideState(target, preCompleted);
+  }
+
+  // Cinematic Room-to-Room 3D Zoom-Out -> Zoom-In Transitions!
+  function playRoomTransition(zoomOutMode, targetSlide, { shutdownFirst = false } = {}) {
+    clearTimers();
+    busy = true;
+    const finish = () => {
+      clearTimers();
+      skipFn = null;
+      busy = false;
+      commitSlide(targetSlide, false);
+    };
+    skipFn = finish;
+
+    if (shutdownFirst) {
+      // Screen powers off -> Manager & Officer stand up -> Zoom Out -> Enter Analysis Board Room!
+      cinemaVideo?.pause?.();
+      setAct1FactoryMode("cinemaOff");
+      timeoutIds.push(setTimeout(() => {
+        setAct1FactoryMode(zoomOutMode);
+        timeoutIds.push(setTimeout(finish, 760));
+      }, 480));
+    } else {
+      // Manager stands up at desk -> Zoom Out -> Enter Screening Room!
+      setAct1FactoryMode(zoomOutMode);
+      timeoutIds.push(setTimeout(finish, 760));
+    }
   }
 
   function navigateTo(target, { preCompleted = false, force = false } = {}) {
     if (busy && !force) return;
     if (target < 1 || target > BUILT_SLIDES || target === current) return;
 
-    const curAct = parseInt(slideEls[current - 1].dataset.act, 10);
-    const nextAct = parseInt(slideEls[target - 1].dataset.act, 10);
-    const nextActName = slideEls[target - 1].dataset.actName || "";
-
-    // Unique Finale Finish-Line Cutscene when entering Slide 13 (The End.)
-    if (target === 13 && current < 13) {
-      playActTrackDrive(target, 3, 4, `FINAL LAP &middot; <span>MISSION COMPLETE</span>`, { isFinale: true });
+    // Office (Slide 9) -> Screening Room (Slide 10): Manager stands up -> Zoom Out -> Zoom In!
+    if (current === 9 && target === 10) {
+      playRoomTransition("cinemaZoomOut", 10);
+      return;
+    }
+    // Screening Room (Slide 13) -> Analysis Board Room (Slide 14): Screen shuts down -> Stand up -> Zoom Out -> Enter Board Room!
+    if (current === 13 && target === 14) {
+      playRoomTransition("boardZoomOut", 14, { shutdownFirst: true });
       return;
     }
 
-    if (nextAct > curAct) {
-      playActTrackDrive(target, curAct, nextAct, `ACT ${nextAct} &middot; <span>${nextActName}</span>`);
-      return;
-    }
-
-    if (typeof document.startViewTransition === "function") {
-      try {
-        const vt = document.startViewTransition(() => commitSlide(target, preCompleted));
-        vt.ready?.catch(() => {});
-        vt.finished?.catch(() => {});
-        vt.updateCallbackDone?.catch(() => {});
-      } catch (_) {
-        commitSlide(target, preCompleted);
-      }
-    } else {
-      commitSlide(target, preCompleted);
-    }
+    // Continuous 3D Factory World spans ALL 20 slides — commit directly so WebGL camera flies smoothly!
+    commitSlide(target, preCompleted);
   }
 
   function advance() {
@@ -1149,23 +1100,23 @@
       const next = CUTAWAY_PARTS.findIndex((_, i) => !s5Counted.has(i));
       if (next !== -1) { extractPartFromRoo(next); return; }
     }
-    if (current === 6 && !s6Planned) {
+    if (current === 6 && !interacted) { triggerSlide6aReveal(); return; }
+    if (current === 7 && !interacted) { triggerSlide6bReveal(); return; }
+    if (current === 8 && !s6Planned) {
       if (s6JudgeIdx === null) { judgePickStation(0); return; }
       runSystemAPlanner();
       return;
     }
-    if (current === 7 && s7LitIdx < 3) { setS7Lit(s7LitIdx + 1); return; }
-    if (current === 8) {
-      const nextCard = s8Cards.find((c) => !c.classList.contains("flipped"));
-      if (nextCard) { nextCard.classList.add("flipped"); return; }
-    }
-    if (current === 9 && !s9Raced) { runSlide9Race(); return; }
-    if (current === 10 && s10Mode === "050") { renderSlide10Risk("029"); return; }
-    if (current === 11 && !interacted) { playSlide11Failure(); return; }
-    if (current === 12) {
+    if (current === 9 && !interacted) { triggerSlide6dReveal(); return; }
+    if (current >= 10 && current <= 13 && !cinemaShowingResult) { revealCinemaResult(); return; }
+    if (current === 14 && !interacted) { triggerBoardLossExplain(); return; }
+    if (current === 15 && !interacted) { setBoardForecastThresh("029"); return; }
+    if (current === 16 && !interacted) { triggerBoardLimitReplay(); return; }
+    if (current === 19) {
       const nextUpg = UPG_KEYS.find((k) => !v2Set.has(k));
       if (nextUpg) { toggleV2(nextUpg); return; }
     }
+    if (current === 20 && s20Step < 2) { advanceSlide20(); return; }
 
     if (current < BUILT_SLIDES) navigateTo(current + 1);
   }
@@ -1179,20 +1130,18 @@
     if (current === 5 && s5Opened) {
       if (s5ActiveIdx > 0) { extractPartFromRoo(s5ActiveIdx - 1); return; }
       if (s5ActiveIdx === 0) {
-        s5ActiveIdx = -1; s5El.classList.remove("has-part"); s5Stage3D.setActivePart(-1); clearS5Trace(); return;
+        s5ActiveIdx = -1; s5El.classList.remove("has-part"); act1Factory3D.setCarBuildState({ opened: true, activePart: -1 }); clearS5Trace(); return;
       }
       resetSlide5(false);
       return;
     }
-    if (current === 6 && s6Planned) { resetSlide6(false); return; }
-    if (current === 7 && s7LitIdx > 0) { setS7Lit(s7LitIdx - 1); return; }
-    if (current === 8) {
-      const flipped = s8Cards.filter((c) => c.classList.contains("flipped"));
-      if (flipped.length) { flipped[flipped.length - 1].classList.remove("flipped"); return; }
-    }
-    if (current === 9 && s9Raced) { resetSlide9(false); return; }
-    if (current === 10 && s10Mode === "029") { renderSlide10Risk("050"); return; }
-    if (current === 11 && interacted) { resetSlide11(false); return; }
+    if (current === 6 && interacted) { resetSlide6a(false); interacted = false; return; }
+    if (current === 8 && s6Planned) { resetSlide6c(false); return; }
+    if (current >= 10 && current <= 13 && cinemaShowingResult) { mountCinemaTest(current - 10, false); return; }
+    if (current === 14 && interacted) { resetBoardLoss(false); interacted = false; return; }
+    if (current === 15 && interacted) { resetBoardForecast(false); interacted = false; return; }
+    if (current === 16 && interacted) { resetBoardLimit(false); return; }
+    if (current === 20 && s20Step > 0) { clearTimers(); playSlide20Sequence(); return; }
     if (current > 1) navigateTo(current - 1, { preCompleted: true });
   }
 
@@ -1221,19 +1170,34 @@
   });
 
   // ---------- Controls & Clicker Keys ----------
-  document.getElementById("btn-launch")?.addEventListener("click", (e) => { e.currentTarget.blur(); advance(); });
-  document.getElementById("btn-home")?.addEventListener("click", (e) => { e.currentTarget.blur(); navigateTo(1); });
+  document.getElementById("btn-launch")?.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    emitDeckCmd("advance", null, "Launch Race");
+    advance();
+  });
+  document.getElementById("btn-home")?.addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    emitDeckCmd("home", null, "Slide 1");
+    navigateTo(1);
+  });
 
   document.getElementById("deck")?.addEventListener("click", (e) => {
     if (e.target.closest("button, label, input, video, .roo3d-body, .roo-logo")) return;
-    if (skipFn) { skipFn(); return; }
-    if (current >= 2 && current <= 4 && !interacted) advance();
+    if (skipFn) { emitDeckCmd("skip", null, "Skip"); skipFn(); return; }
+    if (((current >= 2 && current <= 4) || current === 6 || current === 7 || current === 9) && !interacted) {
+      emitDeckCmd("advance", null, "Next");
+      advance();
+    }
   });
 
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
 
     if (e.key === "Escape") {
+      if (cinemaMediaFs) {
+        setCinemaFullscreen(false);
+        return;
+      }
       if (notesDrawer.classList.contains("open")) {
         notesDrawer.classList.remove("open");
         notesDrawer.setAttribute("aria-hidden", "true");
@@ -1244,20 +1208,36 @@
       return;
     }
 
-    if (skipFn) { e.preventDefault(); skipFn(); return; }
+    if (skipFn) { e.preventDefault(); emitDeckCmd("skip", null, "Skip"); skipFn(); return; }
 
-    // Pairing QR Modal [Q] & Close [X] (never depends on Escape!)
+    // Pairing QR Modal [Q] & Close [X] (local to this laptop)
     if (k === "q") { e.preventDefault(); togglePairModal(); return; }
     if (pairModal?.classList.contains("open")) {
       if (k === "x") { e.preventDefault(); togglePairModal(false); return; }
       return;
     }
 
+    // Laptop Laser Pointer toggle [L] (broadcasts red laser ring to other connected laptops)
+    if (k === "l") { e.preventDefault(); toggleLaptopLaser(); return; }
+
     // Backup Deck toggle [B] & Close [X] (never depends on Escape!)
-    if (k === "b") { e.preventDefault(); toggleBackup(); return; }
+    if (k === "b") {
+      e.preventDefault();
+      const nextOpen = !backupModal.classList.contains("open");
+      emitDeckCmd("backup", nextOpen, nextOpen ? "Open Backup" : "Close Backup");
+      toggleBackup(nextOpen);
+      return;
+    }
     if (backupModal.classList.contains("open")) {
-      if (k === "x") { e.preventDefault(); toggleBackup(false); return; }
-      if (/^[1-3]$/.test(e.key)) { e.preventDefault(); setBackupTab(parseInt(e.key, 10) - 1); return; }
+      if (k === "x") { e.preventDefault(); emitDeckCmd("backup", false, "Close Backup"); toggleBackup(false); return; }
+      if (/^[1-3]$/.test(e.key)) {
+        e.preventDefault();
+        const idx = parseInt(e.key, 10) - 1;
+        activeBackupTab = idx;
+        emitDeckCmd("backupTab", idx, `Backup Tab ${idx + 1}`);
+        setBackupTab(idx);
+        return;
+      }
       return;
     }
 
@@ -1266,44 +1246,84 @@
 
     // Slide-specific interactive hotkeys
     if (current === 5) {
-      if (/^[1-6]$/.test(e.key)) { e.preventDefault(); extractPartFromRoo(parseInt(e.key, 10) - 1); return; }
-      if (k === "a") { e.preventDefault(); openRooShell(); CUTAWAY_PARTS.forEach((_, i) => s5Counted.add(i)); extractPartFromRoo(5); return; }
-    }
-    if (current === 6) {
-      if (/^[1-3]$/.test(e.key)) { e.preventDefault(); judgePickStation(parseInt(e.key, 10) - 1); return; }
-      if (k === "p") { e.preventDefault(); runSystemAPlanner(); return; }
-    }
-    if (current === 7) {
-      if (/^[1-4]$/.test(e.key)) { e.preventDefault(); setS7Lit(parseInt(e.key, 10) - 1); return; }
-      if (k === "v") { e.preventDefault(); if (s7Video.paused) s7Video.play?.().catch(() => {}); else s7Video.pause?.(); return; }
-      if (k === "u") { e.preventDefault(); s7Input.click(); return; }
-    }
-    if (current === 8 && /^[1-4]$/.test(e.key)) {
-      e.preventDefault(); s8Cards[parseInt(e.key, 10) - 1]?.classList.toggle("flipped"); return;
-    }
-    if (current === 10 && k === "t") {
-      e.preventDefault(); renderSlide10Risk(s10Mode === "050" ? "029" : "050"); return;
-    }
-    if (current === 11 && k === "r") {
-      e.preventDefault(); playSlide11Failure(); return;
-    }
-    if (current === 12) {
-      if (/^[1-6]$/.test(e.key)) { e.preventDefault(); toggleV2(UPG_KEYS[parseInt(e.key, 10) - 1]); return; }
+      if (/^[1-6]$/.test(e.key)) {
+        e.preventDefault();
+        const idx = parseInt(e.key, 10) - 1;
+        emitDeckCmd("s5_part", idx, CUTAWAY_PARTS[idx]?.name || `Part ${idx + 1}`);
+        extractPartFromRoo(idx);
+        return;
+      }
       if (k === "a") {
         e.preventDefault();
-        if (v2Set.size === 6) v2Set.clear(); else UPG_KEYS.forEach((u) => v2Set.add(u));
-        refreshSlide12();
+        emitDeckCmd("s5_all", null, "Extract All 6");
+        openRooShell(); CUTAWAY_PARTS.forEach((_, i) => s5Counted.add(i)); extractPartFromRoo(5);
+        return;
+      }
+    }
+    if (current === 8) {
+      if (/^[1-3]$/.test(e.key)) {
+        e.preventDefault();
+        const idx = parseInt(e.key, 10) - 1;
+        emitDeckCmd("s6_pick", idx, `Station ${idx + 1}`);
+        judgePickStation(idx);
+        return;
+      }
+      if (k === "p") { e.preventDefault(); emitDeckCmd("s6_plan", null, "Run Planner"); runSystemAPlanner(); return; }
+    }
+    if (current >= 10 && current <= 13) {
+      if (k === "v") {
+        e.preventDefault();
+        emitDeckCmd("s7_video", null, cinemaVideo?.paused ? "Play Video" : "Pause Video");
+        if (cinemaVideo?.paused) cinemaVideo.play?.().catch(() => {}); else cinemaVideo?.pause?.();
+        return;
+      }
+      if (k === "m") {
+        e.preventDefault();
+        const next = !cinemaMediaFs;
+        emitDeckCmd("s7_fs", next, next ? "Media Fullscreen" : "Exit Fullscreen");
+        setCinemaFullscreen(next);
+        return;
+      }
+      if (k === "u") { e.preventDefault(); cinemaInput?.click(); return; }
+    }
+    if (current === 15 && k === "t") {
+      e.preventDefault();
+      const nextMode = boardThreshMode === "050" ? "029" : "050";
+      emitDeckCmd("s10_thresh", nextMode, `Threshold ${nextMode}`);
+      setBoardForecastThresh(nextMode);
+      return;
+    }
+    if (current === 16 && k === "r") {
+      e.preventDefault();
+      emitDeckCmd("s11_replay", null, "Replay Trip #15");
+      triggerBoardLimitReplay();
+      return;
+    }
+    if (current === 19) {
+      if (/^[1-5]$/.test(e.key)) {
+        e.preventDefault();
+        const key = UPG_KEYS[parseInt(e.key, 10) - 1];
+        emitDeckCmd("s12_toggle", key, `Upgrade ${key}`);
+        toggleV2(key);
+        return;
+      }
+      if (k === "a") {
+        e.preventDefault();
+        emitDeckCmd("s12_all", null, "Toggle All Upgrades");
+        if (v2Set.size === 5) v2Set.clear(); else UPG_KEYS.forEach((u) => v2Set.add(u));
+        refreshSlide19();
         return;
       }
       if (k === "c") {
         e.preventDefault();
+        emitDeckCmd("s12_next", null, "Next Upgrade");
         const nextUpg = UPG_KEYS.find((u) => !v2Set.has(u));
-        if (nextUpg) toggleV2(nextUpg); else { v2Set.clear(); refreshSlide12(); }
+        if (nextUpg) toggleV2(nextUpg); else { v2Set.clear(); refreshSlide19(); }
         return;
       }
     }
 
-    if (k === "k") { e.preventDefault(); slideActors[current]?.boop(); return; }
+    if (k === "k") { e.preventDefault(); emitDeckCmd("boop", null, "Boop Roo"); slideActors[current]?.boop(); return; }
     if (k === "s") {
       e.preventDefault();
       const open = notesDrawer.classList.toggle("open");
@@ -1311,26 +1331,29 @@
       return;
     }
     if (k === "f") { e.preventDefault(); togglePresenting(); return; }
-    if (k === "r" || e.key === "Home") { e.preventDefault(); navigateTo(1); return; }
-    if (e.key === "End") { e.preventDefault(); navigateTo(BUILT_SLIDES); return; }
-    if (k === "n") { e.preventDefault(); if (current < BUILT_SLIDES) navigateTo(current + 1); return; }
+    if (k === "r" || e.key === "Home") { e.preventDefault(); emitDeckCmd("home", null, "Slide 1"); navigateTo(1); return; }
+    if (e.key === "End") { e.preventDefault(); emitDeckCmd("end", null, "The End"); navigateTo(BUILT_SLIDES); return; }
+    if (k === "n") { e.preventDefault(); if (current < BUILT_SLIDES) { emitDeckCmd("nextSlide", null, "Next Slide"); navigateTo(current + 1); } return; }
 
     if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter" || e.key === "PageDown") {
       e.preventDefault();
+      emitDeckCmd("advance", null, "Next");
       advance();
     } else if (e.key === "ArrowLeft" || e.key === "Backspace" || e.key === "PageUp") {
       e.preventDefault();
+      emitDeckCmd("back", null, "Prev");
       goBack();
     } else if (/^[1-9]$/.test(e.key)) {
       e.preventDefault();
-      navigateTo(parseInt(e.key, 10));
+      const target = parseInt(e.key, 10);
+      emitDeckCmd("jump", target, `Slide ${target}`);
+      navigateTo(target);
     }
   });
 
-  renderSlide10Risk("050");
   renderBackupLatencyChart();
   updateChrome();
-  playSlide1Intro();
+  commitSlide(1);
 
   // ==========================================================================
   // MULTI-PHONE REMOTE CONTROL BRIDGE, VIRTUAL CURSORS & PAIRING QR MODAL [Q]
@@ -1350,15 +1373,19 @@
     scheduleRemoteSync();
   }));
 
-  function renderConnectedPhones(remotes = []) {
+  function renderConnectedDevices(remotes = [], deckList = []) {
     if (!pairCountEl || !pairConnList) return;
-    pairCountEl.textContent = String(remotes.length);
-    if (!remotes.length) {
-      pairConnList.innerHTML = `<span class="pair-empty">Waiting for phones to join...</span>`;
+    const all = [
+      ...deckList.map((d) => ({ ...d, kind: "LAPTOP" })),
+      ...remotes.map((r) => ({ ...r, kind: "PHONE" })),
+    ];
+    pairCountEl.textContent = String(all.length);
+    if (!all.length) {
+      pairConnList.innerHTML = `<span class="pair-empty">Waiting for laptops or phones to join...</span>`;
       return;
     }
-    pairConnList.innerHTML = remotes.map((r) => {
-      const safeName = String(r.name || "Phone").replace(/[<>&"]/g, "");
+    pairConnList.innerHTML = all.map((r) => {
+      const safeName = String(r.name || r.kind).replace(/[<>&"]/g, "");
       const safeCol = /^#[0-9a-f]{3,8}$/i.test(r.color || "") ? r.color : "#f6c21c";
       return `<span class="pair-chip"><i style="background:${safeCol}"></i>${safeName}</span>`;
     }).join("");
@@ -1368,7 +1395,7 @@
     if (!pairUrlEl) return;
     if (location.protocol !== "http:" && location.protocol !== "https:") {
       pairUrlEl.textContent = "Run: node scripts/presentation_server.mjs";
-      if (pairAltEl) pairAltEl.textContent = "Phone remote requires the local Node server on port 8077.";
+      if (pairAltEl) pairAltEl.textContent = "Multi-laptop & phone sync requires the local Node server on port 8077.";
       return;
     }
     try {
@@ -1377,12 +1404,15 @@
       const info = await res.json();
       pairUrlEl.textContent = info.primaryUrl || `${location.origin}/remote`;
       if (pairQrImg) pairQrImg.src = `/api/qr.svg?text=${encodeURIComponent(info.primaryUrl || `${location.origin}/remote`)}&t=${Date.now()}`;
+      const deckUrl = info.deckUrl || `${location.origin}/`;
       const alts = (info.urls || []).slice(1);
-      if (pairAltEl) pairAltEl.textContent = alts.length ? `Other network URLs: ${alts.join("  |  ")}` : "Same Wi-Fi or phone hotspot required (100% offline).";
-      renderConnectedPhones(info.remotes || []);
+      if (pairAltEl) {
+        pairAltEl.textContent = `Extra Laptop Sync URL: ${deckUrl}` + (alts.length ? `  |  Alt Remote: ${alts.join("  |  ")}` : "  (Press L on any laptop for laser pointer)");
+      }
+      renderConnectedDevices(info.remotes || [], info.decks || []);
     } catch (_) {
       pairUrlEl.textContent = "Start server: node scripts/presentation_server.mjs";
-      if (pairAltEl) pairAltEl.textContent = "Currently running on a static server without WebSocket remote sync.";
+      if (pairAltEl) pairAltEl.textContent = "Currently running on a static server without WebSocket sync.";
     }
   }
 
@@ -1399,29 +1429,34 @@
   function getNextBeatLabel() {
     if (skipFn) return "SKIP ANIMATION";
     if (current === 1) return "LAUNCH RACE";
-    if (current === 2 && !interacted) return "STOP LINE";
-    if (current === 3 && !interacted) return "DROP 90% -> 66%";
-    if (current === 4 && !interacted) return "DRIVE ROO IN";
+    if (current === 2 && !interacted) return "SHOW LOSS SHOCK";
+    if (current === 3 && !interacted) return "DROP & ASK QUESTION";
+    if (current === 4 && !interacted) return "ACTIVATE CARKAROO";
     if (current === 5) {
       if (!s5Opened) return "EXPAND DECK";
       const next = CUTAWAY_PARTS.findIndex((_, i) => !s5Counted.has(i));
       if (next !== -1) return `EXTRACT PART ${next + 1}`;
     }
-    if (current === 6 && !s6Planned) {
+    if (current === 6 && !interacted) return "HAND TTE PAPER";
+    if (current === 7 && !interacted) return "HAND RISK PAPER";
+    if (current === 8 && !s6Planned) {
       return s6JudgeIdx === null ? "JUDGE PICK S1" : "RUN PLANNER";
     }
-    if (current === 7 && s7LitIdx < 3) return `HIGHLIGHT TEST ${s7LitIdx + 2}`;
-    if (current === 8) {
-      const idx = s8Cards.findIndex((c) => !c.classList.contains("flipped"));
-      if (idx !== -1) return `FLIP CARD ${idx + 1}`;
-    }
-    if (current === 9 && !s9Raced) return "START 5-CART RACE";
-    if (current === 10 && s10Mode === "050") return "SWITCH TO 0.29";
-    if (current === 11 && !interacted) return "REPLAY FAILURE";
-    if (current === 12) {
+    if (current === 9) return "ENTER SCREENING ROOM";
+    if (current >= 10 && current <= 13 && !cinemaShowingResult) return "REVEAL RESULT";
+    if (current === 13 && cinemaShowingResult) return "ENTER ANALYSIS BOARD";
+    if (current === 14 && !interacted) return "WRITE EXPLANATION";
+    if (current === 15 && !interacted) return "SWITCH TO 0.29";
+    if (current === 16 && !interacted) return "REPLAY TRIP #15";
+    if (current === 17) return "MULTI-AGV FLEET";
+    if (current === 18) return "ROO v2.0 UPGRADES";
+    if (current === 19) {
       const idx = UPG_KEYS.findIndex((k) => !v2Set.has(k));
-      if (idx !== -1) return `UPGRADE ${idx + 1} / 6`;
-      return "FINISH CUTSCENE";
+      if (idx !== -1) return `UPGRADE ${idx + 1} / 5`;
+      return "EXIT FACTORY";
+    }
+    if (current === 20) {
+      return s20Step < 2 ? "SKIP TO END" : "THE END";
     }
     return current < BUILT_SLIDES ? `SLIDE ${current + 1}` : "THE END";
   }
@@ -1450,19 +1485,36 @@
         s5Counted: [...s5Counted],
         s6JudgeIdx,
         s6Planned,
-        s7LitIdx,
-        s7Playing: Boolean(s7Video && !s7Video.paused),
-        s8Flipped: s8Cards.map((c) => c.classList.contains("flipped")),
-        s9Raced,
-        s10Mode,
-        s11Failed: s11El.classList.contains("failed"),
+        cinemaShowingResult,
+        cinemaMediaFs,
+        s7Playing: Boolean(cinemaVideo && !cinemaVideo.paused),
+        s10Mode: boardThreshMode,
+        s11Failed: s16Failed,
         s12Upgrades: [...v2Set],
+        s20Step,
       },
     };
   }
 
-  // Per-phone virtual cursors (supports multiple simultaneous phone touchpads!)
+  // Per-phone virtual cursors with 60/120fps velocity-aware interpolation
+  // (smooths Wi-Fi jitter across multiple simultaneous phones with minimal latency)
   const phoneCursors = new Map();
+  let vpW = window.innerWidth || 1280;
+  let vpH = window.innerHeight || 720;
+  window.addEventListener("resize", () => {
+    vpW = window.innerWidth || 1280;
+    vpH = window.innerHeight || 720;
+    for (const rec of phoneCursors.values()) {
+      rec.lastPxX = NaN;
+      rec.lastPxY = NaN;
+    }
+  }, { passive: true });
+
+  let cursorRafId = null;
+  let cursorPrevNow = 0;
+  let lastMovedCursorId = null;
+  let lastMouseDispatchAt = 0;
+
   function ensureCursor(fromId, fromName, color) {
     let rec = phoneCursors.get(fromId);
     if (!rec) {
@@ -1472,33 +1524,234 @@
       const safeName = String(fromName || "Phone").replace(/[<>&"]/g, "");
       el.innerHTML = `<div class="remote-cursor-dot"></div><span class="remote-cursor-tag">${safeName}</span>`;
       cursorsLayer?.appendChild(el);
-      rec = { nx: 0.5, ny: 0.5, laser: false, el, hideTimer: null, color: color || "#f6c21c" };
+      rec = {
+        id: fromId,
+        tx: 0.5, ty: 0.5,
+        rx: 0.5, ry: 0.5,
+        vx: 0, vy: 0,
+        pktInterval: 0.032,
+        lastPktAt: 0,
+        lastActiveAt: 0,
+        moving: false,
+        lastPxX: NaN, lastPxY: NaN,
+        visible: false,
+        idle: true,
+        laser: false,
+        el,
+        color: color || "#f6c21c",
+      };
       phoneCursors.set(fromId, rec);
     } else {
-      const tag = rec.el.querySelector(".remote-cursor-tag");
-      if (tag && fromName) tag.textContent = fromName;
-      if (color) { rec.color = color; rec.el.style.setProperty("--rc-col", color); }
+      if (fromName && rec.name !== fromName) {
+        rec.name = fromName;
+        const tag = rec.el.querySelector(".remote-cursor-tag");
+        if (tag) tag.textContent = fromName;
+      }
+      if (color && rec.color !== color) {
+        rec.color = color;
+        rec.el.style.setProperty("--rc-col", color);
+      }
     }
     return rec;
   }
 
-  function positionCursor(rec) {
-    const x = Math.max(4, Math.min(window.innerWidth - 4, rec.nx * window.innerWidth));
-    const y = Math.max(4, Math.min(window.innerHeight - 4, rec.ny * window.innerHeight));
-    rec.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-    rec.el.classList.add("visible");
-    rec.el.classList.remove("idle");
-    clearTimeout(rec.hideTimer);
-    if (!rec.laser) {
-      rec.hideTimer = setTimeout(() => rec.el.classList.add("idle"), 3800);
+  function setCursorVisibility(rec, visible, idle) {
+    if (rec.visible !== visible) {
+      rec.visible = visible;
+      rec.el.classList.toggle("visible", visible);
     }
-    // Dispatch real mousemove so Living 3D Roo & Carkaroo logo eyes track the phone finger!
-    window.dispatchEvent(new MouseEvent("mousemove", { clientX: x, clientY: y, bubbles: true }));
-    return { x, y };
+    if (rec.idle !== idle) {
+      rec.idle = idle;
+      rec.el.classList.toggle("idle", idle);
+    }
+  }
+
+  function paintCursor(rec) {
+    const x = Math.max(4, Math.min(vpW - 4, rec.rx * vpW));
+    const y = Math.max(4, Math.min(vpH - 4, rec.ry * vpH));
+    const moved = Math.abs(x - rec.lastPxX) >= 0.05 || Math.abs(y - rec.lastPxY) >= 0.05 || Number.isNaN(rec.lastPxX);
+    if (moved) {
+      rec.lastPxX = x;
+      rec.lastPxY = y;
+      rec.el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    }
+    return { x, y, moved };
+  }
+
+  function stepCursors(now) {
+    cursorRafId = null;
+    const dt = cursorPrevNow ? Math.max(0.001, Math.min(0.05, (now - cursorPrevNow) / 1000)) : 0.016;
+    cursorPrevNow = now;
+
+    let keepRunning = false;
+    let mouseMoveTarget = null;
+
+    for (const rec of phoneCursors.values()) {
+      if (!rec.visible || rec.idle) continue;
+
+      if (!rec.laser && now - rec.lastActiveAt > 3800) {
+        setCursorVisibility(rec, true, true);
+        rec.moving = false;
+        rec.vx = 0;
+        rec.vy = 0;
+        continue;
+      }
+
+      const sincePkt = rec.lastPktAt > 0 ? Math.max(0, (now - rec.lastPktAt) / 1000) : 1;
+      let aimX = rec.tx;
+      let aimY = rec.ty;
+
+      // Razor-sharp responsiveness: UDP direct (~60Hz, <5ms RTT) stays virtually glued to the finger,
+      // while WS fallback uses stiff adaptive smoothing (no sluggish 80ms rubber-band trail).
+      const maxLeadWindow = rec.isUdp
+        ? 0.036
+        : Math.min(0.055, Math.max(0.028, rec.pktInterval * 1.15));
+      if (rec.moving && sincePkt < maxLeadWindow) {
+        const leadT = rec.isUdp
+          ? Math.min(sincePkt, 0.016) * 0.55
+          : Math.min(sincePkt, 0.022) * 0.5;
+        const offX = Math.max(-0.025, Math.min(0.025, rec.vx * leadT));
+        const offY = Math.max(-0.025, Math.min(0.025, rec.vy * leadT));
+        aimX = Math.max(0.01, Math.min(0.99, rec.tx + offX));
+        aimY = Math.max(0.01, Math.min(0.99, rec.ty + offY));
+      } else if (sincePkt >= maxLeadWindow) {
+        const decay = Math.exp(-28 * dt);
+        rec.vx *= decay;
+        rec.vy *= decay;
+        if (Math.hypot(rec.vx, rec.vy) < 0.005) {
+          rec.vx = 0;
+          rec.vy = 0;
+          rec.moving = false;
+        }
+      }
+
+      // Ultra-snappy frame-rate-independent convergence (instant on both UDP & WS!)
+      const dx = aimX - rec.rx;
+      const dy = aimY - rec.ry;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 0.0002) {
+        const baseLambda = rec.isUdp ? 96 : 78;
+        const lambda = baseLambda + Math.min(34, dist * 260);
+        const alpha = 1 - Math.exp(-lambda * dt);
+        rec.rx += dx * alpha;
+        rec.ry += dy * alpha;
+        keepRunning = true;
+      } else if (rec.rx !== rec.tx || rec.ry !== rec.ty) {
+        rec.rx = rec.tx;
+        rec.ry = rec.ty;
+      }
+
+      const { x, y, moved } = paintCursor(rec);
+      if (moved && rec.id === lastMovedCursorId) {
+        mouseMoveTarget = { rx: rec.rx, ry: rec.ry };
+      }
+
+      if (!rec.laser || dist > 0.0002 || rec.moving) {
+        keepRunning = true;
+      }
+    }
+
+    // Zero-reflow parallax update directly into 3D camera (NO synthetic DOM MouseEvent thrashing!)
+    if (mouseMoveTarget && now - lastMouseDispatchAt >= 33) {
+      lastMouseDispatchAt = now;
+      act1Factory3D.setPointer?.(mouseMoveTarget.rx, mouseMoveTarget.ry);
+    }
+
+    if (keepRunning) {
+      cursorRafId = requestAnimationFrame(stepCursors);
+    } else {
+      cursorPrevNow = 0;
+    }
+  }
+
+  function ensureCursorLoop() {
+    if (!cursorRafId) {
+      cursorPrevNow = performance.now();
+      cursorRafId = requestAnimationFrame(stepCursors);
+    }
+  }
+
+  function applyCursorUpdate(item, now) {
+    const rec = ensureCursor(item.fromId, item.fromName, item.color);
+    rec.isUdp = Boolean(item.udp);
+    const wasHidden = !rec.visible || rec.idle;
+    const prevTx = rec.tx;
+    const prevTy = rec.ty;
+
+    if (typeof item.nx === "number" && typeof item.ny === "number") {
+      rec.tx = Math.max(0.01, Math.min(0.99, item.nx));
+      rec.ty = Math.max(0.01, Math.min(0.99, item.ny));
+    } else if (typeof item.dx === "number" && typeof item.dy === "number") {
+      rec.tx = Math.max(0.01, Math.min(0.99, rec.tx + item.dx));
+      rec.ty = Math.max(0.01, Math.min(0.99, rec.ty + item.dy));
+    }
+
+    if (typeof item.laser === "boolean" && rec.laser !== item.laser) {
+      rec.laser = item.laser;
+      rec.el.classList.toggle("laser", rec.laser);
+    }
+
+    const adx = rec.tx - prevTx;
+    const ady = rec.ty - prevTy;
+
+    if (wasHidden) {
+      rec.rx = rec.tx;
+      rec.ry = rec.ty;
+      rec.vx = 0;
+      rec.vy = 0;
+      rec.moving = !item.end && (adx !== 0 || ady !== 0);
+      rec.lastPktAt = now;
+      setCursorVisibility(rec, true, false);
+      paintCursor(rec);
+    } else if (item.end) {
+      rec.moving = false;
+      rec.vx = 0;
+      rec.vy = 0;
+    } else if (adx !== 0 || ady !== 0) {
+      const localDt = rec.lastPktAt > 0 ? (now - rec.lastPktAt) / 1000 : 0.032;
+      const rawDt = (typeof item.dt === "number" && item.dt >= 8 && item.dt <= 180)
+        ? (item.dt / 1000)
+        : localDt;
+      const pktDt = Math.max(0.014, Math.min(0.12, rawDt));
+      if (localDt > 0.18) {
+        rec.vx = adx / pktDt;
+        rec.vy = ady / pktDt;
+      } else {
+        rec.pktInterval = rec.pktInterval * 0.72 + Math.min(0.10, localDt) * 0.28;
+        const instVx = adx / pktDt;
+        const instVy = ady / pktDt;
+        rec.vx = rec.vx * 0.42 + instVx * 0.58;
+        rec.vy = rec.vy * 0.42 + instVy * 0.58;
+      }
+      const speed = Math.hypot(rec.vx, rec.vy);
+      if (speed > 3.2) {
+        const s = 3.2 / speed;
+        rec.vx *= s;
+        rec.vy *= s;
+      }
+      rec.moving = true;
+      rec.lastPktAt = now;
+    }
+
+    rec.lastActiveAt = now;
+    lastMovedCursorId = rec.id;
+    ensureCursorLoop();
   }
 
   function clickAtCursor(rec) {
-    const { x, y } = positionCursor(rec);
+    const now = performance.now();
+    // Snap interpolated position to exact target before clicking for pinpoint accuracy
+    rec.rx = rec.tx;
+    rec.ry = rec.ty;
+    rec.vx = 0;
+    rec.vy = 0;
+    rec.moving = false;
+    rec.lastActiveAt = now;
+    setCursorVisibility(rec, true, false);
+    const { x, y } = paintCursor(rec);
+    ensureCursorLoop();
+
     const ripple = document.createElement("div");
     ripple.className = "remote-click-ripple";
     ripple.style.setProperty("--rc-col", rec.color || "#f6c21c");
@@ -1520,9 +1773,142 @@
     scheduleRemoteSync();
   }
 
+  function emitDeckCmd(action, value, label) {
+    if (isApplyingRemote || connectedDecksCount <= 1) return;
+    if (!remoteWs || remoteWs.readyState !== WebSocket.OPEN) return;
+    try {
+      remoteWs.send(JSON.stringify({ type: "cmd", action, value, label: label || action }));
+    } catch (_) {}
+  }
+
+  function applyDeckSync(state) {
+    if (!state || typeof state.slide !== "number") return;
+    isApplyingRemote = true;
+    try {
+      if (skipFn) skipFn();
+      const target = Math.max(1, Math.min(BUILT_SLIDES, state.slide));
+      const ss = state.slideState || {};
+      if (target !== current) {
+        commitSlide(target, Boolean(ss.interacted));
+      }
+      if (target === 5 && ss.s5Opened) {
+        openRooShell();
+        (ss.s5Counted || []).forEach((i) => s5Counted.add(i));
+        if (typeof ss.s5ActiveIdx === "number" && ss.s5ActiveIdx >= 0) extractPartFromRoo(ss.s5ActiveIdx);
+      } else if (target === 8) {
+        if (typeof ss.s6JudgeIdx === "number") judgePickStation(ss.s6JudgeIdx);
+        if (ss.s6Planned) runSystemAPlanner();
+      } else if (target >= 10 && target <= 13) {
+        mountCinemaTest(target - 10, Boolean(ss.cinemaShowingResult));
+      } else if (target === 15 && ss.s10Mode) {
+        setBoardForecastThresh(ss.s10Mode === "029" ? "029" : "050");
+      } else if (target === 19 && Array.isArray(ss.s12Upgrades)) {
+        v2Set.clear();
+        ss.s12Upgrades.forEach((u) => v2Set.add(u));
+        refreshSlide19();
+      } else if (target === 20) {
+        setSlide20Step(typeof ss.s20Step === "number" ? ss.s20Step : 0, { instant: true });
+      }
+      if (state.backupOpen) {
+        activeBackupTab = Math.max(0, Math.min(2, state.backupTab || 0));
+        setBackupTab(activeBackupTab);
+        toggleBackup(true);
+      } else if (backupModal.classList.contains("open")) {
+        toggleBackup(false);
+      }
+    } finally {
+      isApplyingRemote = false;
+    }
+  }
+
+  // ---------- Laptop-to-Laptop Pointer Sharing (Adaptive Rate + Backpressure) ----------
+  let laptopLaserOn = false;
+  let laptopPendingX = null;
+  let laptopPendingY = null;
+  let laptopSendTimer = null;
+  let laptopStopTimer = null;
+  let laptopLastSendAt = 0;
+  let laptopMoveSeq = 0;
+
+  function getLaptopSendIntervalMs() {
+    return connectedDecksCount >= 3 ? 32 : 24;
+  }
+
+  function flushLaptopPointer(forceEnd = false) {
+    if (laptopSendTimer) {
+      clearTimeout(laptopSendTimer);
+      laptopSendTimer = null;
+    }
+    if (connectedDecksCount <= 1 || !remoteWs || remoteWs.readyState !== WebSocket.OPEN) {
+      laptopPendingX = null;
+      laptopPendingY = null;
+      return;
+    }
+    if (laptopPendingX === null || laptopPendingY === null) return;
+    if (!forceEnd && remoteWs.bufferedAmount > 1024) {
+      laptopSendTimer = setTimeout(() => flushLaptopPointer(false), getLaptopSendIntervalMs());
+      return;
+    }
+    const now = performance.now();
+    const dt = laptopLastSendAt > 0 ? Math.min(200, Math.max(8, Math.round(now - laptopLastSendAt))) : getLaptopSendIntervalMs();
+    const nx = Math.round(laptopPendingX * 10000) / 10000;
+    const ny = Math.round(laptopPendingY * 10000) / 10000;
+    laptopPendingX = null;
+    laptopPendingY = null;
+    laptopLastSendAt = now;
+    laptopMoveSeq++;
+    try {
+      const msg = { type: forceEnd ? "cursor_end" : "cursor_move", nx, ny, dt, seq: laptopMoveSeq, laser: laptopLaserOn };
+      if (forceEnd) msg.end = true;
+      remoteWs.send(JSON.stringify(msg));
+    } catch (_) {}
+  }
+
+  function toggleLaptopLaser() {
+    laptopLaserOn = !laptopLaserOn;
+    document.body.classList.toggle("laptop-laser-on", laptopLaserOn);
+    if (connectedDecksCount > 1 && remoteWs && remoteWs.readyState === WebSocket.OPEN) {
+      try { remoteWs.send(JSON.stringify({ type: "cursor_laser", active: laptopLaserOn })); } catch (_) {}
+    }
+  }
+
+  window.addEventListener("pointermove", (e) => {
+    if (!e.isTrusted || connectedDecksCount <= 1) return;
+    if (!remoteWs || remoteWs.readyState !== WebSocket.OPEN) return;
+    laptopPendingX = Math.max(0.01, Math.min(0.99, e.clientX / Math.max(1, vpW)));
+    laptopPendingY = Math.max(0.01, Math.min(0.99, e.clientY / Math.max(1, vpH)));
+
+    if (!laptopSendTimer) {
+      const elapsed = performance.now() - laptopLastSendAt;
+      const wait = Math.max(0, getLaptopSendIntervalMs() - elapsed);
+      if (wait <= 2) flushLaptopPointer(false);
+      else laptopSendTimer = setTimeout(() => flushLaptopPointer(false), wait);
+    }
+
+    clearTimeout(laptopStopTimer);
+    const stopX = laptopPendingX;
+    const stopY = laptopPendingY;
+    laptopStopTimer = setTimeout(() => {
+      if (laptopPendingX === null) {
+        laptopPendingX = stopX;
+        laptopPendingY = stopY;
+      }
+      flushLaptopPointer(true);
+    }, 120);
+  }, { passive: true });
+
+  document.documentElement.addEventListener("pointerleave", () => {
+    clearTimeout(laptopStopTimer);
+    if (!laptopLaserOn && connectedDecksCount > 1 && remoteWs && remoteWs.readyState === WebSocket.OPEN) {
+      try { remoteWs.send(JSON.stringify({ type: "cursor_hide" })); } catch (_) {}
+    }
+  });
+
   function handleRemoteCommand(msg) {
     const a = msg.action;
     if (!a) return;
+    isApplyingRemote = true;
+    try {
     if (a === "advance") advance();
     else if (a === "back") goBack();
     else if (a === "skip") { if (skipFn) skipFn(); }
@@ -1560,69 +1946,189 @@
     } else if (a === "s5_all") {
       if (current === 5) { openRooShell(); CUTAWAY_PARTS.forEach((_, i) => s5Counted.add(i)); extractPartFromRoo(5); }
     } else if (a === "s6_pick") {
-      if (current === 6) judgePickStation(parseInt(msg.value, 10) || 0);
+      if (current === 8) judgePickStation(parseInt(msg.value, 10) || 0);
     } else if (a === "s6_plan") {
-      if (current === 6) runSystemAPlanner();
+      if (current === 8) runSystemAPlanner();
     } else if (a === "s6_reset") {
-      if (current === 6) resetSlide6(false);
-    } else if (a === "s7_lit") {
-      if (current === 7) setS7Lit(parseInt(msg.value, 10) || 0);
+      if (current === 8) resetSlide6c(false);
     } else if (a === "s7_video") {
-      if (current === 7) { if (s7Video.paused) s7Video.play?.().catch(() => {}); else s7Video.pause?.(); }
-    } else if (a === "s8_flip") {
-      if (current === 8) s8Cards[parseInt(msg.value, 10) || 0]?.classList.toggle("flipped");
-    } else if (a === "s8_all") {
-      if (current === 8) {
-        const allFlipped = s8Cards.every((c) => c.classList.contains("flipped"));
-        s8Cards.forEach((c) => c.classList.toggle("flipped", !allFlipped));
-      }
-    } else if (a === "s9_race") {
-      if (current === 9) { if (s9Raced) resetSlide9(false); else runSlide9Race(); }
+      if (current >= 10 && current <= 13) { if (cinemaVideo?.paused) cinemaVideo.play?.().catch(() => {}); else cinemaVideo?.pause?.(); }
+    } else if (a === "s7_fs") {
+      if (current >= 10 && current <= 13) setCinemaFullscreen(msg.value !== undefined ? Boolean(msg.value) : !cinemaMediaFs);
     } else if (a === "s10_thresh") {
-      if (current === 10) renderSlide10Risk(msg.value === "029" ? "029" : msg.value === "050" ? "050" : (s10Mode === "050" ? "029" : "050"));
+      if (current === 15) setBoardForecastThresh(msg.value === "029" ? "029" : msg.value === "050" ? "050" : (boardThreshMode === "050" ? "029" : "050"));
     } else if (a === "s11_replay") {
-      if (current === 11) playSlide11Failure();
+      if (current === 16) triggerBoardLimitReplay();
     } else if (a === "s12_toggle") {
-      if (current === 12 && msg.value) toggleV2(String(msg.value));
+      if (current === 19 && msg.value) toggleV2(String(msg.value));
     } else if (a === "s12_next") {
-      if (current === 12) {
+      if (current === 19) {
         const nextUpg = UPG_KEYS.find((u) => !v2Set.has(u));
-        if (nextUpg) toggleV2(nextUpg); else { v2Set.clear(); refreshSlide12(); }
+        if (nextUpg) toggleV2(nextUpg); else { v2Set.clear(); refreshSlide19(); }
       }
     } else if (a === "s12_all") {
-      if (current === 12) {
-        if (v2Set.size === 6) v2Set.clear(); else UPG_KEYS.forEach((u) => v2Set.add(u));
-        refreshSlide12();
+      if (current === 19) {
+        if (v2Set.size === 5) v2Set.clear(); else UPG_KEYS.forEach((u) => v2Set.add(u));
+        refreshSlide19();
       }
+    } else if (a === "s20_drop") {
+      if (current === 20) {
+        if (s20Step < 2) { clearTimers(); setSlide20Step(2); }
+        else playSlide20Sequence();
+      }
+    }
+    } finally {
+      isApplyingRemote = false;
     }
     scheduleRemoteSync();
   }
 
   let remoteWs = null;
   let syncTimer = null;
-  function sendDeckStateNow() {
+  let lastDeckStatePayload = "";
+  let lastRemoteCount = 0;
+
+  function sendDeckStateNow(force = false) {
     if (!remoteWs || remoteWs.readyState !== WebSocket.OPEN) return;
     try {
-      remoteWs.send(JSON.stringify({ type: "deck_state", state: getDeckStateSnapshot() }));
+      const payload = JSON.stringify({ type: "deck_state", state: getDeckStateSnapshot() });
+      if (!force && payload === lastDeckStatePayload) return;
+      lastDeckStatePayload = payload;
+      remoteWs.send(payload);
     } catch (_) {}
   }
   function scheduleRemoteSync() {
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(sendDeckStateNow, 30);
+    syncTimer = setTimeout(() => sendDeckStateNow(false), 30);
   }
 
   // Sync automatically on any keyboard/click/video/fullscreen interaction on the laptop!
   window.addEventListener("keydown", () => { setTimeout(sendDeckStateNow, 40); setTimeout(sendDeckStateNow, 260); });
   window.addEventListener("click", () => { setTimeout(sendDeckStateNow, 40); });
   document.addEventListener("fullscreenchange", () => scheduleRemoteSync());
-  s7Video?.addEventListener("play", scheduleRemoteSync);
-  s7Video?.addEventListener("pause", scheduleRemoteSync);
+  cinemaVideo?.addEventListener("play", scheduleRemoteSync);
+  cinemaVideo?.addEventListener("pause", scheduleRemoteSync);
   // Keep phones updated when an Act Drive finishes or starts
   const mo = new MutationObserver(() => scheduleRemoteSync());
   mo.observe(actDriveEl, { attributes: true, attributeFilter: ["class"] });
   mo.observe(backupModal, { attributes: true, attributeFilter: ["class"] });
   mo.observe(notesDrawer, { attributes: true, attributeFilter: ["class"] });
   slideEls.forEach((s) => mo.observe(s, { attributes: true, attributeFilter: ["class"] }));
+
+  // ---------- Direct P2P WebRTC UDP Receiver (16-Byte Binary Cursor Packets) ----------
+  const rtcPeers = new Map(); // fromId -> { pc, dc, fromName, color, lastSeq, pendingIce, remoteSet }
+
+  function closeDeckRtcPeer(fromId) {
+    const peer = rtcPeers.get(fromId);
+    if (!peer) return;
+    rtcPeers.delete(fromId);
+    try { peer.dc?.close(); } catch (_) {}
+    try { peer.pc?.close(); } catch (_) {}
+  }
+
+  function closeAllDeckRtcPeers() {
+    for (const id of [...rtcPeers.keys()]) closeDeckRtcPeer(id);
+  }
+
+  async function handleRtcOffer(msg) {
+    if (typeof RTCPeerConnection === "undefined" || !msg.fromId || !msg.sdp) return;
+    closeDeckRtcPeer(msg.fromId);
+    try {
+      const pc = new RTCPeerConnection({ iceServers: [] });
+      const peer = {
+        pc,
+        dc: null,
+        fromId: msg.fromId,
+        fromName: msg.fromName || "Phone",
+        color: msg.color || "#f6c21c",
+        lastSeq: -1,
+        pendingIce: [],
+        remoteSet: false,
+      };
+      rtcPeers.set(msg.fromId, peer);
+
+      pc.addEventListener("datachannel", (ev) => {
+        const dc = ev.channel;
+        dc.binaryType = "arraybuffer";
+        peer.dc = dc;
+        dc.addEventListener("message", (mev) => {
+          if (!(mev.data instanceof ArrayBuffer) || mev.data.byteLength < 16) return;
+          const dv = new DataView(mev.data);
+          const pktType = dv.getUint8(0);
+          if (pktType === 3) {
+            // Instant UDP ping -> pong echo for live RTT measurement
+            const pong = new ArrayBuffer(16);
+            new Uint8Array(pong).set(new Uint8Array(mev.data, 0, 16));
+            new DataView(pong).setUint8(0, 4);
+            try { dc.send(pong); } catch (_) {}
+            return;
+          }
+          if (pktType !== 1 && pktType !== 2) return;
+          const flags = dv.getUint8(1);
+          const seq = dv.getUint16(2, true);
+          if (peer.lastSeq !== -1) {
+            const diff = (seq - peer.lastSeq) & 0xffff;
+            if (diff === 0 || diff > 32768) return; // Discard stale/out-of-order UDP packet
+          }
+          peer.lastSeq = seq;
+          const nx = dv.getFloat32(4, true);
+          const ny = dv.getFloat32(8, true);
+          if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
+          applyCursorUpdate(
+            {
+              fromId: peer.fromId,
+              fromName: peer.fromName,
+              color: peer.color,
+              nx,
+              ny,
+              laser: Boolean(flags & 1),
+              end: pktType === 2,
+              udp: true,
+            },
+            performance.now()
+          );
+        });
+      });
+
+      pc.addEventListener("icecandidate", (ev) => {
+        if (ev.candidate && remoteWs && remoteWs.readyState === WebSocket.OPEN) {
+          try {
+            remoteWs.send(JSON.stringify({ type: "rtc_ice", toId: msg.fromId, candidate: ev.candidate }));
+          } catch (_) {}
+        }
+      });
+
+      pc.addEventListener("connectionstatechange", () => {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          closeDeckRtcPeer(msg.fromId);
+        }
+      });
+
+      await pc.setRemoteDescription(msg.sdp);
+      peer.remoteSet = true;
+      while (peer.pendingIce.length) {
+        const cand = peer.pendingIce.shift();
+        await pc.addIceCandidate(cand).catch(() => {});
+      }
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      if (remoteWs && remoteWs.readyState === WebSocket.OPEN) {
+        remoteWs.send(JSON.stringify({ type: "rtc_answer", toId: msg.fromId, sdp: pc.localDescription }));
+      }
+    } catch (_) {
+      closeDeckRtcPeer(msg.fromId);
+    }
+  }
+
+  async function handleRtcIceDeck(msg) {
+    const peer = rtcPeers.get(msg.fromId);
+    if (!peer || !msg.candidate) return;
+    if (!peer.remoteSet) {
+      peer.pendingIce.push(msg.candidate);
+      return;
+    }
+    try { await peer.pc.addIceCandidate(msg.candidate); } catch (_) {}
+  }
 
   function connectDeckWs() {
     if (location.protocol !== "http:" && location.protocol !== "https:") return;
@@ -1631,52 +2137,103 @@
     try {
       const ws = new WebSocket(wsUrl);
       remoteWs = ws;
-      ws.addEventListener("open", () => sendDeckStateNow());
+      ws.addEventListener("open", () => sendDeckStateNow(true));
       ws.addEventListener("message", (ev) => {
         let msg;
         try { msg = JSON.parse(ev.data); } catch (_) { return; }
-        if (msg.type === "presence") {
-          renderConnectedPhones(msg.remotes || []);
-          sendDeckStateNow();
+        if (msg.type === "welcome") {
+          connectedDecksCount = Math.max(1, msg.deckCount || (msg.decks ? msg.decks.length : 1));
+          renderConnectedDevices(msg.remotes || [], msg.decks || []);
+        } else if (msg.type === "deck_sync" && msg.state) {
+          applyDeckSync(msg.state);
+        } else if (msg.type === "presence") {
+          const list = msg.remotes || [];
+          const deckList = msg.decks || [];
+          connectedDecksCount = Math.max(1, msg.deckCount || deckList.length || 1);
+          for (const r of list) {
+            const p = rtcPeers.get(r.id);
+            if (p) { p.fromName = r.name || p.fromName; p.color = r.color || p.color; }
+          }
+          renderConnectedDevices(list, deckList);
+          if (list.length > lastRemoteCount) sendDeckStateNow(true);
+          lastRemoteCount = list.length;
+        } else if (msg.type === "rtc_offer") {
+          handleRtcOffer(msg);
+        } else if (msg.type === "rtc_ice") {
+          handleRtcIceDeck(msg);
         } else if (msg.type === "cmd") {
           handleRemoteCommand(msg);
-        } else if (msg.type === "cursor_move") {
-          const rec = ensureCursor(msg.fromId, msg.fromName, msg.color);
-          if (typeof msg.dx === "number" && typeof msg.dy === "number") {
-            rec.nx = Math.max(0.01, Math.min(0.99, rec.nx + msg.dx));
-            rec.ny = Math.max(0.01, Math.min(0.99, rec.ny + msg.dy));
-          } else if (typeof msg.nx === "number" && typeof msg.ny === "number") {
-            rec.nx = Math.max(0.01, Math.min(0.99, msg.nx));
-            rec.ny = Math.max(0.01, Math.min(0.99, msg.ny));
+        } else if (msg.type === "cursor_batch" && Array.isArray(msg.items)) {
+          const now = performance.now();
+          for (let i = 0; i < msg.items.length; i++) {
+            applyCursorUpdate(msg.items[i], now);
           }
-          if (typeof msg.laser === "boolean") {
-            rec.laser = msg.laser;
-            rec.el.classList.toggle("laser", rec.laser);
-          }
-          positionCursor(rec);
+        } else if (msg.type === "cursor_move" || msg.type === "cursor_end") {
+          applyCursorUpdate(msg.type === "cursor_end" ? { ...msg, end: true } : msg, performance.now());
         } else if (msg.type === "cursor_click") {
           const rec = ensureCursor(msg.fromId, msg.fromName, msg.color);
+          if (typeof msg.nx === "number" && typeof msg.ny === "number") {
+            rec.tx = Math.max(0.01, Math.min(0.99, msg.nx));
+            rec.ty = Math.max(0.01, Math.min(0.99, msg.ny));
+          }
           clickAtCursor(rec);
         } else if (msg.type === "cursor_laser") {
           const rec = ensureCursor(msg.fromId, msg.fromName, msg.color);
           rec.laser = Boolean(msg.active);
           rec.el.classList.toggle("laser", rec.laser);
-          if (rec.laser) positionCursor(rec);
-          else rec.el.classList.add("idle");
+          if (rec.laser) {
+            rec.lastActiveAt = performance.now();
+            setCursorVisibility(rec, true, false);
+            paintCursor(rec);
+            ensureCursorLoop();
+          } else {
+            rec.moving = false;
+            rec.vx = 0;
+            rec.vy = 0;
+            setCursorVisibility(rec, true, true);
+          }
         } else if (msg.type === "cursor_center") {
+          const now = performance.now();
           const rec = ensureCursor(msg.fromId, msg.fromName, msg.color);
-          rec.nx = 0.5; rec.ny = 0.5;
-          positionCursor(rec);
+          const wasHidden = !rec.visible || rec.idle;
+          rec.tx = 0.5;
+          rec.ty = 0.5;
+          rec.vx = 0;
+          rec.vy = 0;
+          rec.moving = false;
+          rec.lastActiveAt = now;
+          if (wasHidden) {
+            rec.rx = 0.5;
+            rec.ry = 0.5;
+            setCursorVisibility(rec, true, false);
+            paintCursor(rec);
+          } else {
+            setCursorVisibility(rec, true, false);
+          }
+          lastMovedCursorId = rec.id;
+          ensureCursorLoop();
         } else if (msg.type === "cursor_hide") {
           const rec = phoneCursors.get(msg.fromId);
-          if (rec) { rec.laser = false; rec.el.classList.remove("laser"); rec.el.classList.add("idle"); }
+          if (rec) {
+            rec.laser = false;
+            rec.moving = false;
+            rec.vx = 0;
+            rec.vy = 0;
+            rec.el.classList.remove("laser");
+            setCursorVisibility(rec, true, true);
+          }
         } else if (msg.type === "cursor_remove") {
+          closeDeckRtcPeer(msg.fromId);
           const rec = phoneCursors.get(msg.fromId);
-          if (rec) { clearTimeout(rec.hideTimer); rec.el.remove(); phoneCursors.delete(msg.fromId); }
+          if (rec) {
+            rec.el.remove();
+            phoneCursors.delete(msg.fromId);
+          }
         }
       });
       ws.addEventListener("close", () => {
         if (remoteWs === ws) remoteWs = null;
+        closeAllDeckRtcPeers();
         setTimeout(connectDeckWs, 2200);
       });
       ws.addEventListener("error", () => { try { ws.close(); } catch (_) {} });

@@ -106,27 +106,28 @@
 #define INVERT_LEFT_MOTOR         0
 #define INVERT_RIGHT_MOTOR        0
 
-// Speed settings on 0..255 scale:
-//   179/255 = 70% duty (14ms/20ms) -> smooth straight cruise (~15 cm/s)
-//   209/255 = 82% duty (16.4ms/20ms) -> gentle curve outer wheel
-//   255/255 = 100% duty -> full torque to overcome 4WD tire scrub in pivots & U-turns!
-#define SPEED_BASE_PWM            179     // 70% straight line-following base speed
-#define SPEED_MAX_PWM             235     // Upper clamp during PID correction
-#define SPEED_CURVE_PWM           210     // ~82% gentle curve speed ([B B .] / [. B B])
-#define SPEED_SHARP_PIVOT_PWM     255     // 100% full-torque pivot on sharp [B . .] / [. . B]
-#define SPEED_TURN_90_PWM         255     // 100% torque for junction 90-deg LEFT / RIGHT spin
-#define SPEED_UTURN_PWM           255     // 100% torque for 180-deg UTURN spin around itself
-#define SPEED_BACKUP_PWM          170     // Reverse-clear speed if LOWER_BACKUP_MS > 0
+// Speed settings on 0..255 scale (tuned for 12V adapter supply ~10.2V at L298N output):
+//   102/255 = 40% duty (8ms/20ms)  -> calm straight cruise (~4.1V effective)
+//   128/255 = 50% duty (10ms/20ms) -> gentle curve outer wheel (~5.1V)
+//   153/255 = 60% duty (12ms/20ms) -> controlled 90-deg junction pivot
+//   166/255 = 65% duty (13ms/20ms) -> 4WD sharp corner pivot & 180-deg U-turn
+#define SPEED_BASE_PWM            102     // 40% straight line-following base speed (12V tuned)
+#define SPEED_MAX_PWM             153     // 60% upper clamp during PID correction
+#define SPEED_CURVE_PWM           128     // 50% gentle curve speed ([B B .] / [. B B])
+#define SPEED_SHARP_PIVOT_PWM     166     // 65% pivot on sharp [B . .] / [. . B]
+#define SPEED_TURN_90_PWM         153     // 60% controlled 90-deg junction LEFT / RIGHT spin
+#define SPEED_UTURN_PWM           166     // 65% controlled 180-deg UTURN spin around itself
+#define SPEED_BACKUP_PWM          102     // 40% reverse-clear speed if LOWER_BACKUP_MS > 0
 
 // Per-side trim multiplier (1.00 = neutral; adjust 0.92..1.00 if car drifts slightly)
 #define LEFT_MOTOR_TRIM           1.00f
 #define RIGHT_MOTOR_TRIM          1.00f
 
 // PID gains for weighted sensor error (-2.0 .. +2.0) -> motor differential (-255 .. +255)
-#define PID_KP                    95.0f
+#define PID_KP                    58.0f
 #define PID_KI                    0.0f
-#define PID_KD                    28.0f
-#define PID_INTEGRAL_LIMIT        80.0f
+#define PID_KD                    18.0f
+#define PID_INTEGRAL_LIMIT        50.0f
 
 // Use proven 4WD high-torque tank-pivot assist when only an outer sensor sees black
 // ([B . .] or [. . B]), guaranteeing 4WD tires never stall on sharp corners:
@@ -138,7 +139,7 @@
 // When arriving at a [B B B] junction to turn LEFT or RIGHT, creep forward briefly
 // so the 4WD rotation center sits over the crossing line before pivoting:
 #define DEPART_CREEP_MS           0U      // At leg start (already parked at node)
-#define JUNCTION_CREEP_MS         180U    // Arriving at a junction at speed
+#define JUNCTION_CREEP_MS         140U    // Arriving at a junction (12V tuned)
 
 // Blind spin duration (ms) so the front sensors sweep cleanly OFF the current line
 // before looking for the target black track again:

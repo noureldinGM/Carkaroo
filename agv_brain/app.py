@@ -49,11 +49,12 @@ class App:
     def __init__(self, bus, broker: Broker | None = None, car_id: str = "AGV-1", policy: str = "carkaroo",
                  host: str = "127.0.0.1", port: int = 8050, state_file: Path | None = STATE_FILE,
                  broker_error: str | None = None, log: bool = True,
-                 cloud_bridge: SupabaseBridge | None = None):
+                 cloud_bridge: SupabaseBridge | None = None, swap_turns: bool = False):
         self.bus, self.broker, self.car_id, self.policy = bus, broker, car_id, policy
         self.cloud_bridge = cloud_bridge
         self.broker_error = broker_error
         self.state_file, self.log = state_file, log
+        self.swap_turns = swap_turns
         self.settings = load_settings()
         self.mode, self.track, self.speed = "real", "sample", 1.0
         self.factory: dict | None = None     # {"id", "name", ...} after the login page
@@ -83,6 +84,7 @@ class App:
         cannot start, run the simulation in memory and tell the Setup page why."""
         cfg = yaml.safe_load((CONFIG_DIR / "mqtt.yaml").read_text(encoding="utf-8"))
         car_id = cfg.get("car_id", "AGV-1")
+        swap_turns = bool(cfg.get("swap_turns", False))
         settings = load_settings()
         broker = Broker(mqtt_port or int(cfg["local"]["port"]), cfg.get("cloud") or {}, [car_id], list(settings.stations))
         sb = load_supabase_config(cfg)
@@ -90,11 +92,12 @@ class App:
             bus = MqttBus("localhost", broker.port, client_id="capstone-brain",
                           username=BRAIN, password=broker.keys[BRAIN])
             cloud_bridge = SupabaseBridge(bus, sb["url"], sb["bridge_key"]) if (sb["url"] and sb["bridge_key"]) else None
-            return cls(bus, broker, car_id=car_id, policy=policy, host=host, port=port, cloud_bridge=cloud_bridge)
+            return cls(bus, broker, car_id=car_id, policy=policy, host=host, port=port,
+                       cloud_bridge=cloud_bridge, swap_turns=swap_turns)
         mem_bus = MemoryBus()
         cloud_bridge = SupabaseBridge(mem_bus, sb["url"], sb["bridge_key"]) if (sb["url"] and sb["bridge_key"]) else None
         return cls(mem_bus, None, car_id=car_id, policy=policy, host=host, port=port,
-                   broker_error=broker.error, cloud_bridge=cloud_bridge)
+                   broker_error=broker.error, cloud_bridge=cloud_bridge, swap_turns=swap_turns)
 
     # -- the factory (login page) ---------------------------------------------------
 
@@ -256,7 +259,7 @@ class App:
             self.dash.clear()
         self.session = FactorySim(policy=self.policy, speed=self.speed, bus=self.bus, log=self.log,
                                   layout=tracks.track_path(self.track), sim_car=sim_car, sim_stations=sim_stations,
-                                  car_id=self.car_id, materials=self.materials)
+                                  car_id=self.car_id, materials=self.materials, swap_turns=self.swap_turns)
         self.layout = layout_json(self.session.controller.ctx)
         self.layout_version += 1
         # clear the last session's decision so the page never shows an old one
@@ -268,6 +271,7 @@ class App:
 
     def _stop_session(self, publish: bool = True) -> None:
         if self.session:
+            self.bus.publish(P.car_cmd(self.car_id), {"type": "stop"}, qos=1)
             self.session.stop()
             self.session = None
             if hasattr(self, "dash"):

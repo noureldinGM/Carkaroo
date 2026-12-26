@@ -56,6 +56,11 @@ def car_id() -> str:
     return cfg.get("car_id", "AGV-1")
 
 
+def swap_turns() -> bool:
+    cfg = yaml.safe_load((CONFIG_DIR / "mqtt.yaml").read_text(encoding="utf-8")) or {}
+    return bool(cfg.get("swap_turns", False))
+
+
 def explain(exc: Exception, host: str, port: int) -> str:
     """Why a device could not log in, in plain words."""
     text = str(exc)
@@ -74,8 +79,42 @@ class Practice:
         self.settings = None
         self.fmap = None
         self.layout: dict = {}
+        self._layout_sig: tuple | None = None
         self.host, self.port = "localhost", 1883
         self.devices: dict[str, dict] = {}  # id -> {"kind", "state", "error", "bus", "sim"}
+
+    def _disk_sig(self, factory_id: str) -> tuple | None:
+        try:
+            f = factories.load(factory_id)
+            tpath = tracks.track_path(f["track"])
+            mpath = factories.materials_path(factory_id)
+            return (f["track"], tpath.stat().st_mtime_ns, mpath.stat().st_mtime_ns if mpath.exists() else 0)
+        except (ValueError, FileNotFoundError, OSError):
+            return None
+
+    def _refresh_layout_if_changed(self) -> None:
+        if not self.factory:
+            return
+        fid = self.factory["id"]
+        sig = self._disk_sig(fid)
+        if sig is None or sig == self._layout_sig:
+            return
+        try:
+            f = factories.load(fid)
+            ctx = load_context(tracks.track_path(f["track"]), factories.materials_path(fid))
+            from agv_brain.dashboard.server import layout_json
+            self.factory, self.settings, self.fmap = f, ctx.settings, ctx.fmap
+            self.layout = layout_json(ctx)
+            self._layout_sig = sig
+            for d in self.devices.values():
+                sim = d.get("sim")
+                if sim is not None and d["kind"] == "car":
+                    sim.fmap = self.fmap
+                    if sim.node not in self.fmap.nodes:
+                        sim.node = ctx.settings.car.dock
+                        sim.heading = ctx.settings.car.start_heading
+        except (ValueError, FileNotFoundError, OSError):
+            pass
 
     # -- the factory floor ---------------------------------------------------------
 
@@ -95,6 +134,7 @@ class Practice:
             from agv_brain.dashboard.server import layout_json
             self.factory, self.settings, self.fmap = f, ctx.settings, ctx.fmap
             self.layout = layout_json(ctx)
+            self._layout_sig = self._disk_sig(factory_id)
             cid = car_id()
             self.devices = {cid: {"kind": "car", "name": "Car", "state": "off", "error": None}}
             for sid, st in ctx.settings.stations.items():
@@ -134,7 +174,8 @@ class Practice:
             s = self.settings
             if d["kind"] == "car":
                 sim = SimulatedCar(bus, self.clock, self.fmap, s, car_id=device,
-                                   start=CarState(s.car.dock, s.car.start_heading, 90.0))
+                                   start=CarState(s.car.dock, s.car.start_heading, 90.0),
+                                   swap_turns=swap_turns())
             else:
                 sim = SimulatedStation(bus, self.clock, s, device, seed=sorted(self.devices).index(device))
             d.update(state="on", error=None, bus=bus, sim=sim)
@@ -209,6 +250,7 @@ class Practice:
 
     def snapshot(self) -> dict:
         with self._lock:
+            self._refresh_layout_if_changed()
             out = []
             for did, d in self.devices.items():
                 row = {"id": did, "kind": d["kind"], "name": d["name"], "state": d["state"], "error": d["error"]}

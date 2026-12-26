@@ -524,7 +524,9 @@
     thinking: { name: "Thinking", when: "The website is waiting for the AI's first decision.",
                 say: () => pick(["Thinking…", "Let me check the stations…"]) },
     shocked:  { name: "Shocked",  when: "Something blocks the track, or the car reports a problem.",
-                say: (c) => c.where ? `Something is in my way near ${c.where}. The AI is finding another way.` : "Something is in my way. The AI is finding another way." },
+                say: (c) => c.recovery
+                  ? (c.where ? `I lost the line near ${c.where}. Confirm my position & IR state so I can continue!` : "I lost the line. Confirm my position & IR state so I can continue!")
+                  : (c.where ? `Something is in my way near ${c.where}. The AI is finding another way.` : "Something is in my way. The AI is finding another way.") },
     sad:      { name: "Sad",      when: "A production line has stopped: a station ran out.",
                 say: (c) => `${c.station} ran out of ${c.material}. ${c.coming ? "I'm bringing it now." : "I'm sorry, I'll get there as fast as I can."}` },
     proud:    { name: "Proud",    when: "A delivery was just made (for 4 seconds).",
@@ -580,7 +582,9 @@
       const battery = Math.round(car.battery);
 
       if (!car.online) mood = "asleep";
-      else if (car.mode === "BLOCKED" || car.mode === "ERROR" || (t && t.blocked)) {
+      else if (car.needs_recovery || car.mode === "ERROR") {
+        mood = "shocked"; ctx.recovery = true; ctx.where = t && t.edge ? t.edge[0] : car.node;
+      } else if (car.mode === "BLOCKED" || (t && t.blocked)) {
         mood = "shocked"; ctx.where = t && t.edge ? t.edge[0] : car.node;
       } else if (stopped.length) {
         const s = stopped[0];

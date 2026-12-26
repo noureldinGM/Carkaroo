@@ -1,0 +1,595 @@
+/* ==========================================================================
+   ROO WIRELESS STUDIO (/roo)
+   Rare Obsidian-Emerald + Chartreuse-Yellow Editorial Poster System
+   Separated from the Carkaroo control room, built on Carkaroo typography.
+   ========================================================================== */
+
+:root {
+  --rs-bg: #03110c;
+  --rs-emerald-deep: #062117;
+  --rs-emerald: #0b3625;
+  --rs-jade: #15c96e;
+  --rs-chartreuse: #d7f528;
+  --rs-gold: #f6c21c;
+  --rs-ink: #f3f8ee;
+  --rs-muted: #8ea99c;
+  --rs-line: rgba(215, 245, 40, 0.22);
+  --rs-line-soft: rgba(255, 255, 255, 0.09);
+  --rs-card: rgba(4, 21, 15, 0.78);
+  --rs-input: rgba(3, 14, 10, 0.88);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body.roo-studio {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--rs-bg);
+  color: var(--rs-ink);
+  font-family: var(--sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==================== MARVEL-STYLE EDITORIAL POSTER BACKDROP ==================== */
+.poster-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 72% at 32% 54%, rgba(21, 201, 110, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 46% 42% at 62% 18%, rgba(215, 245, 40, 0.14) 0%, transparent 58%),
+    radial-gradient(ellipse 52% 48% at 14% 88%, rgba(246, 194, 28, 0.12) 0%, transparent 58%),
+    linear-gradient(135deg, #020b08 0%, #051c14 52%, #03110c 100%);
+}
+
+/* Angled Marvel-poster graphic shards */
+.poster-shard {
+  position: absolute;
+  inset: 0;
+}
+.shard-emerald {
+  background: linear-gradient(122deg, rgba(11, 54, 37, 0.84) 0%, rgba(5, 29, 20, 0.45) 100%);
+  clip-path: polygon(0 18%, 68% 0, 52% 100%, 0 100%);
+}
+.shard-jade {
+  background: linear-gradient(155deg, rgba(21, 201, 110, 0.15) 0%, rgba(6, 33, 23, 0.0) 70%);
+  clip-path: polygon(16% 0, 82% 0, 44% 100%, 0 82%);
+}
+
+/* Razor-sharp diagonal kinetic chartreuse & gold poster slashes */
+.poster-slash {
+  position: absolute;
+  inset: 0;
+}
+.slash-chartreuse {
+  background: linear-gradient(90deg, rgba(215, 245, 40, 0.88), rgba(246, 194, 28, 0.65));
+  clip-path: polygon(0 78%, 74% 10%, 75.1% 10.9%, 0 80.5%);
+  opacity: 0.72;
+  filter: drop-shadow(0 0 18px rgba(215, 245, 40, 0.45));
+}
+.slash-gold {
+  background: linear-gradient(90deg, rgba(246, 194, 28, 0.55), transparent);
+  clip-path: polygon(0 83%, 66% 24%, 66.5% 24.6%, 0 84.3%);
+  opacity: 0.55;
+}
+
+/* Editorial halftone comic dot matrix + architectural blueprint grid */
+.poster-halftone {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(215, 245, 40, 0.14) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(125deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.18) 56%, transparent 82%);
+  -webkit-mask-image: linear-gradient(125deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.18) 56%, transparent 82%);
+}
+
+.poster-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 96px 96px;
+}
+
+/* Giant Collector-Poster Wordmark Behind the 3D Car */
+.poster-wordmark {
+  position: absolute;
+  left: -2vw;
+  top: 50%;
+  transform: translateY(-54%) rotate(-8deg);
+  font: 700 clamp(170px, 27vw, 410px)/0.82 var(--display);
+  letter-spacing: -0.06em;
+  user-select: none;
+  white-space: nowrap;
+}
+.poster-wordmark .pw-solid {
+  position: absolute;
+  inset: 0;
+  color: rgba(21, 201, 110, 0.075);
+  transform: translate(12px, 12px);
+}
+.poster-wordmark .pw-outline {
+  display: block;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(215, 245, 40, 0.22);
+}
+
+/* Left Vertical Issue Spine */
+.poster-spine {
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  transform: translateY(-50%) rotate(180deg);
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 700 10.5px/1 var(--mono);
+  letter-spacing: 0.22em;
+  color: rgba(215, 245, 40, 0.42);
+}
+.poster-spine i {
+  display: block;
+  width: 1px;
+  height: 28px;
+  background: rgba(215, 245, 40, 0.3);
+}
+
+.poster-streaks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ==================== FULL-BLEED 3D REAL ROO CUTOUT LAYER ==================== */
+.poster-3d-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  cursor: grab;
+}
+.poster-3d-layer:active { cursor: grabbing; }
+.roo-poster-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ==================== MINIMAL FLOATING NAV ==================== */
+.studio-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  pointer-events: none;
+}
+
+.back-pill, .nav-right {
+  pointer-events: auto;
+}
+
+.back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--rs-ink);
+  font: 600 13px/1 var(--display);
+  letter-spacing: -0.01em;
+  background: rgba(4, 21, 15, 0.72);
+  border: 1px solid var(--rs-line-soft);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: border-color 0.2s, transform 0.2s, background 0.2s;
+}
+.back-pill:hover {
+  border-color: var(--rs-chartreuse);
+  background: rgba(8, 36, 25, 0.88);
+  transform: translateX(-2px);
+}
+.back-arrow {
+  color: var(--rs-chartreuse);
+  font-weight: 700;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(4, 21, 15, 0.76);
+  border: 1px solid var(--rs-line-soft);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font: 600 12px/1 var(--mono);
+  color: var(--rs-muted);
+}
+.live-chip .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rs-muted);
+}
+.live-chip[data-state="online"] {
+  border-color: rgba(21, 201, 110, 0.55);
+  color: #a4f5c7;
+}
+.live-chip[data-state="online"] .dot {
+  background: #23e680;
+  box-shadow: 0 0 10px #23e680;
+}
+.live-chip[data-state="ap"] {
+  border-color: rgba(215, 245, 40, 0.6);
+  color: var(--rs-chartreuse);
+}
+.live-chip[data-state="ap"] .dot {
+  background: var(--rs-chartreuse);
+  box-shadow: 0 0 10px var(--rs-chartreuse);
+}
+.live-chip[data-state="offline"] {
+  border-color: rgba(246, 194, 28, 0.35);
+  color: #e6d496;
+}
+.live-chip[data-state="offline"] .dot {
+  background: var(--rs-gold);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--rs-line-soft);
+  background: rgba(4, 21, 15, 0.76);
+  color: var(--rs-ink);
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  transition: border-color 0.2s, color 0.2s, transform 0.25s;
+}
+.icon-btn:hover {
+  border-color: var(--rs-chartreuse);
+  color: var(--rs-chartreuse);
+}
+.icon-btn.spinning svg {
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ==================== MAIN STAGE: POSTER LEFT + SIMPLE CARD RIGHT ==================== */
+.studio-stage {
+  position: relative;
+  z-index: 10;
+  min-height: 100dvh;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 88px 44px 44px 72px;
+  display: grid;
+  grid-template-columns: 1fr minmax(340px, 404px);
+  align-items: center;
+  gap: 36px;
+  pointer-events: none;
+}
+
+/* Bottom-left understated editorial poster title */
+.poster-caption {
+  align-self: end;
+  padding: 14px 18px 12px 0;
+  pointer-events: none;
+  user-select: none;
+  position: relative;
+}
+.cap-tag {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 5px;
+  background: rgba(3, 17, 12, 0.78);
+  border: 1px solid rgba(215, 245, 40, 0.48);
+  backdrop-filter: blur(8px);
+  font: 700 10.5px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--rs-chartreuse);
+  margin-bottom: 12px;
+}
+.poster-caption h1 {
+  margin: 0;
+  font: 700 clamp(56px, 7.2vw, 96px)/0.9 var(--display);
+  letter-spacing: -0.05em;
+  color: var(--rs-ink);
+  text-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+.poster-caption h1 span {
+  color: var(--rs-chartreuse);
+}
+.poster-caption p {
+  margin: 10px 0 0;
+  font: 500 14.5px/1.4 var(--sans);
+  color: rgba(243, 248, 238, 0.72);
+  max-width: 30ch;
+}
+
+/* ==================== ULTRA-SIMPLE SCULPTURAL SYNC CARD ==================== */
+.sync-card {
+  position: relative;
+  pointer-events: auto;
+  background: var(--rs-card);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--rs-line);
+  border-radius: 16px;
+  padding: 28px 26px 24px;
+  overflow: hidden;
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+
+.card-accent-bar {
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, var(--rs-jade), var(--rs-chartreuse), var(--rs-gold));
+}
+
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.card-kicker {
+  display: block;
+  font: 700 10px/1 var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--rs-chartreuse);
+  margin-bottom: 6px;
+}
+.card-head h2 {
+  margin: 0;
+  font: 700 24px/1.1 var(--display);
+  letter-spacing: -0.03em;
+  color: var(--rs-ink);
+}
+
+.via-badge {
+  padding: 5px 9px;
+  border-radius: 6px;
+  font: 700 10px/1 var(--mono);
+  letter-spacing: 0.08em;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--rs-line-soft);
+  color: var(--rs-muted);
+  white-space: nowrap;
+}
+.via-badge.ok {
+  background: rgba(21, 201, 110, 0.16);
+  border-color: rgba(21, 201, 110, 0.45);
+  color: #6df2ac;
+}
+.via-badge.ap {
+  background: rgba(215, 245, 40, 0.16);
+  border-color: rgba(215, 245, 40, 0.5);
+  color: var(--rs-chartreuse);
+}
+
+/* Form Fields */
+.roo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.field label {
+  font: 600 11.5px/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rs-muted);
+}
+
+.field input {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--rs-input);
+  color: var(--rs-ink);
+  font: 500 14px/1.25 var(--sans);
+  outline: none;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+.field input.mono-in {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.field input::placeholder {
+  color: rgba(142, 169, 156, 0.48);
+}
+.field input:focus {
+  border-color: var(--rs-chartreuse);
+  box-shadow: 0 0 0 3px rgba(215, 245, 40, 0.16);
+  background: #020c08;
+}
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-wrap input {
+  padding-right: 60px;
+}
+.peek-btn {
+  position: absolute;
+  right: 7px;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--rs-muted);
+  font: 600 11px/1 var(--mono);
+  cursor: pointer;
+  transition: color 0.16s, background 0.16s;
+}
+.peek-btn:hover {
+  background: rgba(215, 245, 40, 0.16);
+  color: var(--rs-chartreuse);
+}
+
+.micro-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--rs-gold);
+  font: 600 11.5px/1 var(--mono);
+  cursor: pointer;
+  transition: opacity 0.16s;
+}
+.micro-link:hover {
+  text-decoration: underline;
+  opacity: 0.9;
+}
+
+/* Whisper-quiet Collapsible Broker IP */
+.adv-row {
+  border-top: 1px solid var(--rs-line-soft);
+  padding-top: 12px;
+}
+.adv-row summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font: 600 11.5px/1 var(--mono);
+  color: var(--rs-muted);
+  user-select: none;
+}
+.adv-row summary::-webkit-details-marker { display: none; }
+.adv-row summary code {
+  font: 500 11.5px/1 var(--mono);
+  color: rgba(243, 248, 238, 0.72);
+}
+.adv-row summary:hover {
+  color: var(--rs-ink);
+}
+.adv-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.field.compact label {
+  font-size: 10px;
+}
+.field.compact input {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+/* Primary Chartreuse-Yellow Sync Button */
+.sync-btn {
+  margin-top: 4px;
+  width: 100%;
+  padding: 13px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--rs-chartreuse) 0%, var(--rs-gold) 100%);
+  color: #03110c;
+  font: 700 15px/1 var(--display);
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(215, 245, 40, 0.24);
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), filter 0.18s;
+}
+.sync-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px rgba(215, 245, 40, 0.36);
+  filter: brightness(1.04);
+}
+.sync-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+.sync-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.btn-arrow {
+  transition: transform 0.18s var(--ease);
+}
+.sync-btn:hover .btn-arrow {
+  transform: translateX(3px);
+}
+
+/* Single Clean Status Line */
+.sync-msg {
+  margin: 0;
+  min-height: 18px;
+  font: 500 12.5px/1.45 var(--sans);
+  color: var(--rs-muted);
+  text-align: center;
+}
+.sync-msg.ok { color: #7af5b2; }
+.sync-msg.err { color: #fda4af; }
+.sync-msg.warn { color: var(--rs-chartreuse); }
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 920px) {
+  .poster-spine { display: none; }
+  .studio-nav { padding: 14px 16px; }
+  .studio-stage {
+    grid-template-columns: 1fr;
+    align-content: end;
+    padding: 78px 18px 26px;
+    gap: 16px;
+  }
+  .poster-caption {
+    display: none;
+  }
+  .sync-card {
+    max-width: 420px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}

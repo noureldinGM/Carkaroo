@@ -58,6 +58,7 @@ import yaml
 
 from agv_brain import protocol as P
 from agv_brain.models import CONFIG_DIR
+from agv_brain.roo_bridge import RooBridge
 from agv_brain.simulator import Context
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -255,6 +256,7 @@ class DashboardServer:
         self.state: dict | None = None
         self.decision: dict | None = None
         self._lock = threading.Lock()
+        self.roo_bridge = RooBridge(car_id=getattr(app, "car_id", None) or ctx.settings.car.id, listen=bool(app))
         bus.subscribe(P.AI_STATE, self._on_state)
         bus.subscribe(P.AI_DECISION, self._on_decision)
         server = self
@@ -304,6 +306,9 @@ class DashboardServer:
                 app = server.app
                 if path == "/api/cloud-config":
                     return self._json(200, cloud_config_json())
+                if path == "/api/roo/status":
+                    probe = "probe=1" in (self.path.split("?", 1)[1] if "?" in self.path else "")
+                    return self._json(200, server.roo_bridge.status(app, self.local, probe=probe))
                 if path == "/api/eval/state":
                     from agv_brain import evaluation as E
                     eval_ctx = E.resolve_context(app, server.ctx)
@@ -353,6 +358,8 @@ class DashboardServer:
                         return self._json(404, {"error": str(exc)})
                 if path in ("/manifest.json", "/sw.js"):
                     root, name = STATIC, path.lstrip("/")
+                elif path in ("/roo", "/roo/"):
+                    root, name = STATIC, "roo.html"
                 else:
                     root, name = STATIC, "index.html" if path in ("/", "/index.html") else path.removeprefix("/static/")
                 if path == "/design":  # the style guide uses relative links, so it needs the slash
@@ -389,12 +396,48 @@ class DashboardServer:
                 app = server.app
                 if self.path.startswith("/api/eval/"):
                     return self._eval_post(body)
+                if self.path in ("/api/roo/config", "/api/roo/rotate-key"):
+                    if not self.local:
+                        return self._json(403, {"error": "Roo configuration can only be sent from the laptop itself."})
+                    if self.path == "/api/roo/rotate-key":
+                        code, data = server.roo_bridge.rotate_and_sync_key(app, server.bus)
+                        return self._json(code, data)
+                    code, data = server.roo_bridge.push_config(app, server.bus, body)
+                    return self._json(code, data)
                 if app and (self.path in ("/api/login", "/api/logout", "/api/run", "/api/stop", "/api/mode",
                                           "/api/factory/settings", "/api/factory/delete")
                             or self.path.startswith(("/api/device/", "/api/track/"))):
                     return self._setup_post(body)
                 if app and self.path == "/api/sim":
                     return self._json(404, {"error": "The website does not simulate: use the simulator website."})
+                if self.path in ("/api/car/recover", "/api/car/pause"):
+                    if not self.local:
+                        return self._json(403, {"error": "Car recovery controls can only be used on the Control Room laptop."})
+                    if app and not app.running:
+                        return self._json(409, {"error": "The factory is not running. Press Start first."})
+                    ctrl = app.session.controller if (app and getattr(app, "session", None)) else server.controller
+                    if ctrl is None:
+                        return self._json(409, {"error": "The AI controller is not active."})
+                    try:
+                        if self.path == "/api/car/pause":
+                            reason = body.get("reason") or "Operator paused car to fix position"
+                            rec = ctrl.pause_for_recovery(str(reason)[:160])
+                            return self._json(200, {"ok": True, "recovery": rec})
+                        blk = body.get("black_level")
+                        if blk is not None:
+                            if isinstance(blk, bool) or blk not in (0, 1):
+                                raise ValueError("IR polarity (black_level) must be 0 or 1.")
+                            blk = int(blk)
+                        res = ctrl.recover_car(
+                            location=body.get("location"),
+                            heading=body.get("heading"),
+                            ir_state=str(body.get("ir_state") or "auto"),
+                            black_level=blk,
+                            action=str(body.get("action") or "continue"),
+                        )
+                        return self._json(200, {"ok": True, "result": res})
+                    except ValueError as exc:
+                        return self._json(400, {"error": str(exc)})
                 if self.path in ("/api/request", "/api/refill", "/api/sim"):
                     if app and not app.running:
                         return self._json(409, {"error": "The factory is not running. Press Start first."})
@@ -575,4 +618,5 @@ class DashboardServer:
             self.decision = msg
 
     def stop(self) -> None:
+        self.roo_bridge.stop()
         self.httpd.shutdown()

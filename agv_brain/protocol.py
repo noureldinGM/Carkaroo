@@ -51,24 +51,69 @@ def set_prefix(prefix: str) -> None:
     WAREHOUSE_REFILL = f"{PREFIX}/warehouse/refill"
 
 
+_SWAP_TURN = {"LEFT": "RIGHT", "RIGHT": "LEFT"}
+
+
+def wire_commands(commands, swap_turns: bool = False) -> list[str]:
+    """Turn commands for the MQTT wire; mirrors LEFT <-> RIGHT when swap_turns is enabled."""
+    if not swap_turns:
+        return list(commands)
+    return [_SWAP_TURN.get(c, c) for c in commands]
+
+
 def route_dict(route: Route) -> dict:
     return {"path": list(route.path), "commands": list(route.commands),
             "distance_cm": round(route.distance_cm, 1), "time_s": round(route.time_s, 1)}
 
 
-def task_message(task_id: int, job: Job, to_rack: Route, to_station: Route) -> dict:
+def task_message(task_id: int, job: Job, to_rack: Route, to_station: Route,
+                 swap_turns: bool = False) -> dict:
     return {"type": "task", "task_id": task_id, "material": job.material,
-            "legs": [{"to": job.rack, "commands": list(to_rack.commands), "action": "LIFT"},
-                     {"to": job.station, "commands": list(to_station.commands), "action": "LOWER"}]}
+            "legs": [{"to": job.rack, "commands": wire_commands(to_rack.commands, swap_turns), "action": "LIFT"},
+                     {"to": job.station, "commands": wire_commands(to_station.commands, swap_turns), "action": "LOWER"}]}
 
 
-def charge_message(task_id: int, route: Route) -> dict:
+def charge_message(task_id: int, route: Route, swap_turns: bool = False) -> dict:
     return {"type": "charge", "task_id": task_id, "to": route.path[-1],
-            "commands": list(route.commands)}
+            "commands": wire_commands(route.commands, swap_turns)}
 
 
-def reroute_message(task_id: int, leg: int, route: Route) -> dict:
-    return {"type": "reroute", "task_id": task_id, "leg": leg, "commands": list(route.commands)}
+def reroute_message(task_id: int, leg: int, route: Route, swap_turns: bool = False) -> dict:
+    return {"type": "reroute", "task_id": task_id, "leg": leg,
+            "commands": wire_commands(route.commands, swap_turns)}
+
+
+def recover_message(
+    task_id: int | None = None,
+    *,
+    mode: str = "continue",
+    leg: int = 0,
+    material: str | None = None,
+    legs: list[dict] | None = None,
+    ir_state: str = "auto",
+    black_level: int | None = None,
+    swap_turns: bool = False,
+) -> dict:
+    """Operator recovery command: clears ERROR, syncs IR/junction state, and resumes or parks IDLE."""
+    msg: dict = {"type": "recover", "mode": mode, "ir_state": ir_state}
+    if black_level in (0, 1):
+        msg["black_level"] = int(black_level)
+    if mode == "idle":
+        return msg
+    msg["task_id"] = task_id
+    msg["leg"] = int(leg)
+    if material:
+        msg["material"] = material
+    if legs:
+        msg["legs"] = [
+            {
+                "to": spec["to"],
+                "commands": wire_commands(spec["commands"], swap_turns),
+                "action": spec["action"],
+            }
+            for spec in legs
+        ]
+    return msg
 
 
 def decision_message(ctx: Context, decision: Decision, car: CarState, now_s: float,

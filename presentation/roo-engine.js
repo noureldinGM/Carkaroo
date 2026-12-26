@@ -403,17 +403,25 @@
     return f;
   }
 
-  // ---------- Global Life Loop: Mouse Tracking + Blinking ----------
-  function lookAll() {
+  // ---------- Global Life Loop: Zero-Reflow Cached Mouse Tracking + Blinking ----------
+  let lookRaf = 0;
+  function refreshRects() {
     for (const f of faces) {
-      const b = f.trackTarget.getBoundingClientRect();
+      f._rect = f.trackTarget.getBoundingClientRect();
+      f._is3D = f.el.classList.contains("roo3d-actor");
+    }
+  }
+  function lookAll() {
+    lookRaf = 0;
+    for (const f of faces) {
+      const b = f._rect || (f._rect = f.trackTarget.getBoundingClientRect());
       if (!pointer || !b.width || f.mood === "asleep" || f.act === "nap") {
         f.el.style.removeProperty("--fx");
         f.el.style.removeProperty("--fy");
         f.el.style.removeProperty("--lean");
         continue;
       }
-      const is3D = f.el.classList.contains("roo3d-actor");
+      const is3D = f._is3D;
       const cx = b.left + b.width * (is3D ? 0.80 : 0.65);
       const cy = b.top + b.height * (is3D ? 0.30 : 0.55);
       const dx = pointer.x - cx;
@@ -443,12 +451,13 @@
     const onMove = (ev) => {
       lastInput = Date.now();
       if (ev && ev.clientX !== undefined) pointer = { x: ev.clientX, y: ev.clientY };
-      lookAll();
+      if (!lookRaf) lookRaf = requestAnimationFrame(lookAll);
     };
+    window.addEventListener("resize", refreshRects, { passive: true });
     document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerdown", onMove, { passive: true });
-    document.documentElement.addEventListener("pointerleave", () => { pointer = null; lookAll(); });
-    setTimeout(blinkLoop, 1800);
+    document.documentElement.addEventListener("pointerleave", () => { pointer = null; if (!lookRaf) lookRaf = requestAnimationFrame(lookAll); });
+    setTimeout(() => { refreshRects(); blinkLoop(); }, 1800);
   }
 
   root.Roo = { logo, actor3D, lookAll };

@@ -968,6 +968,49 @@
     heroLight.position.set(0.3, 3.1, 1.5);
     scene.add(heroLight);
 
+    // Subtle 3D Factory Inspection Bay Surroundings (keeps Slide 5 inside the same 3D factory!)
+    const bayGroup = new THREE.Group();
+    const baySteelMat = new THREE.MeshStandardMaterial({ color: col(0x1b2434), roughness: 0.55, metalness: 0.62 });
+    const bayFloorMat = new THREE.MeshStandardMaterial({ color: col(0x101622), roughness: 0.62, metalness: 0.22 });
+    const bayPad = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.25, 0.08, 40), bayFloorMat);
+    bayPad.position.y = -0.05;
+    bayPad.receiveShadow = true;
+    bayGroup.add(bayPad);
+
+    // Industrial yellow inspection bay safety ring
+    const bayRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.75, 2.92, 48),
+      new THREE.MeshBasicMaterial({ color: col(0xf6c21c), transparent: true, opacity: 0.36, side: THREE.DoubleSide })
+    );
+    bayRing.rotation.x = -Math.PI / 2;
+    bayRing.position.y = 0.004;
+    bayGroup.add(bayRing);
+
+    // Rear factory bay steel gantry posts + overhead inspection light bar
+    [-3.1, 3.1].forEach((px) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 4.4, 0.22), baySteelMat);
+      post.position.set(px, 2.15, -3.2);
+      bayGroup.add(post);
+    });
+    const gantryBeam = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.20, 0.24), baySteelMat);
+    gantryBeam.position.set(0, 4.25, -3.2);
+    bayGroup.add(gantryBeam);
+    const gantryLightStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(4.4, 0.06, 0.12),
+      new THREE.MeshBasicMaterial({ color: col(0xfef3c7) })
+    );
+    gantryLightStrip.position.set(0, 4.12, -3.15);
+    bayGroup.add(gantryLightStrip);
+
+    // Subtle background factory crates / shelves on far rear left
+    const crateMat = new THREE.MeshStandardMaterial({ color: col(0x283548), roughness: 0.72, metalness: 0.2 });
+    [-2.4, -1.5, 2.1].forEach((cx, i) => {
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.62 + (i % 2) * 0.28, 0.65), crateMat);
+      crate.position.set(cx, 0.32 + (i % 2) * 0.14, -3.65);
+      bayGroup.add(crate);
+    });
+    scene.add(bayGroup);
+
     const carRoot = new THREE.Group();
     scene.add(carRoot);
 
@@ -1559,6 +1602,78 @@
     return { setUpgrades, setActiveSlide, resize, boop };
   }
 
+  // ==========================================================================
+  // REUSABLE REAL-CAR BUILDER FOR FACTORY FLOOR (CONTINUOUS 3D WORLD)
+  // Exact same physical 2-layer emerald-green 4WD car + all 6 extractable 3D modules!
+  // ==========================================================================
+  function buildRealRooCar() {
+    const carRoot = new THREE.Group();
+    const chassis = buildRealGreenChassis();
+    carRoot.add(chassis);
+
+    const partSpecs = [
+      {
+        mesh: buildBW20Module(),
+        homePos: new THREE.Vector3(-0.18, 0.81, 0.0),
+        extractPos: new THREE.Vector3(0.05, 2.28, 0.15),
+        extractScale: 1.72,
+        onTopDeck: true,
+      },
+      {
+        mesh: buildDrivetrainHeroModule(),
+        homePos: new THREE.Vector3(0.72, 0.45, 0.72),
+        extractPos: new THREE.Vector3(0.10, 2.24, 0.15),
+        extractScale: 1.48,
+        hiddenWhenDocked: true,
+      },
+      {
+        mesh: buildIRArrayModule(),
+        homePos: new THREE.Vector3(1.36, 0.46, 0.0),
+        extractPos: new THREE.Vector3(0.15, 2.24, 0.15),
+        extractScale: 1.44,
+      },
+      {
+        mesh: buildL298NModule(),
+        homePos: new THREE.Vector3(0.56, 0.81, 0.0),
+        extractPos: new THREE.Vector3(0.08, 2.26, 0.15),
+        extractScale: 1.66,
+        onTopDeck: true,
+      },
+      {
+        mesh: buildLM2596Module(),
+        homePos: new THREE.Vector3(-0.04, 0.45, 0.28),
+        extractPos: new THREE.Vector3(0.05, 2.26, 0.15),
+        extractScale: 1.84,
+      },
+      {
+        mesh: buildBreadboardModule(),
+        homePos: new THREE.Vector3(-0.96, 0.84, 0.0),
+        extractPos: new THREE.Vector3(0.0, 2.22, 0.15),
+        extractScale: 1.44,
+        onTopDeck: true,
+      },
+    ];
+
+    partSpecs.forEach((ps) => {
+      ps.mesh.position.copy(ps.homePos);
+      ps.curScale = ps.hiddenWhenDocked ? 0.01 : 1;
+      ps.mesh.scale.setScalar(ps.curScale);
+      ps.mesh.visible = !ps.hiddenWhenDocked;
+      carRoot.add(ps.mesh);
+    });
+
+    return {
+      root: carRoot,
+      chassis,
+      topDeckGroup: chassis.userData.topDeckGroup,
+      wheels: chassis.userData.wheels || [],
+      frontPivots: chassis.userData.frontPivots || [],
+      partSpecs,
+    };
+  }
+
   window.Roo3DStage = createRoo3DStage;
   window.RooV2Stage = createRooV2Stage;
+  window.buildRealRooCar = buildRealRooCar;
+  window.buildRooStudioEnvMap = buildStudioEnvMap;
 })();

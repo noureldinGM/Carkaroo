@@ -22,6 +22,7 @@
   const jumpGridEl = document.getElementById("r-jump-grid");
   const jumpToggleBtn = document.getElementById("btn-jump-toggle");
   const touchpadEl = document.getElementById("r-touchpad");
+  const padDotEl = document.getElementById("r-pad-dot");
   const padLabelEl = document.getElementById("r-pad-label");
   const laserBtn = document.getElementById("btn-laser");
   const sensBtn = document.getElementById("btn-sens");
@@ -34,10 +35,10 @@
   let deckConnected = false;
   let deckState = {
     slide: 1,
-    total: 13,
+    total: 20,
     act: 1,
-    actName: "PROBLEM",
-    headline: "Carkaroo: fewer line stops.",
+    actName: "THE STORY",
+    headline: "Outside the factory — Carkaroo.",
     notes: "",
     presenting: false,
     notesOpen: false,
@@ -45,13 +46,45 @@
     backupTab: 0,
     pairOpen: false,
     skipActive: false,
-    nextLabel: "LAUNCH RACE",
+    nextLabel: "ENTER FACTORY",
     slideState: {},
   };
 
   let laserOn = false;
   let sensModes = [1.0, 1.4, 2.0];
   let sensIdx = 1;
+  let connectedPhonesCount = 1;
+  let lastDynKey = "";
+  let wsConnected = false;
+  let currentDeckCount = 0;
+  let liveRttMs = null;
+  const rtcPeers = new Map(); // deckId -> { pc, dc, pendingIce: [] }
+
+  function getOpenUdpChannels() {
+    const open = [];
+    for (const peer of rtcPeers.values()) {
+      if (peer.dc && peer.dc.readyState === "open") open.push(peer.dc);
+    }
+    return open;
+  }
+
+  function refreshStatusPill() {
+    statusEl.classList.remove("live", "nodeck");
+    if (!wsConnected) {
+      statusEl.innerHTML = `<i class="dot"></i>RECONNECTING`;
+      return;
+    }
+    if (currentDeckCount > 0) {
+      statusEl.classList.add("live");
+      const udpOpen = getOpenUdpChannels().length > 0;
+      const mode = udpOpen ? "UDP" : "WS";
+      const rttTxt = typeof liveRttMs === "number" ? ` · ${liveRttMs}ms` : "";
+      statusEl.innerHTML = `<i class="dot"></i>${mode}${rttTxt}`;
+    } else {
+      statusEl.classList.add("nodeck");
+      statusEl.innerHTML = `<i class="dot"></i>OPEN DECK`;
+    }
+  }
 
   function buzz(ms = 10) {
     try { navigator.vibrate?.(ms); } catch (_) {}
@@ -67,8 +100,8 @@
     send({ type: "cmd", action, value, label: label || action });
   }
 
-  // Build Slide Jump 1..13 grid
-  for (let i = 1; i <= 13; i++) {
+  // Build Slide Jump 1..20 grid
+  for (let i = 1; i <= 20; i++) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "r-jump-btn";
@@ -102,6 +135,10 @@
 
   // ---------- Dynamic Context-Aware Controls Builder ----------
   function buildDynamicButtons(st) {
+    const dynKey = JSON.stringify([st.slide, st.backupOpen, st.backupTab, st.skipActive, st.slideState]);
+    if (dynKey === lastDynKey) return;
+    lastDynKey = dynKey;
+
     const s = st.slide || 1;
     const ss = st.slideState || {};
     let title = `SLIDE ${s} CONTROLS`;
@@ -131,21 +168,19 @@
         { k: "K", txt: "Boop Roo", act: "boop" },
       ];
     } else if (s === 2) {
-      title = "SLIDE 2 · EMPTY BIN";
+      title = "SLIDE 2 · 3D FACTORY SHOCK";
       items = [
-        { k: "SPACE", txt: ss.interacted ? "Reset Line" : "Empty Bin & Stop", act: "s2_trigger", cls: ss.interacted ? "danger" : "active" },
-        { k: "K", txt: "Boop Roo", act: "boop" },
+        { k: "SPACE", txt: ss.interacted ? "Reset Factory" : "\"What is that?!\" Loss", act: "s2_trigger", cls: ss.interacted ? "danger wide" : "active wide" },
       ];
     } else if (s === 3) {
-      title = "SLIDE 3 · OECD PRODUCTIVITY";
+      title = "SLIDE 3 · LOSS & OLD TOOLS";
       items = [
-        { k: "SPACE", txt: ss.interacted ? "Reset to 90%" : "Drop 90% -> 66%", act: "s3_trigger", cls: ss.interacted ? "danger wide" : "active wide" },
+        { k: "SPACE", txt: ss.interacted ? "Reset Slide" : "Drop 90%->66% & Ask", act: "s3_trigger", cls: ss.interacted ? "danger wide" : "active wide" },
       ];
     } else if (s === 4) {
-      title = "SLIDE 4 · THE GAP";
+      title = "SLIDE 4 · ENTER CARKAROO";
       items = [
-        { k: "SPACE", txt: ss.interacted ? "Reset Roo" : "Drive Roo Into Gap", act: "s4_trigger", cls: ss.interacted ? "ok" : "active" },
-        { k: "K", txt: "Boop Roo", act: "boop" },
+        { k: "SPACE", txt: ss.interacted ? "Reset Question" : "Activate Carkaroo 3D", act: "s4_trigger", cls: ss.interacted ? "ok wide" : "active wide" },
       ];
     } else if (s === 5) {
       title = "SLIDE 5 · MEET ROO (PARTS 1-6)";
@@ -166,7 +201,17 @@
         })),
       ];
     } else if (s === 6) {
-      title = "SLIDE 6 · LOSS PLANNER (1-3 & P)";
+      title = "SLIDE 6 · OFFICE: TTE MODEL";
+      items = [
+        { k: "SPACE", txt: ss.interacted ? "Next Slide" : "Hand TTE Paper (P20/50/80)", act: "advance", cls: "active wide" },
+      ];
+    } else if (s === 7) {
+      title = "SLIDE 7 · OFFICE: SHORTAGE RISK";
+      items = [
+        { k: "SPACE", txt: ss.interacted ? "Next Slide" : "Hand Risk Paper (0.85/0.20)", act: "advance", cls: "active wide" },
+      ];
+    } else if (s === 8) {
+      title = "SLIDE 8 · OFFICE: PLANNER (1-3 & P)";
       hint = ss.s6Planned ? "PLANNER DISPATCHED S2" : "JUDGE PICK FIRST";
       items = [
         { k: "1", txt: "Judge Pick S1", act: "s6_pick", val: 0, cls: ss.s6JudgeIdx === 0 ? "active" : "" },
@@ -174,64 +219,74 @@
         { k: "3", txt: "Judge Pick S3", act: "s6_pick", val: 2, cls: ss.s6JudgeIdx === 2 ? "active" : "" },
         { k: "P", txt: ss.s6Planned ? "Reset Planner" : "Run Planner (P)", act: ss.s6Planned ? "s6_reset" : "s6_plan", cls: ss.s6Planned ? "ok" : "active" },
       ];
-    } else if (s === 7) {
-      title = "SLIDE 7 · FOUR TESTS (V & 1-4)";
-      hint = ss.s7Playing ? "VIDEO PLAYING" : "VIDEO PAUSED";
-      items = [
-        { k: "V", txt: ss.s7Playing ? "Pause Video" : "Play Video", act: "s7_video", cls: ss.s7Playing ? "ok wide" : "active wide" },
-        { k: "1", txt: "Accuracy (15)", act: "s7_lit", val: 0, cls: ss.s7LitIdx === 0 ? "active" : "" },
-        { k: "2", txt: "Decision Time", act: "s7_lit", val: 1, cls: ss.s7LitIdx === 1 ? "active" : "" },
-        { k: "3", txt: "Line Follow", act: "s7_lit", val: 2, cls: ss.s7LitIdx === 2 ? "active" : "" },
-        { k: "4", txt: "Factory Loss", act: "s7_lit", val: 3, cls: ss.s7LitIdx === 3 ? "active" : "" },
-      ];
-    } else if (s === 8) {
-      title = "SLIDE 8 · FLIP RESULT CARDS (1-4)";
-      const fl = ss.s8Flipped || [false, false, false, false];
-      const lbls = ["93.3% Trips", "23.76 ms", "4/4 Levels", "-87.5% Loss"];
-      items = [
-        ...lbls.map((txt, i) => ({ k: String(i + 1), txt, act: "s8_flip", val: i, cls: fl[i] ? "ok" : "" })),
-        { k: "ALL", txt: fl.every(Boolean) ? "Unflip All Cards" : "Flip All 4 Cards", act: "s8_all", cls: "active wide" },
-      ];
     } else if (s === 9) {
-      title = "SLIDE 9 · 5-CART LOSS RACE";
+      title = "SLIDE 9 · PAPER 4: TRAINING DATA";
       items = [
-        { k: "GO", txt: ss.s9Raced ? "Reset Race" : "Start 5-Cart Race", act: "s9_race", cls: ss.s9Raced ? "ok wide" : "active wide" },
+        { k: "SPACE", txt: "Enter Screening Room", act: "advance", cls: "active wide" },
       ];
-    } else if (s === 10) {
-      title = "SLIDE 10 · ALARM THRESHOLD (T)";
+    } else if (s >= 10 && s <= 13) {
+      const n = s - 9;
+      title = `SLIDE ${s} · SCREENING ROOM (TEST ${n})`;
+      hint = ss.cinemaShowingResult ? "RESULT SHOWN" : (ss.cinemaMediaFs ? "FULLSCREEN" : (ss.s7Playing ? "VIDEO PLAYING" : "TEST MEDIA"));
+      items = [
+        { k: "SPACE", txt: ss.cinemaShowingResult ? (s === 13 ? "Enter Analysis Board" : `Next Test (${n + 1})`) : "Reveal Result", act: "advance", cls: "active wide" },
+        { k: "V", txt: ss.s7Playing ? "Pause Video" : "Play Video", act: "s7_video", cls: ss.s7Playing ? "ok" : "" },
+        { k: "M", txt: ss.cinemaMediaFs ? "Exit Fullscreen" : "Fullscreen Media", act: "s7_fs", cls: ss.cinemaMediaFs ? "active" : "" },
+      ];
+    } else if (s === 14) {
+      title = "SLIDE 14 · ANALYSIS BOARD (LOSS)";
+      items = [
+        { k: "SPACE", txt: ss.interacted ? "Next Board Graph" : "Write Explanation", act: "advance", cls: "active wide" },
+      ];
+    } else if (s === 15) {
+      title = "SLIDE 15 · ANALYSIS BOARD (FORECAST)";
       hint = ss.s10Mode === "029" ? "0.29 ALARM ACTIVE" : "0.50 DEFAULT ACTIVE";
       items = [
         { k: "0.50", txt: "Default (90.9% Acc)", act: "s10_thresh", val: "050", cls: ss.s10Mode !== "029" ? "active" : "" },
         { k: "0.29", txt: "Alarm (96.3% Rec)", act: "s10_thresh", val: "029", cls: ss.s10Mode === "029" ? "active" : "" },
       ];
-    } else if (s === 11) {
-      title = "SLIDE 11 · TRIP #15 LIMIT (R)";
+    } else if (s === 16) {
+      title = "SLIDE 16 · BOARD: TRIP #15 LIMIT (R)";
       items = [
-        { k: "R", txt: "Replay IR Failure", act: "s11_replay", cls: ss.s11Failed ? "danger wide" : "active wide" },
+        { k: "R", txt: "Replay Trip #15 on Board", act: "s11_replay", cls: ss.s11Failed ? "danger wide" : "active wide" },
       ];
-    } else if (s === 12) {
-      title = "SLIDE 12 · ROO v2.0 UPGRADES";
+    } else if (s === 17) {
+      title = "SLIDE 17 · CONCLUSION (SAVED FACTORY)";
+      items = [
+        { k: "NEXT", txt: "Multi-AGV Fleet", act: "advance", cls: "active" },
+        { k: "K", txt: "Celebrate Wave", act: "boop" },
+      ];
+    } else if (s === 18) {
+      title = "SLIDE 18 · REC 1: MULTI-AGV FLEET";
+      items = [
+        { k: "NEXT", txt: "Upgrade Roo v2.0", act: "advance", cls: "active" },
+        { k: "K", txt: "Pulse Wave", act: "boop" },
+      ];
+    } else if (s === 19) {
+      title = "SLIDE 19 · REC 2: ROO v2.0 UPGRADES";
       const onSet = new Set(ss.s12Upgrades || []);
-      hint = `${onSet.size} / 6 ACTIVE`;
+      hint = `${onSet.size} / 5 ACTIVE`;
       cols3 = true;
       const upgs = [
-        ["1", "fleet", "Fleet"],
-        ["2", "cam", "Vision AI"],
-        ["3", "steer", "Steering"],
-        ["4", "batt", "Battery"],
-        ["5", "radar", "Encoders"],
-        ["6", "metal", "Metal+Spr"],
+        ["1", "cam", "Vision AI"],
+        ["2", "steer", "Steering"],
+        ["3", "batt", "Battery"],
+        ["4", "radar", "Encoders"],
+        ["5", "metal", "Metal+Spr"],
       ];
       items = [
         ...upgs.map(([k, id, txt]) => ({ k, txt, act: "s12_toggle", val: id, cls: onSet.has(id) ? "active" : "" })),
         { k: "C", txt: "Next Upgrade", act: "s12_next" },
-        { k: "A", txt: onSet.size === 6 ? "Clear All" : "All 6 ON", act: "s12_all", cls: onSet.size === 6 ? "ok" : "" },
-        { k: "K", txt: "Boop Roo", act: "boop" },
+        { k: "A", txt: onSet.size === 5 ? "Clear All" : "All 5 ON", act: "s12_all", cls: onSet.size === 5 ? "ok" : "" },
+        { k: "K", txt: "Pulse Wave", act: "boop" },
       ];
     } else {
-      title = "SLIDE 13 · THE END (Q&A)";
+      const step = typeof ss.s20Step === "number" ? ss.s20Step : 0;
+      title = "SLIDE 20 · AUTO FINALE (THE END)";
+      hint = step === 0 ? "DRIFTING OUT..." : step === 1 ? "CHASING ROO..." : "UNDER ARREST!";
       items = [
-        { k: "B", txt: "Open Backup Deck", act: "backup", val: true, cls: "active" },
+        { k: "REPLAY", txt: step < 2 ? "Skip to Arrest Photo" : "Replay Full Finale", act: "s20_drop", cls: step === 2 ? "ok wide" : "active wide" },
+        { k: "B", txt: "Open Backup Deck", act: "backup", val: true },
         { k: "HOME", txt: "Restart Slide 1", act: "home" },
       ];
     }
@@ -266,19 +321,20 @@
     buildDynamicButtons(st);
   }
 
-  function updateConnectionUi(connected, deckCount, remotes = [], lastAction = null) {
-    deckConnected = connected && deckCount > 0;
-    statusEl.classList.remove("live", "nodeck");
+  function updateConnectionUi(connected, deckCount, remotes = [], lastAction = null, decksList = null) {
+    wsConnected = connected;
+    currentDeckCount = deckCount || 0;
+    deckConnected = connected && currentDeckCount > 0;
+    refreshStatusPill();
+
     if (!connected) {
-      statusEl.innerHTML = `<i class="dot"></i>RECONNECTING`;
-    } else if (deckCount > 0) {
-      statusEl.classList.add("live");
-      statusEl.innerHTML = `<i class="dot"></i>LIVE SYNC`;
-    } else {
-      statusEl.classList.add("nodeck");
-      statusEl.innerHTML = `<i class="dot"></i>OPEN DECK`;
+      closeAllRtcPeers();
+    } else if (Array.isArray(decksList)) {
+      syncRtcPeers(decksList);
     }
+
     const count = remotes.length;
+    connectedPhonesCount = Math.max(1, count);
     peersPillEl.textContent = `${count} ${count === 1 ? "PHONE" : "PHONES"}`;
     if (lastAction && lastAction.by && lastAction.label) {
       lastActEl.textContent = `Last: ${lastAction.by} -> ${lastAction.label}`;
@@ -287,31 +343,235 @@
     }
   }
 
-  // ---------- Smooth Relative Touchpad (1-Finger Move + Tap-to-Click + Laser) ----------
-  let activePointerId = null;
-  let lastX = 0, lastY = 0, startX = 0, startY = 0, startTime = 0, totalDist = 0;
-  let pendingDx = 0, pendingDy = 0, rafScheduled = false;
+  // ---------- Direct P2P WebRTC UDP DataChannel (ordered:false, maxRetransmits:0) ----------
+  // Eliminates TCP head-of-line blocking & Node relay hop over Wi-Fi / hotspot!
+  const udpBuf = new ArrayBuffer(16);
+  const udpView = new DataView(udpBuf);
 
-  function flushCursorMove() {
-    rafScheduled = false;
-    if (pendingDx === 0 && pendingDy === 0) return;
-    const rect = touchpadEl.getBoundingClientRect();
-    const mult = sensModes[sensIdx];
-    // Convert pad drag pixels into normalized screen deltas (responsive 1-hand reach across 16:9!)
-    const dx = (pendingDx / Math.max(180, rect.width)) * 1.15 * mult;
-    const dy = (pendingDy / Math.max(120, rect.height)) * 1.05 * mult;
-    pendingDx = 0;
-    pendingDy = 0;
-    send({ type: "cursor_move", dx, dy, laser: laserOn });
+  function packUdpPacket(type, flags, seq, nx, ny, ts) {
+    udpView.setUint8(0, type);
+    udpView.setUint8(1, flags);
+    udpView.setUint16(2, seq & 0xffff, true);
+    udpView.setFloat32(4, nx, true);
+    udpView.setFloat32(8, ny, true);
+    udpView.setUint32(12, ts >>> 0, true);
+    return udpBuf;
   }
+
+  function closeRtcPeer(deckId) {
+    const peer = rtcPeers.get(deckId);
+    if (!peer) return;
+    rtcPeers.delete(deckId);
+    try { peer.dc?.close(); } catch (_) {}
+    try { peer.pc?.close(); } catch (_) {}
+  }
+
+  function closeAllRtcPeers() {
+    for (const id of [...rtcPeers.keys()]) closeRtcPeer(id);
+    liveRttMs = null;
+    refreshStatusPill();
+  }
+
+  async function startRtcToDeck(deckId) {
+    if (typeof RTCPeerConnection === "undefined") return;
+    if (rtcPeers.has(deckId)) return;
+    try {
+      const pc = new RTCPeerConnection({ iceServers: [] });
+      const dc = pc.createDataChannel("carkaroo-cursor", { ordered: false, maxRetransmits: 0 });
+      dc.binaryType = "arraybuffer";
+      const peer = { pc, dc, pendingIce: [], remoteSet: false };
+      rtcPeers.set(deckId, peer);
+
+      dc.addEventListener("open", () => {
+        liveRttMs = null;
+        refreshStatusPill();
+        sendLatencyPing();
+      });
+      dc.addEventListener("close", () => {
+        refreshStatusPill();
+      });
+      dc.addEventListener("message", (ev) => {
+        if (!(ev.data instanceof ArrayBuffer) || ev.data.byteLength < 16) return;
+        const dv = new DataView(ev.data);
+        if (dv.getUint8(0) === 4) {
+          const sentTs = dv.getUint32(12, true);
+          const nowTs = performance.now() >>> 0;
+          const rtt = Math.max(1, Math.min(999, (nowTs - sentTs) >>> 0));
+          liveRttMs = rtt;
+          refreshStatusPill();
+        }
+      });
+
+      pc.addEventListener("icecandidate", (ev) => {
+        if (ev.candidate) {
+          send({ type: "rtc_ice", toId: deckId, candidate: ev.candidate });
+        }
+      });
+      pc.addEventListener("connectionstatechange", () => {
+        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+          closeRtcPeer(deckId);
+          refreshStatusPill();
+        }
+      });
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      send({ type: "rtc_offer", toId: deckId, sdp: pc.localDescription });
+    } catch (_) {
+      closeRtcPeer(deckId);
+    }
+  }
+
+  function syncRtcPeers(decksList) {
+    const activeIds = new Set(decksList.map((d) => d.id));
+    for (const id of [...rtcPeers.keys()]) {
+      if (!activeIds.has(id)) closeRtcPeer(id);
+    }
+    for (const id of activeIds) {
+      if (!rtcPeers.has(id)) startRtcToDeck(id);
+    }
+  }
+
+  async function handleRtcAnswer(msg) {
+    const peer = rtcPeers.get(msg.fromId);
+    if (!peer || !msg.sdp) return;
+    try {
+      await peer.pc.setRemoteDescription(msg.sdp);
+      peer.remoteSet = true;
+      while (peer.pendingIce.length) {
+        const cand = peer.pendingIce.shift();
+        await peer.pc.addIceCandidate(cand).catch(() => {});
+      }
+    } catch (_) {
+      closeRtcPeer(msg.fromId);
+    }
+  }
+
+  async function handleRtcIce(msg) {
+    const peer = rtcPeers.get(msg.fromId);
+    if (!peer || !msg.candidate) return;
+    if (!peer.remoteSet) {
+      peer.pendingIce.push(msg.candidate);
+      return;
+    }
+    try { await peer.pc.addIceCandidate(msg.candidate); } catch (_) {}
+  }
+
+  function sendLatencyPing() {
+    if (!wsConnected || currentDeckCount <= 0) return;
+    const openDcs = getOpenUdpChannels();
+    if (openDcs.length > 0) {
+      try {
+        openDcs[0].send(packUdpPacket(3, 0, 0, 0, 0, performance.now() >>> 0));
+        return;
+      } catch (_) {}
+    }
+    send({ type: "ping", t: Math.round(performance.now()) });
+  }
+  setInterval(sendLatencyPing, 2500);
+
+  // ---------- Zero-Jitter Touchpad (WebRTC UDP Fast-Path + Absolute Position + Mini-Dot) ----------
+  let activePointerId = null;
+  let lastX = 0, lastY = 0, startTime = 0, totalDist = 0;
+  let curNx = 0.5, curNy = 0.5;
+  let padW = 280, padH = 174;
+  let posDirty = false;
+  let rafId = 0;
+  let lastSendAt = 0;
+  let moveSeq = 0;
+
+  function renderMiniDot() {
+    if (!padDotEl) return;
+    const px = curNx * padW - 7;
+    const py = curNy * padH - 7;
+    padDotEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+  }
+
+  function measurePad() {
+    const rect = touchpadEl.getBoundingClientRect();
+    padW = Math.max(180, rect.width || 280);
+    padH = Math.max(120, rect.height || 174);
+    renderMiniDot();
+  }
+  window.addEventListener("resize", measurePad, { passive: true });
+  measurePad();
+
+  function sendCursorState(isEnd = false) {
+    const now = performance.now();
+    const dt = lastSendAt > 0 ? Math.min(200, Math.max(8, Math.round(now - lastSendAt))) : 16;
+    moveSeq = (moveSeq + 1) & 0xffff;
+    const flags = laserOn ? 1 : 0;
+
+    // Fast path: Direct LAN WebRTC UDP DataChannel (16-byte binary, 0 TCP stalls, 0 server hop)
+    const openDcs = getOpenUdpChannels();
+    let sentViaUdp = false;
+    if (openDcs.length > 0) {
+      const pkt = packUdpPacket(isEnd ? 2 : 1, flags, moveSeq, curNx, curNy, now >>> 0);
+      for (let i = 0; i < openDcs.length; i++) {
+        const dc = openDcs[i];
+        if (!isEnd && dc.bufferedAmount > 512) continue;
+        try {
+          dc.send(pkt);
+          sentViaUdp = true;
+        } catch (_) {}
+      }
+      if (sentViaUdp && openDcs.length >= currentDeckCount) {
+        lastSendAt = now;
+        posDirty = false;
+        return;
+      }
+    }
+
+    // Fallback path: Zero-wait WebSocket with backpressure guard (absolute nx, ny -> zero drift)
+    if (!isEnd && ws && ws.readyState === WebSocket.OPEN && ws.bufferedAmount > 1024) {
+      return;
+    }
+    if (!isEnd && now - lastSendAt < 9) return;
+
+    lastSendAt = now;
+    posDirty = false;
+    const nx = Math.round(curNx * 10000) / 10000;
+    const ny = Math.round(curNy * 10000) / 10000;
+    const payload = { type: isEnd ? "cursor_end" : "cursor_move", nx, ny, dt, seq: moveSeq, laser: laserOn };
+    if (isEnd) payload.end = true;
+    send(payload);
+  }
+
+  function cursorRafTick() {
+    rafId = 0;
+    if (posDirty) {
+      sendCursorState(false);
+    }
+    if (posDirty) {
+      rafId = requestAnimationFrame(cursorRafTick);
+    }
+  }
+
+  function scheduleCursorSend() {
+    posDirty = true;
+    // Leading-edge immediate send cuts 8-16ms of RAF wait latency on phones!
+    if (performance.now() - lastSendAt >= 9) {
+      sendCursorState(false);
+    }
+    if (posDirty && !rafId) {
+      rafId = requestAnimationFrame(cursorRafTick);
+    }
+  }
+
+  // Prevent iOS Safari / Android Chrome from hijacking long drags on the touchpad
+  touchpadEl.addEventListener("touchmove", (e) => {
+    if (activePointerId !== null) e.preventDefault();
+  }, { passive: false });
 
   touchpadEl.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     touchpadEl.setPointerCapture?.(e.pointerId);
+    measurePad();
     activePointerId = e.pointerId;
-    lastX = startX = e.clientX;
-    lastY = startY = e.clientY;
+    lastX = e.clientX;
+    lastY = e.clientY;
     startTime = performance.now();
+    lastSendAt = startTime;
     totalDist = 0;
     touchpadEl.classList.add("touching");
     padLabelEl.textContent = laserOn ? "LASER POINTER ACTIVE" : "MOVING CURSOR ON SCREEN...";
@@ -324,13 +584,16 @@
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
-    totalDist += Math.hypot(dx, dy);
-    pendingDx += dx;
-    pendingDy += dy;
-    if (!rafScheduled) {
-      rafScheduled = true;
-      requestAnimationFrame(flushCursorMove);
-    }
+    if (dx === 0 && dy === 0) return;
+    const stepPx = Math.hypot(dx, dy);
+    totalDist += stepPx;
+    const mult = sensModes[sensIdx];
+    // Natural pointer acceleration: pinpoint at low speed, effortless across 16:9 on flicks
+    const accel = 1 + Math.min(0.65, stepPx * 0.025);
+    curNx = Math.max(0.01, Math.min(0.99, curNx + (dx / padW) * 1.15 * mult * accel));
+    curNy = Math.max(0.01, Math.min(0.99, curNy + (dy / padH) * 1.05 * mult * accel));
+    renderMiniDot();
+    scheduleCursorSend();
   });
 
   function endTouch(e) {
@@ -339,10 +602,15 @@
     touchpadEl.classList.remove("touching");
     padLabelEl.textContent = laserOn ? "LASER LOCKED ON · DRAG TO POINT" : "DRAG TO MOVE CURSOR · TAP TO CLICK";
     const dt = performance.now() - startTime;
-    // Crisp tap-to-click when finger didn't drag
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    sendCursorState(true);
+    // Crisp tap-to-click with exact coordinates
     if (totalDist < 9 && dt < 280 && !laserOn) {
       buzz(14);
-      send({ type: "cursor_click" });
+      send({ type: "cursor_click", nx: Math.round(curNx * 10000) / 10000, ny: Math.round(curNy * 10000) / 10000 });
     }
   }
   touchpadEl.addEventListener("pointerup", endTouch);
@@ -350,7 +618,7 @@
 
   document.getElementById("btn-pad-click").addEventListener("click", () => {
     buzz(14);
-    send({ type: "cursor_click" });
+    send({ type: "cursor_click", nx: Math.round(curNx * 10000) / 10000, ny: Math.round(curNy * 10000) / 10000 });
   });
 
   laserBtn.addEventListener("click", () => {
@@ -369,7 +637,11 @@
 
   document.getElementById("btn-center").addEventListener("click", () => {
     buzz(8);
+    curNx = 0.5;
+    curNy = 0.5;
+    renderMiniDot();
     send({ type: "cursor_center" });
+    sendCursorState(true);
   });
 
   document.getElementById("btn-hide-cur").addEventListener("click", () => {
@@ -401,6 +673,38 @@
   document.querySelectorAll(".r-preset-names button").forEach((b) => b.addEventListener("click", () => applyName(b.dataset.preset)));
   document.getElementById("r-name-form").addEventListener("submit", (e) => { e.preventDefault(); applyName(nameInput.value); });
 
+  // ---------- Laptop Keyboard Shortcuts (when /remote is opened on a laptop) ----------
+  window.addEventListener("keydown", (e) => {
+    if (nameSheet.classList.contains("open")) return;
+    if (document.activeElement && document.activeElement.matches("input, textarea")) return;
+    const k = e.key.toLowerCase();
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+      e.preventDefault();
+      sendCmd("advance", null, deckState.nextLabel || "Next");
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp" || e.key === "Backspace") {
+      e.preventDefault();
+      sendCmd("back", null, "Prev");
+    } else if (k === "l") {
+      e.preventDefault();
+      laserBtn.click();
+    } else if (k === "b") {
+      e.preventDefault();
+      sendCmd("backup", undefined, "Backup Deck");
+    } else if (k === "n") {
+      e.preventDefault();
+      sendCmd("nextSlide", undefined, "Next Slide");
+    } else if (k === "k") {
+      e.preventDefault();
+      sendCmd("boop", undefined, "Boop Roo");
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      sendCmd("home", undefined, "Slide 1");
+    } else if (e.key === "End") {
+      e.preventDefault();
+      sendCmd("end", undefined, "Slide 20");
+    }
+  });
+
   // ---------- WebSocket Connection (Auto-Reconnect!) ----------
   function connect() {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
@@ -415,13 +719,29 @@
       if (msg.type === "welcome") {
         if (!myName && msg.name) myName = msg.name;
         myNameEl.textContent = myName || msg.name || "Phone";
-        if (msg.color) myDotEl.style.background = msg.color;
-        updateConnectionUi(true, msg.deckCount || 0, msg.remotes || []);
+        if (msg.color) {
+          myDotEl.style.background = msg.color;
+          if (padDotEl) {
+            padDotEl.style.background = msg.color;
+            padDotEl.style.boxShadow = `0 0 12px ${msg.color}`;
+          }
+        }
+        updateConnectionUi(true, msg.deckCount || 0, msg.remotes || [], null, msg.decks || []);
+        sendLatencyPing();
       } else if (msg.type === "presence") {
-        updateConnectionUi(true, msg.deckCount || 0, msg.remotes || [], msg.lastAction);
+        updateConnectionUi(true, msg.deckCount || 0, msg.remotes || [], msg.lastAction, msg.decks || null);
       } else if (msg.type === "deck_state" && msg.state) {
         deckState = msg.state;
         renderState();
+      } else if (msg.type === "rtc_answer") {
+        handleRtcAnswer(msg);
+      } else if (msg.type === "rtc_ice") {
+        handleRtcIce(msg);
+      } else if (msg.type === "pong" && typeof msg.t === "number") {
+        if (getOpenUdpChannels().length === 0) {
+          liveRttMs = Math.max(1, Math.min(999, Math.round(performance.now() - msg.t)));
+          refreshStatusPill();
+        }
       }
     });
 
